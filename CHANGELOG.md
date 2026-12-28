@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.47.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Die Bühne übernimmt die Positionen aus einem Bild mit zwei Personen, aus **Meine Bilder** oder vom Computer. Gelesen werden nur die Körperpunkte, Gesicht und Kleidung nicht. Wer vorne ist, wird geschätzt.
+- Neu: **Tauschen** wechselt die Plätze beider Figuren.
+
 ## [0.46.1.0] - 2026-12-28
 - Geändert: **Mehr Abwechslung zwischen den Bildern** geht jetzt auch bei zwei Figuren mit beiden LoRAs.
 
