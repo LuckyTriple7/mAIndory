@@ -314,5 +314,33 @@ def main():
         shutil.rmtree(home, ignore_errors=True)
 
 
+# Needs numpy, so it runs with the Python of ComfyUI. Picture part 3 x 1, text part 6 x .25 (alpha 1 of rank 2 halves it): 25 %
+SHARE = """
+import json, struct, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import numpy as np
+from convert import text_share
+f4, bf16 = lambda x: np.array(x, "<f4"), lambda x: (np.array(x, "<f4").view("<u4") >> 16).astype("<u2")
+image, text = "diffusion_model.blocks.0.attn.wk.", "diffusion_model.txtmlp.1."
+parts = {image + "lora_A.weight": ("BF16", bf16([[3, 0]])), image + "lora_B.weight": ("BF16", bf16([[0], [1]])),
+         text + "lora_A.weight": ("F32", f4([[6, 0], [0, 0]])), text + "lora_B.weight": ("F16", np.array([[.25, 0]], "<f2")), text + "alpha": ("F32", f4(1))}
+def share():
+    head, data = {}, b""
+    for name, (kind, x) in parts.items():
+        head[name] = {"dtype": kind, "shape": list(x.shape), "data_offsets": [len(data), len(data) + x.nbytes]}
+        data += x.tobytes()
+    head = json.dumps(head).encode()
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder, "x.safetensors")
+        file.write_bytes(struct.pack("<Q", len(head)) + head + data)
+        return text_share(file)
+assert share() == 25, share()
+parts[image + "lokr_w1"] = ("F32", f4([[1]]))
+assert share() is None
+"""
+
+
 if __name__ == "__main__":
+    subprocess.run([COMFY / "python_embeded" / "python.exe", "-I", "-c", SHARE, APP], check=True)
     main()

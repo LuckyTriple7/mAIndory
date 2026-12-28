@@ -3967,7 +3967,8 @@ def test_dateien():
     assert trigger({}) == ""
 
     # A LoRA from fal.ai: other names, the same data, and nothing is overwritten
-    from convert import Problem, convert, lora_folder
+    import convert as converter
+    from convert import Problem, convert, lora_folder, without_text
 
     def lora(*names, cut=0):
         head = json.dumps({"__metadata__": {"steps": "1000"}, **{x: {"dtype": "U8", "shape": [4], "data_offsets": [i * 4, i * 4 + 4]} for i, x in enumerate(names)}}).encode()
@@ -3994,6 +3995,42 @@ def test_dateien():
                 assert False, said
         assert sorted(x.name for x in Path(folder).iterdir()) == ["fal.safetensors", "neu.safetensors"] and Path(folder, "neu.safetensors").read_bytes() == made
         assert lora_folder(Path(folder)) == Path(folder, "ComfyUI/models/loras")
+
+        # Without the parts for the prompt: the rest stays the same and closes up; only on request, also for a LoRA that is there already
+        loras = lora_folder(Path(folder))
+        loras.mkdir(parents=True)
+        names = ["base_model.model.txtfusion.projector.lora_A.weight", good[0], good[1], "base_model.model.last.linear.lora_A.weight"]
+        source.write_bytes(lora(*names))
+        said, answers = [], []
+
+        def start(file, *given):
+            said.clear()
+            answers[:] = given
+            converter.main(folder, str(file))
+            assert not answers, answers
+            return "\n".join(said)
+        measured = converter.text_share
+        converter.input, converter.print, converter.text_share = lambda text: answers.pop(0), lambda text: said.append(text), lambda file: 35
+        try:
+            text = start(source, "Kim", "")
+            assert "35 %" in text and "Keine Kopie angelegt" in text and [x.name for x in loras.iterdir()] == ["Kim.safetensors"]
+            assert "umwandeln ist nicht nötig" in start(loras / "Kim.safetensors", "j")
+            made = (loras / "Kim-ohne-Text.safetensors").read_bytes()
+            size = struct.unpack("<Q", made[:8])[0]
+            head = json.loads(made[8:8 + size])
+            assert head.pop("__metadata__") == {"steps": "1000"} and made[8 + size:] == bytes([4, 5, 6, 7, 12, 13, 14, 15])
+            assert [(x, y["data_offsets"]) for x, y in head.items()] == [("diffusion_model.blocks.0.attn.wk.lora_A.weight", [0, 4]), ("diffusion_model.last.linear.lora_A.weight", [4, 8])]
+            assert "gibt es schon" in start(loras / "Kim.safetensors") and "keine Textteile" in start(loras / "Kim-ohne-Text.safetensors")
+            assert "Kopiere sie in den Ordner" in start(Path(folder, "neu.safetensors"), "")
+        finally:
+            del converter.input, converter.print
+            converter.text_share = measured
+        try:
+            without_text(loras / "Kim.safetensors", loras / "Kim-ohne-Text.safetensors")
+        except Problem:
+            pass
+        else:
+            assert False, "nothing is overwritten"
         Path(folder, "mAIndory.ini").write_text("; Modelle=X:\\alt\nModelle = D:\\Größe 1\nBranch=dev\n", encoding="utf-8-sig")
         assert lora_folder(Path(folder)) == Path("D:/Größe 1/loras")
 

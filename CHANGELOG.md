@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.40.0.0] - 2026-12-28
+### LoRA umwandeln
+- Neu: Nach dem Umwandeln steht im Fenster, wie stark die Textteile der LoRA sind. Sie verarbeiten den Prompt, zu stark trainiert übertönen sie ihn.
+- Neu: Auf Wunsch entsteht zusätzlich eine Kopie ohne Textteile, mit dem Zusatz `-ohne-Text`. Das kann helfen, wenn eine LoRA den Prompt nicht beachtet. Das Original bleibt unverändert.
+- Neu: Beides geht auch mit Krea-2-LoRAs, die schon im Ordner `loras` liegen.
+
 ## [0.39.0.0] - 2026-12-28
 ### Explorer
 - Neu: In der Großansicht legt **Entf** oder der Knopf oben links das Bild in den Papierkorb und zeigt gleich das nächste. **Strg+Z** holt es zurück. Daneben steht, das wievielte Bild gerade zu sehen ist.
