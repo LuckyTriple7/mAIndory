@@ -1,0 +1,6 @@
+__pycache__/
+# Belongs to an installation, never here
+mAIndory.ini
+mAIndory-tresor.json
+sperre.txt
+*.bak
