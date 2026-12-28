@@ -984,16 +984,16 @@ def test_explorer_liste():
 
         def tile(name):
             return left.locator(f'[data-name="{name}"]')
-        assert tile(made[0]).locator("span").is_hidden()
+        assert tile(made[0]).locator("> span").is_hidden()
         tile(made[0]).locator("img").click()
         assert tile(made[0]).get_attribute("aria-selected") == "true" and page.is_hidden("#zoom")
         page.click("#explorerView")
         assert k.text("#explorerView") == "Als Kacheln zeigen"
-        assert [tile(x).inner_text() for x in made] == ["20.12.2026, 10:05 Uhr", "19.12.2026, 09:30 Uhr"]
+        assert [tile(x).inner_text().strip() for x in made] == ["20.12.2026, 10:05 Uhr", "19.12.2026, 09:30 Uhr"]
         page.wait_for_function("details.size === 3")
-        assert tile("urlaub.png").inner_text().endswith(" Uhr (Dateidatum)"), tile("urlaub.png").inner_text()
+        assert tile("urlaub.png").inner_text().strip().endswith(" Uhr (Dateidatum)"), tile("urlaub.png").inner_text()
         # Beside the picture it marks, also with keys; on it the large view opens
-        tile(made[1]).locator("span").click()
+        tile(made[1]).locator("> span").click()
         assert tile(made[1]).get_attribute("aria-selected") == "true" and tile(made[0]).get_attribute("aria-selected") == "false" and page.is_hidden("#zoom")
         tile(made[0]).locator("img").click(modifiers=["Control"])
         assert left.locator("[role=option][aria-selected=true]").count() == 2 and page.is_hidden("#zoom")
@@ -1006,9 +1006,9 @@ def test_explorer_liste():
         page.reload()
         k.ready()
         page.click("#explorerOpen")
-        assert tile(made[0]).locator("span").is_visible()
+        assert tile(made[0]).locator("> span").is_visible()
         page.click("#explorerView")
-        assert tile(made[0]).locator("span").is_hidden()
+        assert tile(made[0]).locator("> span").is_hidden()
 
 
 def test_explorer_filter():
@@ -1090,6 +1090,94 @@ def test_explorer_filter():
         page.click("#explorerOpen")
         page.wait_for_selector("#explorer[open]")
         assert search.input_value() == "" and len(names(left)) == 9
+
+
+def test_explorer_aussortieren():
+    """The large view puts pictures away one after the other and takes them back; the list says how a picture was made, the slider sets the size."""
+    with maindory() as k:
+        page = k.page
+        k.create("Ein Baum am See")
+        made, = k.pictures
+        a, b, c = names = [f"bild_2026-12-20_1{i}-00-00_00001_.png" for i in (3, 2, 1)]
+        for name in names:
+            k.pictures[name] = png()
+        k.stored["/userdata/favorites.json"] = {made: True}
+        page.click("#explorerOpen")
+        page.wait_for_function("details.size === 4")
+        left = page.locator(".pane").nth(0)
+
+        def tile(name):
+            return left.locator(f'[data-name="{name}"]')
+
+        def shown():
+            return page.evaluate("new URL(document.querySelector('#zoomed').src).searchParams.get('filename')")
+
+        def marked():
+            return [x.get_attribute("data-name") for x in left.locator(".paneList > [aria-selected=true]").all()]
+        # Tiles and small pictures of the list in the chosen size, also next time
+        width = tile(a).locator("img").bounding_box()["width"]
+        page.locator("#explorerSize").fill("192")
+        assert tile(a).locator("img").bounding_box()["width"] > width * 1.5
+        page.click("#explorerView")
+        small = tile(a).locator("img").bounding_box()["width"]
+        page.locator("#explorerSize").fill("64")
+        assert tile(a).locator("img").bounding_box()["width"] < small / 2
+        lines = tile(made).inner_text().split("\n")
+        assert lines[0].startswith("★ ") and page.evaluate("n => shownModel(details.get(n).model)", made) in lines[1] and "Ein Baum am See" in lines[2], lines
+        page.click("#explorerView")
+        # Put away: the next one follows, the last one goes back to the one before
+        tile(a).dblclick()
+        page.wait_for_selector("#zoom[open]")
+        assert shown() == a and k.text("#zoomInfo") == "Bild 2 von 4" and page.evaluate("document.activeElement.id") == "zoomClose", "Space must not put away"
+        page.keyboard.press("ArrowRight")
+        assert shown() == b
+        page.keyboard.press("Delete")
+        k.wait_text("#zoomInfo", "Bild 3 von 3 · In den Papierkorb")
+        assert shown() == c and list(k.stored["/userdata/picture-trash.json"]) == [b]
+        page.click("#zoomBin")
+        k.wait_text("#zoomInfo", "Bild 2 von 2")
+        assert shown() == a and sorted(k.stored["/userdata/picture-trash.json"]) == sorted([b, c])
+        # Taken back in turn, each is shown again; then there is nothing left to take back
+        page.keyboard.press("Control+z")
+        k.wait_text("#zoomInfo", "Zurückgeholt")
+        assert shown() == c
+        page.keyboard.press("Control+z")
+        k.wait_text("#zoomInfo", "Bild 3 von 4 · Zurückgeholt")
+        assert shown() == b and not k.stored["/userdata/picture-trash.json"]
+        page.keyboard.press("Control+z")
+        # A failure stays on the picture and says so
+        page.evaluate("window.change = trash.change, trash.change = () => Promise.reject(), 0")
+        page.keyboard.press("Delete")
+        k.wait_text("#zoomInfo", "nicht gespeichert")
+        assert shown() == b
+        page.evaluate("trash.change = window.change, 0")
+        # The mark moves along, so the keys outside mean the picture seen last
+        assert marked() == [a]
+        page.keyboard.press("Escape")
+        page.wait_for_function("!sifting")
+        assert marked() == [b] and page.evaluate("document.activeElement.dataset.name") == b and page.is_hidden("#zoomBar")
+        # In the bin the button brings back; the last one closes the view
+        page.keyboard.press("Delete")
+        page.wait_for_function("Object.keys(trash.all).length === 1")
+        left.locator('[data-place="trash"]').click()
+        tile(b).dblclick()
+        assert k.text("#zoomBin") == "Wiederherstellen"
+        page.click("#zoomBin")
+        page.wait_for_selector("#zoom", state="hidden")
+        page.wait_for_function("!sifting && !Object.keys(trash.all).length")
+        # Elsewhere the large view stays as it was
+        page.click("#explorerClose")
+        page.reload()
+        k.ready()
+        page.evaluate("document.querySelector('#gallery').open = true")
+        page.locator("#thumbs .enlarge").first.click()
+        page.wait_for_selector("#zoom[open]")
+        assert page.is_hidden("#zoomBar")
+        page.keyboard.press("Delete")
+        page.click("#zoomClose")
+        assert not k.stored["/userdata/picture-trash.json"]
+        page.click("#explorerOpen")
+        assert page.input_value("#explorerSize") == "64"
 
 
 def test_exportieren():

@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.39.0.0] - 2026-12-28
+### Explorer
+- Neu: In der Großansicht legt **Entf** oder der Knopf oben links das Bild in den Papierkorb und zeigt gleich das nächste. **Strg+Z** holt es zurück. Daneben steht, das wievielte Bild gerade zu sehen ist.
+- Neu: Die Liste zeigt hinter jedem Bild auch Modell, LoRAs und den Anfang des Prompts. Favoriten tragen einen Stern.
+- Neu: Der Regler **Bildgröße** macht die Bilder in Kacheln und Liste kleiner oder größer. mAIndory merkt sich die Größe.
+- Geändert: Nach dem Blättern in der Großansicht ist das zuletzt gezeigte Bild markiert, nicht mehr das erste.
+
 ## [0.38.0.0] - 2026-12-28
 ### Explorer
 - Neu: Die Bilder sind nach Tagen gruppiert, mit Überschriften wie „Heute“, „Gestern“ oder „20.12.2026“. Ein Klick darauf markiert den ganzen Tag, mit Strg kommen weitere dazu.

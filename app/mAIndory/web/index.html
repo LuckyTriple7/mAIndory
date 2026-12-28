@@ -281,7 +281,10 @@ dialog::backdrop { background: #0009; }
 #explorer { width: min(1800px, 98vw); max-width: none; height: 94vh; padding: 16px 20px; }
 #explorer[open] { display: flex; flex-direction: column; gap: 8px; }
 #explorerHead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-#explorerHead p { flex: 1 1 320px; margin: 0; font-size: 13px; color: var(--second); }
+#explorerHead h2 { margin-right: auto; }
+#explorerHead label { display: flex; gap: 8px; align-items: center; margin: 0; }
+#explorerHead label input { width: 120px; accent-color: var(--accent); }
+#explorerHead p { flex: 1 1 100%; order: 1; margin: 0; font-size: 13px; color: var(--second); }
 #explorerInfo { margin: 0; font-weight: 600; }
 #explorerInfo[hidden] { display: block !important; visibility: hidden; } /* keeps its place, so nothing jumps while dragging */
 #explorerInfo::before { content: "\200b"; }
@@ -301,7 +304,7 @@ dialog::backdrop { background: #0009; }
 .tree [aria-expanded=true] > .twist { transform: rotate(90deg); }
 .tree .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tree .number { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
-.paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; align-content: start; background: var(--stage); }
+.paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 100%), 1fr)); gap: 8px; align-content: start; background: var(--stage); }
 .paneList:empty::before { content: attr(data-empty); grid-column: 1 / -1; padding: 12px; font-size: 13px; color: var(--second); }
 .paneList img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 .day { position: sticky; top: -4px; z-index: 1; grid-column: 1 / -1; min-height: 32px; padding: 4px 8px; text-align: left; background: var(--stage); }
@@ -318,8 +321,10 @@ dialog::backdrop { background: #0009; }
 #panes.list .paneList { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 #panes.list .paneList > div { display: flex; gap: 16px; align-items: center; padding: 4px; }
 #panes.list .paneList > div:hover { background: var(--raised); }
-#panes.list .paneList img { flex: none; width: 56px; cursor: zoom-in; }
-#panes.list .paneList > div > span { display: block; font-variant-numeric: tabular-nums; }
+#panes.list .paneList img { flex: none; width: calc(var(--tile) * .6); cursor: zoom-in; }
+#panes.list .paneList > div > span { display: grid; flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.paneList > div > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.paneList > div > span > span + span { font-size: 13px; color: var(--second); }
 .paneList > [aria-selected=true] { outline: 3px solid var(--accent); outline-offset: 1px; }
 .paneList > [aria-selected=true] img { opacity: .75; }
 .pane :is([role=treeitem], [role=option]):focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
@@ -404,6 +409,9 @@ dialog::backdrop { background: #0009; }
 #zoom { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
 #zoomArea { display: grid; height: 100%; overflow: auto; }
 #zoomed { max-width: 100vw; max-height: 100vh; margin: auto; cursor: zoom-in; }
+#zoomBar { position: fixed; top: 16px; left: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; max-width: calc(100vw - 180px); padding: 8px 8px 8px 16px; background: rgb(0 0 0 / .7); border-radius: 8px; font-variant-numeric: tabular-nums; }
+#zoomBar[hidden] { display: none; }
+#zoomInfo { color: #fff; }
 #zoom.full #zoomed { max-width: none; max-height: none; cursor: zoom-out; }
 #duo { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
 #duo[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -990,6 +998,7 @@ document.getElementById("splash").focus();
 <dialog id="zoom" aria-label="Bild in groß">
   <div id="zoomArea"><img id="zoomed" alt=""></div>
   <button type="button" id="zoomClose">Schließen</button>
+  <div id="zoomBar" hidden><span id="zoomInfo" role="status"></span><button type="button" id="zoomBin"></button></div>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
   <h2 id="painterTitle">Bereich ändern</h2>
@@ -1202,7 +1211,7 @@ document.getElementById("splash").focus();
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
-  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild.</p><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild. In der Großansicht blättern ← und →, Entf legt das Bild in den Papierkorb.</p><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
   <p id="explorerInfo" role="status" hidden></p>
   <span id="dragLabel" aria-hidden="true"></span>
@@ -1218,7 +1227,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.38.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.39.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1242,7 +1251,7 @@ document.getElementById("splash").focus();
     <dt>F, E, B, A, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
-    <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch</dd>
+    <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch, Entf und Strg+Z sogar in der Großansicht</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
   <h3>Gut zu wissen</h3>
@@ -6219,7 +6228,7 @@ async function readDetails(names = pictures, report = () => {}) {
       const file = await r.blob(), g = await storedGraph(file), x = settingsOf(g);
       const day = nameTime(name)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
-      details.set(name, { when: timeRow(name, r)[0], at: nameTime(name)?.[0] ?? new Date(r.headers.get("Last-Modified")).toLocaleString("sv-SE"), day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
+      details.set(name, { when: timeRow(name, r)[0], at: nameTime(name)?.[0] ?? new Date(r.headers.get("Last-Modified")).toLocaleString("sv-SE"), day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], prompt: x?.prompt ?? "", text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   };
   // Four at a time; the browser allows six, the rest is for the pictures themselves
@@ -6457,8 +6466,12 @@ function showPanes() {
       const tile = cached(pane.tiles, name, () => paneTile(pane, name));
       tile.ariaSelected = String(pane.marked.has(name));
       const [kind, when] = details.get(name)?.when ?? timeRow(name)[0] ?? ["", ""]; // without a time in the name it is known once the file has been read
-      tile.lastElementChild.textContent = when + (kind === "Dateidatum" ? " (Dateidatum)" : "");
-      tile.ariaLabel = [name, when].filter(Boolean).join(", ");
+      const x = details.get(name), star = isStar(name);
+      [(star ? "★ " : "") + when + (kind === "Dateidatum" ? " (Dateidatum)" : ""), x?.model ? [shownModel(x.model), ...x.loras.map(shownName)].join(" · ") : "", x?.prompt.slice(0, 300) ?? ""].forEach((text, i) => {
+        const line = tile.lastElementChild.children[i];
+        if (line.textContent !== text) line.textContent = text;
+      });
+      tile.ariaLabel = [name, when, star && "Favorit"].filter(Boolean).join(", ");
       return tile;
     })]));
     part(".rename").disabled = part(".remove").disabled = !pathOf(key);
@@ -6520,9 +6533,10 @@ function paneTile(pane, name) {
   };
   tile.dataset.name = name;
   tile.append(img, document.createElement("span"));
+  tile.lastElementChild.append(...[1, 2, 3].map(() => document.createElement("span"))); // time, model with LoRAs, prompt
   return tile;
 }
-// Tiles, or a list with date and time; stays for the next time
+// Tiles, or a list with date, model and prompt; stays for the next time
 function showLayout() {
   const list = !!localStorage.explorerList;
   $("panes").classList.toggle("list", list);
@@ -6539,9 +6553,72 @@ $("explorerView").onclick = () => {
   showLayout();
 };
 showLayout();
-const enlargeIn = (pane, name) => openZoom(pane.tiles.get(name).firstElementChild.src, way => {
-  const all = [...pane.list.querySelectorAll("img")];
-  return all[all.findIndex(x => x.src === $("zoomed").src) + way]?.src;
+const showSize = () => $("panes").style.setProperty("--tile", $("explorerSize").value + "px");
+$("explorerSize").value = localStorage.explorerSize ?? 96;
+$("explorerSize").oninput = () => {
+  localStorage.explorerSize = $("explorerSize").value;
+  showSize();
+};
+showSize();
+// The large view of a pane: pictures can be put away there, the next one follows
+let sifting = null; // { pane, name, gone }; gone: put away meanwhile, their steps are the last of undoSteps
+function enlargeIn(pane, name) {
+  sifting = { pane, name, gone: [] };
+  openZoom(pictureUrl(name), way => {
+    const names = inPane(pane), next = names[names.indexOf(sifting.name) + way];
+    if (next) showSifted(next);
+  });
+  showSifted(name);
+}
+function showSifted(name, said = "") {
+  const { pane } = sifting, names = inPane(pane);
+  if (name !== sifting.name) $("zoomed").src = pictureUrl(name);
+  sifting.name = name;
+  $("zoomInfo").textContent = [`Bild ${names.indexOf(name) + 1} von ${names.length}`, said].filter(Boolean).join(" · ");
+  showBin($("zoomBin"), {}, pane.key === "trash");
+  $("zoomBar").hidden = false;
+}
+async function sift(action, said) {
+  const now = sifting, { pane, name } = now, names = inPane(pane), at = names.indexOf(name), steps = undoSteps.length;
+  if ($("zoomBin").disabled) return;
+  $("zoomBin").disabled = true; // or a fast second key would skip a picture
+  $("explorerInfo").hidden = true;
+  await action({ names: [name], from: pane.key });
+  $("zoomBin").disabled = false;
+  if (undoSteps.length > steps) now.gone.push(name);
+  if (sifting !== now) return;
+  const failed = inPane(pane).includes(name), next = failed || now.name !== name ? now.name : names[at + 1] ?? names[at - 1];
+  if (next) showSifted(next, !failed ? said : $("explorerInfo").hidden ? "" : $("explorerInfo").textContent);
+  else $("zoom").close();
+}
+const siftBin = () => sifting.pane.key === "trash" ? sift(what => take(what, "all"), "Wiederhergestellt") : sift(what => take(what, "trash"), "In den Papierkorb gelegt, Strg+Z holt es zurück");
+async function unsift() {
+  const now = sifting, name = now.gone.at(-1);
+  if (!name || $("zoomBin").disabled) return;
+  $("zoomBin").disabled = true;
+  await $("explorerUndo").onclick();
+  $("zoomBin").disabled = false;
+  const back = inPane(now.pane).includes(name);
+  if (back) now.gone.pop();
+  if (sifting === now) showSifted(back ? name : now.name, back ? "Zurückgeholt" : $("explorerInfo").textContent);
+}
+$("zoomBin").onclick = siftBin;
+document.addEventListener("keydown", e => {
+  if (!sifting || e.altKey || e.metaKey || e.repeat) return;
+  if (e.key === "Delete" && !e.ctrlKey) {
+    if (e.shiftKey || sifting.pane.key === "trash") sift(({ names }) => removePictures(names), "Gelöscht");
+    else siftBin();
+  } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z") unsift();
+  else return;
+  e.preventDefault();
+});
+$("zoom").addEventListener("close", () => {
+  if (!sifting) return;
+  const { pane, name } = sifting, tile = pane.tiles.get(name);
+  sifting = null;
+  $("zoomBar").hidden = true;
+  if (pane.marked.size === 1 && !pane.marked.has(name) && tile?.isConnected) markIn(pane, name); // otherwise the keys would still mean the picture it began with
+  (tile?.isConnected ? tile : $("explorerClose")).focus();
 });
 function openPane(pane, key) {
   if (pane.key !== key) {
