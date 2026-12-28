@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.38.0.0] - 2026-12-28
+### Explorer
+- Neu: Die Bilder sind nach Tagen gruppiert, mit Überschriften wie „Heute“, „Gestern“ oder „20.12.2026“. Ein Klick darauf markiert den ganzen Tag, mit Strg kommen weitere dazu.
+- Neu: Die Reihenfolge lässt sich umdrehen, **Neueste zuerst** oder **Älteste zuerst**. mAIndory merkt sie sich.
+- Neu: Jede Spalte hat ein Suchfeld und einen Knopf **Filter** für Modell, LoRA, Trainingsbilder und Favoriten. **Alle markieren** und Verschieben betreffen nur die angezeigten Bilder.
+
 ## [0.37.0.0] - 2026-12-28
 ### Explorer
 - Neu: **Als Liste mit Datum zeigen** wechselt im Explorer zu einer Liste. Vorn steht ein kleines Bild, dahinter Datum und Uhrzeit der Erstellung. Ein Klick auf das kleine Bild zeigt es groß. mAIndory merkt sich die Ansicht.

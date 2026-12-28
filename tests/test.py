@@ -11,7 +11,7 @@ import time
 import traceback
 import zipfile
 import zlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from multiprocessing import Pool
 from pathlib import Path
@@ -1009,6 +1009,87 @@ def test_explorer_liste():
         assert tile(made[0]).locator("span").is_visible()
         page.click("#explorerView")
         assert tile(made[0]).locator("span").is_hidden()
+
+
+def test_explorer_filter():
+    """Pictures by day, newest or oldest first; each pane finds its own, and only what is shown can be marked."""
+    with maindory() as k:
+        page = k.page
+        k.create("Ein Baum am See")
+        k.create("Ein Haus")
+        tree, house = k.pictures
+        today = datetime.now()
+        old = [f"bild_2026-11-0{day}_1{i}-00-00_00001_.png" for day, count in ((3, 2), (2, 5)) for i in range(count)]
+        for name in old:
+            k.pictures[name] = png()
+        k.stored["/userdata/picture-folders.json"] = {"Mia": [house, old[0]]}
+        k.stored["/userdata/favorites.json"] = {house: True}
+        page.click("#explorerOpen")
+        page.wait_for_function("details.size === 9")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+
+        def names(pane, only=""):
+            return [x.get_attribute("data-name") for x in pane.locator(f".paneList > div{only}").all()]
+
+        def days(pane):
+            return pane.locator(".day").all_inner_texts()
+        marked = "[aria-selected=true]"
+        first, second = [old[1], old[0]], old[:1:-1]
+        assert days(left) == ["Heute 2 Bilder", "03.11.2026 2 Bilder", "02.11.2026 5 Bilder"], days(left)
+        assert names(left) == [house, tree, *first, *second]
+        assert page.evaluate("d => dayName(d)", (today - timedelta(days=1)).strftime("%Y-%m-%d")) == "Gestern" and page.evaluate("dayName('')") == "Ohne Datum"
+        # A day marks its pictures, Ctrl adds another one or takes it away; dragging takes them along
+        left.locator(".day").nth(1).click()
+        assert names(left, marked) == first
+        left.locator(".day").nth(0).click(modifiers=["Control"])
+        assert names(left, marked) == [house, tree, *first]
+        left.locator(".day").nth(0).click(modifiers=["Control"])
+        assert names(left, marked) == first
+        # Keys go from row to row, also over a heading
+        left.locator(f'[data-name="{tree}"]').focus()
+        page.keyboard.press("ArrowDown")
+        assert names(left, marked) == [old[0]]
+        page.keyboard.press("ArrowDown")
+        assert names(left, marked) == [second[1]]
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("ArrowUp")
+        assert names(left, marked) == [tree]
+        # The search belongs to one pane, and keys typed there do nothing else
+        search = left.locator(".byText")
+        search.click()
+        page.keyboard.type("baum see")
+        assert names(left) == [tree] and left.locator("h3").inner_text() == "Alle 1 von 9 Bildern, 1 markiert" and len(names(right)) == 2
+        page.keyboard.press("Control+a")
+        page.keyboard.press("Delete")
+        assert search.input_value() == "" and len(names(left)) == 9 and not k.stored.get("/userdata/picture-trash.json")
+        # What is not shown is never marked or moved
+        left.locator(".every").click()
+        search.fill("haus")
+        assert names(left, marked) == [house]
+        left.locator(".clear").click()
+        assert names(left, marked) == [house] and len(names(left)) == 9 and left.locator(".clear").is_hidden()
+        # The other filters open on demand
+        assert left.locator(".byStar").is_hidden()
+        left.locator(".more").click()
+        left.locator(".byStar").check()
+        assert names(left) == [house] and left.locator(".more").inner_text() == "Filter (1)"
+        left.locator(".byModel").select_option(KREA)
+        assert names(left) == [house] and left.locator(".more").inner_text() == "Filter (2)"
+        search.fill("gibt es nicht")
+        assert names(left) == [] and "passt zum Filter" in left.locator(".paneList").get_attribute("data-empty")
+        # Turned around; stays for the next time, the filter does not
+        page.select_option("#explorerSort", label="Älteste zuerst")
+        page.click("#explorerClose")
+        page.reload()
+        k.ready()
+        page.click("#explorerOpen")
+        page.wait_for_function("details.size === 9")
+        assert names(left)[-1] == house and days(left)[-1] == "Heute 2 Bilder" and names(left)[0] == old[2]
+        search.fill("haus")
+        page.click("#explorerClose")
+        page.click("#explorerOpen")
+        page.wait_for_selector("#explorer[open]")
+        assert search.input_value() == "" and len(names(left)) == 9
 
 
 def test_exportieren():
@@ -2019,6 +2100,13 @@ def test_trainingslauf():
         page.select_option("#byRun", "")
         page.select_option("#byRun", index=3)
         assert sorted(page.evaluate(shown)) == old, "also when another folder was open"
+        page.click("#explorerOpen")
+        pane = page.locator(".pane").nth(1)
+        pane.locator('[data-place="f:Leer"]').click()
+        pane.locator(".more").click()
+        pane.locator(".byRun").select_option(index=3)
+        assert sorted(x.get_attribute("data-name") for x in pane.locator(".paneList > div").all()) == old and pane.locator("h3").inner_text().startswith("Alle ")
+        page.click("#explorerClose")
         page.click("#runOpen")
         k.wait_text("#notes", "3 Bildern geladen")
         page.click("#notes button")

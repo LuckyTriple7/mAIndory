@@ -304,13 +304,22 @@ dialog::backdrop { background: #0009; }
 .paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; align-content: start; background: var(--stage); }
 .paneList:empty::before { content: attr(data-empty); grid-column: 1 / -1; padding: 12px; font-size: 13px; color: var(--second); }
 .paneList img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
+.day { position: sticky; top: -4px; z-index: 1; grid-column: 1 / -1; min-height: 32px; padding: 4px 8px; text-align: left; background: var(--stage); }
+.day:hover { background: var(--raised); }
+.day span { font-weight: 400; color: var(--second); }
+.paneSearch { display: flex; flex-wrap: wrap; gap: 8px; }
+.paneSearch input { flex: 1 1 160px; width: auto; }
+.paneFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; }
+.paneFilter label { margin: 0; font-size: 13px; }
+.paneFilter .check { min-height: 40px; }
+#explorerSort { width: auto; }
 .paneList > div { border-radius: 8px; cursor: pointer; }
-.paneList span { display: none; }
+.paneList > div > span { display: none; }
 #panes.list .paneList { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 #panes.list .paneList > div { display: flex; gap: 16px; align-items: center; padding: 4px; }
 #panes.list .paneList > div:hover { background: var(--raised); }
 #panes.list .paneList img { flex: none; width: 56px; cursor: zoom-in; }
-#panes.list .paneList span { display: block; font-variant-numeric: tabular-nums; }
+#panes.list .paneList > div > span { display: block; font-variant-numeric: tabular-nums; }
 .paneList > [aria-selected=true] { outline: 3px solid var(--accent); outline-offset: 1px; }
 .paneList > [aria-selected=true] img { opacity: .75; }
 .pane :is([role=treeitem], [role=option]):focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
@@ -1193,7 +1202,7 @@ document.getElementById("splash").focus();
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
-  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild.</p><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild.</p><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
   <p id="explorerInfo" role="status" hidden></p>
   <span id="dragLabel" aria-hidden="true"></span>
@@ -1201,13 +1210,15 @@ document.getElementById("splash").focus();
 <template id="paneParts"><section class="pane">
   <h3></h3>
   <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button></div>
+  <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
+  <div class="paneFilter" hidden><label>Modell<select class="byModel" autocomplete="off"></select></label><label>LoRA<select class="byLora" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
   <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.37.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.38.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6180,14 +6191,19 @@ async function deleteFolder(name) {
 
 // Day, model, LoRAs and searchable text of each picture
 const details = new Map(), filtering = () => $("byRun").value || $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
+// Unread pictures fit no filter, they come once their file has been read
+function suits(name, { run, model, lora, text, star }) {
+  const x = details.get(name);
+  return !!x && (!run || (run === "all" ? !!x.run : x.run === run)) && (!star || isStar(name)) && (!model || x.model === model) && (!lora || x.loras.includes(lora))
+    && text.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
+}
 function passes(name) {
   if (isTrashed(name) !== (folder === "trash") || folder !== "trash" && !inFolder(name, folder)) return false;
   if (!filtering()) return true;
-  const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
+  const x = details.get(name);
   let from = $("byFrom").value, to = $("byTo").value;
   if (from && to && from > to) [from, to] = [to, from];
-  const training = $("byRun").value;
-  return !!x && (!training || (training === "all" ? !!x.run : x.run === training)) && (!$("byStar").checked || isStar(name)) && (!from || x.day >= from) && (!to || x.day <= to) && (!model || x.model === model) && (!lora || x.loras.includes(lora)) && $("byText").value.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
+  return suits(name, { run: $("byRun").value, model: $("byModel").value, lora: $("byLora").value, text: $("byText").value, star: $("byStar").checked }) && (!from || x.day >= from) && (!to || x.day <= to);
 }
 async function readDetails(names = pictures, report = () => {}) {
   const left = names.filter(name => !details.has(name)), all = left.length;
@@ -6203,7 +6219,7 @@ async function readDetails(names = pictures, report = () => {}) {
       const file = await r.blob(), g = await storedGraph(file), x = settingsOf(g);
       const day = nameTime(name)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
-      details.set(name, { when: timeRow(name, r)[0], day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
+      details.set(name, { when: timeRow(name, r)[0], at: nameTime(name)?.[0] ?? new Date(r.headers.get("Last-Modified")).toLocaleString("sv-SE"), day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   };
   // Four at a time; the browser allows six, the rest is for the pictures themselves
@@ -6373,14 +6389,27 @@ function showRead(...count) {
 const panes = [0, 1].map(() => {
   const box = $("paneParts").content.firstElementChild.cloneNode(true);
   $("panes").append(box);
-  return { box, tree: box.querySelector(".tree"), list: box.querySelector(".paneList"), key: "", marked: new Set(), anchor: "", closed: new Set(), rows: new Map(), tiles: new Map() };
+  return { box, tree: box.querySelector(".tree"), list: box.querySelector(".paneList"), key: "", marked: new Set(), anchor: "", closed: new Set(), rows: new Map(), tiles: new Map(), days: new Map(), part: x => box.querySelector(x) };
 });
 let activePane = panes[0], dragged = null; // dragged: { folder } or { names, from }
 const undoSteps = [];
 const pathOf = key => key.startsWith("f:") ? key.slice(2) : "";
 const placeName = key => key === "all" ? "Alle" : key === "none" ? "Ohne Ordner" : key === "trash" ? "Papierkorb" : readablePath(pathOf(key));
 const placeOf = name => isTrashed(name) ? "trash" : folderOf(name);
-const inPane = pane => pictures.filter(name => pane.key === "all" ? !isTrashed(name) : placeOf(name) === pane.key);
+// Sortable as text: from the name, or the time of the file once it has been read
+const timeKey = name => nameTime(name)?.[0] ?? details.get(name)?.at ?? "", dayOf = name => timeKey(name).slice(0, 10);
+function dayName(day) {
+  const daysAgo = (Date.parse(new Date().toLocaleDateString("sv-SE")) - Date.parse(day)) / 864e5;
+  return !day ? "Ohne Datum" : ["Heute", "Gestern"][daysAgo] ?? day.split("-").reverse().join(".");
+}
+const wantedIn = ({ part }) => ({ run: part(".byRun").value, model: part(".byModel").value, lora: part(".byLora").value, star: part(".byStar").checked, text: part(".byText").value.trim() });
+const placedIn = pane => pictures.filter(name => pane.key === "all" ? !isTrashed(name) : placeOf(name) === pane.key);
+// What a pane shows, in its order; only that can be marked
+function inPane(pane) {
+  const wanted = wantedIn(pane), any = Object.values(wanted).some(Boolean);
+  const found = placedIn(pane).filter(name => !any || suits(name, wanted)).map(name => [timeKey(name), name]).sort(([a], [b]) => a < b ? 1 : a > b ? -1 : 0).map(([, name]) => name);
+  return $("explorerSort").value ? found.reverse() : found;
+}
 const markedIn = pane => inPane(pane).filter(name => pane.marked.has(name));
 const cached = (map, key, make) => map.get(key) ?? map.set(key, make(key)).get(key);
 function canTake(what, key) {
@@ -6393,9 +6422,9 @@ function fillPane(box, items) {
     const cursor = document.activeElement, at = [...box.children].indexOf(cursor), top = box.scrollTop;
     box.replaceChildren(...items);
     box.scrollTop = top;
-    if (at >= 0) (items.includes(cursor) ? cursor : items[Math.min(at, items.length - 1)] ?? $("explorerClose")).focus({ preventScroll: true });
+    if (at >= 0) (items.includes(cursor) ? cursor : items.slice(at).find(x => x.role) ?? items.findLast(x => x.role) ?? $("explorerClose")).focus({ preventScroll: true });
   }
-  if (items.length && !items.some(x => x.tabIndex === 0)) items[0].tabIndex = 0;
+  if (items.length && !items.some(x => x.tabIndex === 0)) items.find(x => x.role).tabIndex = 0;
 }
 function showPanes() {
   if (dragged) return; // replacing the dragged element would end the dragging, afterwards this comes again
@@ -6404,12 +6433,13 @@ function showPanes() {
   counts.set("all", pictures.length - (counts.get("trash") ?? 0));
   for (const pane of panes) if (pathOf(pane.key) && !names.includes(pathOf(pane.key))) pane.key = "all";
   for (const pane of panes) {
-    const { box, key } = pane, part = x => box.querySelector(x), shown = inPane(pane), other = panes[1 - panes.indexOf(pane)], inTrash = key === "trash";
+    showPaneFilter(pane);
+    const { box, key, part } = pane, shown = inPane(pane), total = placedIn(pane).length, filtered = Object.values(wantedIn(pane)).some(Boolean), other = panes[1 - panes.indexOf(pane)], inTrash = key === "trash";
     pane.marked = new Set(markedIn(pane));
     box.classList.toggle("active", pane === activePane);
     part("h3").textContent = placeName(key) + " ";
     part("h3").title = placeName(key);
-    part("h3").append(Object.assign(document.createElement("span"), { textContent: plural(shown.length, "Bild", "Bilder") + (pane.marked.size ? `, ${pane.marked.size} markiert` : "") }));
+    part("h3").append(Object.assign(document.createElement("span"), { textContent: (filtered ? `${shown.length} von ${plural(total, "Bild", "Bildern")}` : plural(total, "Bild", "Bilder")) + (pane.marked.size ? `, ${pane.marked.size} markiert` : "") }));
     const open = names.filter(x => ![...pane.closed].some(top => x !== top && isBelow(x, top)));
     fillPane(pane.tree, ["all", "none", ...open.map(x => "f:" + x), "trash"].map(place => {
       const row = cached(pane.rows, place, () => treeRow(pane, place)), path = pathOf(place), more = !!path && names.some(x => parentFolder(x) === path), level = path ? path.split("/").length : 1;
@@ -6421,15 +6451,16 @@ function showPanes() {
       row.querySelector(".number").textContent = counts.get(place) ?? 0;
       return row;
     }));
-    pane.list.dataset.empty = inTrash ? "Der Papierkorb ist leer." : names.some(x => x !== pathOf(key) && pathOf(key) && isBelow(x, pathOf(key))) ? "Hier liegt kein Bild direkt, nur in den Unterordnern." : "Keine Bilder. Zieh welche hierher.";
-    fillPane(pane.list, shown.map(name => {
+    pane.list.dataset.empty = filtered && total ? "Kein Bild passt zum Filter." : inTrash ? "Der Papierkorb ist leer." : names.some(x => x !== pathOf(key) && pathOf(key) && isBelow(x, pathOf(key))) ? "Hier liegt kein Bild direkt, nur in den Unterordnern." : "Keine Bilder. Zieh welche hierher.";
+    const days = Map.groupBy(shown, dayOf);
+    fillPane(pane.list, [...days].flatMap(([day, names]) => [dayRow(pane, day, names.length), ...names.map(name => {
       const tile = cached(pane.tiles, name, () => paneTile(pane, name));
       tile.ariaSelected = String(pane.marked.has(name));
       const [kind, when] = details.get(name)?.when ?? timeRow(name)[0] ?? ["", ""]; // without a time in the name it is known once the file has been read
       tile.lastElementChild.textContent = when + (kind === "Dateidatum" ? " (Dateidatum)" : "");
       tile.ariaLabel = [name, when].filter(Boolean).join(", ");
       return tile;
-    }));
+    })]));
     part(".rename").disabled = part(".remove").disabled = !pathOf(key);
     part(".every").disabled = !shown.length;
     part(".bin").disabled = !pane.marked.size;
@@ -6448,6 +6479,35 @@ function treeRow(pane, place) {
   row.children[0].onclick = e => { if (row.ariaExpanded) { e.stopPropagation(); foldTree(pane, pathOf(place), row.ariaExpanded === "true"); } };
   row.children[1].textContent = pathOf(place) ? lastPart(pathOf(place)) : placeName(place);
   return row;
+}
+function dayRow(pane, day, count) {
+  const row = cached(pane.days, day, () => Object.assign(document.createElement("button"), { type: "button", className: "day", tabIndex: -1, title: "Alle Bilder dieses Tages markieren, mit Strg zusätzlich", onclick: e => markDay(pane, day, e.ctrlKey) }));
+  row.replaceChildren(dayName(day) + " ", Object.assign(document.createElement("span"), { textContent: plural(count, "Bild", "Bilder") }));
+  return row;
+}
+function markDay(pane, day, more) {
+  const names = inPane(pane).filter(name => dayOf(name) === day), remove = more && names.every(name => pane.marked.has(name));
+  if (!more) pane.marked.clear();
+  for (const name of names) pane.marked[remove ? "delete" : "add"](name);
+  pane.anchor = names[0];
+  showPanes();
+  pane.tiles.get(names[0]).focus({ preventScroll: true }); // the keys go on from there
+}
+// Offers the same models, LoRAs and runs as "Meine Bilder"
+function showPaneFilter({ part }) {
+  for (const id of ["byModel", "byLora", "byRun"]) {
+    const select = part("." + id), value = select.value, options = [...$(id).options].map(o => [o.text, o.value]);
+    if (options.flat().join("\n") === [...select.options].flatMap(o => [o.text, o.value]).join("\n")) continue; // an open list would close
+    select.replaceChildren(...options.map(x => new Option(...x)));
+    select.value = options.some(x => x[1] === value) ? value : "";
+  }
+  const { text, ...others } = wantedIn({ part }), active = Object.values(others).filter(Boolean).length;
+  part(".more").textContent = active ? `Filter (${active})` : "Filter";
+  part(".clear").hidden = !active && !text;
+}
+function clearPaneFilter({ part }) {
+  for (const x of [".byText", ".byModel", ".byLora", ".byRun"]) part(x).value = "";
+  part(".byStar").checked = false;
 }
 function paneTile(pane, name) {
   const tile = Object.assign(document.createElement("div"), { role: "option", tabIndex: -1, draggable: true, title: name, onclick: e => markIn(pane, name, e), ondblclick: () => enlargeIn(pane, name) });
@@ -6468,6 +6528,12 @@ function showLayout() {
   $("panes").classList.toggle("list", list);
   $("explorerView").textContent = list ? "Als Kacheln zeigen" : "Als Liste mit Datum zeigen";
 }
+$("explorerSort").value = localStorage.explorerOldest ?? "";
+$("explorerSort").onchange = () => {
+  localStorage.explorerOldest = $("explorerSort").value;
+  for (const pane of panes) pane.list.scrollTop = 0;
+  showPanes();
+};
 $("explorerView").onclick = () => {
   localStorage.explorerList = localStorage.explorerList ? "" : "1";
   showLayout();
@@ -6562,6 +6628,15 @@ for (const pane of panes) {
     for (const x of panes) x.box.classList.toggle("active", x === pane);
   };
   pane.box.addEventListener("pointerdown", activate);
+  const refresh = () => { pane.list.scrollTop = 0; showPanes(); };
+  pane.part(".byText").oninput = pane.part(".byModel").onchange = pane.part(".byLora").onchange = pane.part(".byStar").onchange = refresh;
+  // The list names the runs of all folders, so the pictures are looked for in all of them, as in "Meine Bilder"
+  pane.part(".byRun").onchange = () => pane.part(".byRun").value && pane.key !== "trash" ? openPane(pane, "all") : refresh();
+  pane.part(".clear").onclick = () => { clearPaneFilter(pane); refresh(); pane.part(".byText").focus(); };
+  pane.part(".more").onclick = () => {
+    const hidden = pane.part(".paneFilter").hidden = !pane.part(".paneFilter").hidden;
+    pane.part(".more").ariaExpanded = String(!hidden);
+  };
   pane.box.addEventListener("focusin", e => {
     activate();
     if (!e.target.role) return;
@@ -6618,7 +6693,7 @@ $("explorerUndo").onclick = async () => {
 };
 $("explorer").onkeydown = e => {
   const pane = activePane, item = e.target.closest("[role=treeitem], [role=option]"), inTree = item?.role === "treeitem", arrow = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key], button = x => pane.box.querySelector(x).click();
-  if (e.altKey || e.metaKey || e.repeat && !arrow) return;
+  if (e.altKey || e.metaKey || e.repeat && !arrow || e.target.matches("input, select")) return;
   if (e.ctrlKey && e.key.toLowerCase() === "z" && !e.shiftKey) $("explorerUndo").click();
   else if (e.ctrlKey && e.key.toLowerCase() === "a") button(".every");
   else if (["F2", "F6", "F7"].includes(e.key)) button({ F2: ".rename", F6: ".move", F7: ".make" }[e.key]);
@@ -6636,7 +6711,13 @@ $("explorer").onkeydown = e => {
     if (item.ariaExpanded === String(arrow < 0)) foldTree(pane, path, arrow < 0);
     else if (arrow < 0 && up) { openPane(pane, "f:" + up); pane.rows.get("f:" + up).focus(); }
   } else {
-    const all = [...item.parentElement.children], row = inTree || /Left|Right/.test(e.key) ? 1 : all.filter(x => x.offsetTop === all[0].offsetTop).length, next = all[all.indexOf(item) + arrow * row];
+    const all = [...item.parentElement.children].filter(x => x.role);
+    let next = all[all.indexOf(item) + arrow];
+    if (!inTree && /Up|Down/.test(e.key)) {
+      // The nearest one in the next row, which may be shorter or belong to another day
+      const beyond = all.filter(x => (x.offsetTop - item.offsetTop) * arrow > 0), top = beyond.at(arrow > 0 ? 0 : -1)?.offsetTop, row = beyond.filter(x => x.offsetTop === top);
+      next = row.findLast(x => x.offsetLeft <= item.offsetLeft) ?? row[0];
+    }
     if (next) {
       next.focus();
       if (inTree) next.click();
@@ -6702,6 +6783,7 @@ $("explorerOpen").onclick = async () => {
   closeGallery = opened;
   const left = folder.replace(/^n:/, "f:"), first = folderNames().map(x => "f:" + x).find(x => x !== left);
   undoSteps.length = 0; // meanwhile things may have been moved elsewhere
+  panes.forEach(clearPaneFilter);
   panes[0].key = left;
   panes[1].key ||= first ?? "none";
   activePane = panes[0];
