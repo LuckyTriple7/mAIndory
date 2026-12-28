@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.34.0.0] - 2026-12-28
+### Trainingsbilder
+- Geändert: Auf Trainingsbildern mit Oberkörper oder ganzer Figur ist jetzt mehr Platz über dem Kopf, und Ganzkörperbilder zeigen die Figur wirklich bis zu den Füßen. Bisher klebte der Kopf oft am oberen Rand. Eine damit trainierte LoRA kann Köpfe abschneiden.
+- Neu: Vor dem Speichern prüft mAIndory jedes Trainingsbild. Fehlt der Kopf oder klebt er am Rand, steht das beim Bild, und vor dem Speichern kommt eine Rückfrage. Dafür wird das Modell gebraucht, das auch Bereiche im Bild findet.
+- Geändert: Die Hinweise zum Training sagen genauer, welche und wie viele Bilder gut sind und dass zum Rufnamen „man“ oder „woman“ gehört.
+- Entfernt: Die 5 Nahaufnahmen ohne Kopf bei **Körper rundherum**. Es sind jetzt 7 Bilder statt 12.
+
 ## [0.33.0.0] - 2026-12-28
 ### Meine Bilder
 - Neu: Im geöffneten Bild steht bei den Angaben, wann es **erstellt** wurde, mit Datum und Uhrzeit. Hat eine Datei keine Zeit im Namen, zum Beispiel ein hinzugefügtes Foto, steht dort das **Dateidatum**.

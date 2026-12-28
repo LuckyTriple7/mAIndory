@@ -381,7 +381,7 @@ dialog::backdrop { background: #0009; }
 #trainRows textarea { min-height: 120px; }
 #trainRows .side { display: grid; gap: 8px; justify-items: start; }
 #trainRows p { margin: 0; font-size: 13px; color: var(--second); }
-#trainRows p:empty { display: none; }
+#trainRows p:empty, #trainHeads:empty { display: none; }
 #trainRows .out :is(img, textarea) { opacity: .35; }
 #trainRows .out .picked svg { transform: rotate(45deg); } /* the cross becomes a plus */
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
@@ -1181,7 +1181,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.33.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.34.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1222,15 +1222,16 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
   <h2 id="trainTitle">Als Trainingsbilder speichern</h2>
-  <p>Legt Kopien der Bilder und zu jedem eine Textdatei in einen eigenen Ordner, dazu alles zusammen als ZIP-Datei für Trainingsdienste im Internet. Üblich sind 15 bis 50 Bilder.</p>
+  <p>Legt Kopien der Bilder und zu jedem eine Textdatei in einen eigenen Ordner, dazu alles zusammen als ZIP-Datei für Trainingsdienste im Internet. Für ein Gesicht empfiehlt fal.ai 6 bis 20 Bilder. Soll auch der Körper stimmen, gehören Oberkörper und ganze Figur dazu. Wichtiger als die Menge ist, dass die Figur auf allen Bildern gleich aussieht.</p>
   <form id="trainForm">
     <label for="trainName">Name des Ordners</label>
     <input id="trainName" required maxlength="60" autocomplete="off">
     <label for="trainWord">Rufname (optional)</label>
     <input id="trainWord" maxlength="60" autocomplete="off" aria-describedby="trainWordHelp">
-    <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur gehört dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
+    <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur muss dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
     <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht der Rufname.</p>
     <p>Lass mit ✕ jedes Bild weg, auf dem die Figur anders aussieht oder etwas nicht stimmt, oder klick auf „Durch neues ersetzen“. Dabei gilt der Text daneben, du kannst ihn vorher ändern. Ein Klick auf ein Bild zeigt es groß. Was du hier änderst, bleibt gespeichert.</p>
+    <p id="trainHeads" role="status"></p>
     <div id="trainRows"></div>
     <p id="trainInfo" role="status"></p>
     <div id="trainActions"><button class="primary" id="trainSave">Speichern</button><button type="button" id="trainClose">Schließen</button></div>
@@ -1601,10 +1602,14 @@ const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").rep
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
-// Scenes that start like this show only a part of the body. They are made from the body picture alone: with the face as an original, a portrait came out
+// Scenes that start like this show only a part of the body, in runs from before 0.34. They are made from the body picture alone: with the face as an original, a portrait came out
 const CLOSE_VIEW = "close view of only";
 const BODY_PART = "A close photo of one part of the body of the person from the picture. The picture is cropped so that only this part fills the whole frame.";
 const bodyPart = base => `${BODY_PART} It is the same body with the same build, proportions and skin, in the same style. ${base.match(/The person is an adult \w+\. /)?.[0] ?? ""}New picture: {Szene}. Framing, viewing direction, clothes and background are exactly as described here and different from the original picture.`;
+// Without these the hair touched the upper edge and "full body" ended at the thighs. Not part of the captions, so the LoRA learns the space as normal. Portraits have enough space without
+const ALONE = "One single picture of only one person, alone, shown once and centered.";
+const ROOM = { "full body": " The camera is far away, so the whole figure from the hair to the soles of the feet is small in the middle of the picture, with wide empty space above the head and below the feet.", "upper body": " The camera is a little further away, so there is wide empty space above the head." };
+const roomFor = (base, scene = "") => base.includes(ALONE) && ROOM[Object.keys(ROOM).find(start => scene.startsWith(start))] || "";
 const isBodyPart = g => (g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? "").startsWith(BODY_PART);
 function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
@@ -5096,7 +5101,7 @@ async function loadRun(names) {
     return g && { name, g, title: g.save._meta.title };
   }))).filter(Boolean);
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
-  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own[0] ?? rows[0], x = settingsOf(g), scene = x.prompt.replace(title, () => "{Szene}"), files = {};
+  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own[0] ?? rows[0], x = settingsOf(g), scene = Object.values(ROOM).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
   await trainQueue;
   await trainStore.load().catch(() => {}); // then it asks
@@ -5236,6 +5241,34 @@ async function openTrainer(names, info) {
   countTrainRows();
   $("trainer").showModal();
 }
+// Pictures with a head that is missing or touches the edge make a LoRA that cuts heads off
+const HEADS = { none: "Kein Kopf gefunden", edge: "Der Kopf ist abgeschnitten oder klebt am Rand", failed: "Der Kopf ließ sich nicht prüfen" };
+const headFound = new Map(), headJobs = new Set();
+async function checkHead(row, info) {
+  const { name } = row.dataset, job = {};
+  if (!headFound.has(name)) {
+    headJobs.add(job);
+    try {
+      const shown = Object.assign(new Image(), { src: pictureUrl(name) });
+      await shown.decode();
+      // Lower than elsewhere: with raised arms a whole head reached only 0.6 to 0.75. The bad training pictures had up to 2.8 % above the hair, good ones from 4
+      const head = await findHead(name, shown, job, undefined, 0.6);
+      headFound.set(name, !head ? "none" : head.y < shown.naturalHeight * .03 || !head.x || head.x + head.width >= shown.naturalWidth ? "edge" : "ok");
+    } catch { /* asked again the next time */ }
+    headJobs.delete(job);
+  }
+  row.dataset.head = headFound.get(name) ?? "failed";
+  info.textContent = HEADS[row.dataset.head] ?? "";
+  countTrainRows();
+}
+// What is wrong with the heads of the chosen pictures. Things without any head are no figure
+function headProblem() {
+  const heads = usedRows().map(row => row.dataset.head), bad = heads.filter(x => x === "none" || x === "edge").length, failed = heads.filter(x => x === "failed").length;
+  if ($("findForm").hidden) return "";
+  if (heads.includes(undefined)) return "mAIndory prüft noch, ob auf allen Bildern der Kopf ganz zu sehen ist.";
+  return bad && heads.some(x => x === "ok" || x === "edge") ? `Auf ${plural(bad, "Bild", "Bildern")} fehlt der Kopf oder er klebt am Rand. Die fertige LoRA schneidet dann leicht Köpfe ab. Ersetze diese Bilder oder lass sie weg.`
+    : failed ? `Bei ${plural(failed, "Bild", "Bildern")} ließ sich der Kopf nicht prüfen. Sieh selbst nach, ob er ganz zu sehen ist.` : "";
+}
 function trainRow({ name, text, g }) {
   const row = document.createElement("div"), side = Object.assign(document.createElement("div"), { className: "side" }), area = Object.assign(document.createElement("textarea"), { defaultValue: text, required: true, ariaLabel: `Beschreibung für ${name}` });
   const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Durch neues ersetzen", title: REPLACES, hidden: !canRemake(g), onclick: () => remake(g, row) }), info = document.createElement("p");
@@ -5249,19 +5282,24 @@ function trainRow({ name, text, g }) {
   remove.onclick = () => { show(!area.disabled); keepTrain(name, { out: area.disabled }); countTrainRows(); };
   img.onclick = () => openZoom(img.src, way => besides("trainRows", way)?.src);
   box.append(img, remove);
-  side.append(area, again, info);
+  const head = document.createElement("p");
+  side.append(area, again, info, head);
   row.append(box, side);
+  if (!$("findForm").hidden) checkHead(row, head);
   return row;
 }
 const usedRows = () => [...$("trainRows").children].filter(row => !row.classList.contains("out"));
-$("trainer").onclose = () => { for (const area of $("trainRows").querySelectorAll("textarea")) area.onchange(); }; // Esc leaves the field without that event
+$("trainer").onclose = () => { headJobs.forEach(cancel); for (const area of $("trainRows").querySelectorAll("textarea")) area.onchange(); }; // Esc leaves the field without that event
 function countTrainRows() {
   const count = usedRows().length;
   $("trainSave").textContent = `${plural(count, "Bild", "Bilder")} speichern`;
   $("trainSave").disabled = !count;
+  $("trainHeads").textContent = headProblem();
 }
 $("trainForm").onsubmit = async e => {
   e.preventDefault();
+  const problem = headProblem();
+  if (problem && !confirm(problem + "\n\nTrotzdem speichern?")) return;
   const word = $("trainWord").value.trim(), info = $("trainInfo");
   const pictures = usedRows().map(row => ({ name: row.dataset.name, text: [word, row.querySelector("textarea").value.trim()].filter(Boolean).join(", ") }));
   $("trainSave").disabled = true;
@@ -5347,12 +5385,12 @@ $("paintClose").onclick = () => $("painter").close();
 const FIND_MODEL = "sam3.1_multiplex_fp16.safetensors";
 installed("CheckpointLoaderSimple", "ckpt_name").then(names => { $("findForm").hidden = !names.includes(FIND_MODEL); });
 // It only understands English words. ":20" marks up to 20 of a kind, otherwise only one hand would be found
-const findGraph = (name, text, grow, place = " [output]") => ({
+const findGraph = (name, text, grow, place = " [output]", threshold = 0.75) => ({
   checkpoint: n("CheckpointLoaderSimple", { ckpt_name: FIND_MODEL }),
   photo: n("LoadImage", { image: name + place }),
   words: n("CLIPTextEncode", { clip: ["checkpoint", 1], text: text.split(/[,;\n]/).map(x => x.replace(/[.:()"]/g, "").trim()).filter(Boolean).map(x => x + ":20").join(", ") }),
   // Things that are not in the picture still reached 0.72 in a test, things that are at least 0.79
-  find: n("SAM3_Detect", { model: ["checkpoint", 0], image: ["photo", 0], conditioning: ["words", 0], threshold: 0.75, refine_iterations: 2, individual_masks: false }),
+  find: n("SAM3_Detect", { model: ["checkpoint", 0], image: ["photo", 0], conditioning: ["words", 0], threshold, refine_iterations: 2, individual_masks: false }),
   // Up to the very edge, or a rim of the old jacket would stay
   grown: n("GrowMask", { mask: ["find", 0], expand: grow, tapered_corners: true }),
   picture: n("MaskToImage", { mask: ["grown", 0] }),
@@ -5600,7 +5638,7 @@ const SERIES = ["close-up portrait, facing the camera, neutral expression, weari
   "full body from head to feet, seen from behind, wearing a backpack, a checked shirt and hiking trousers, on a mountain trail",
   "full body from head to feet, seen from the side, jogging on a paved path along a river, wearing a light blue running shirt, black running shorts and running shoes, morning light",
   "full body from head to feet, three-quarter view, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
-// Plain underwear shows the build, like in a clothing catalog. [set gray], [top gray] and [legs gray] become what a man or a woman wears
+// Plain underwear shows the build, like in a clothing catalog. [set gray] becomes what a man or a woman wears
 const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray], plain light gray background, soft studio light",
   "upper body, three-quarter view, arms crossed, smiling, [set black], plain white background, soft studio light",
   "upper body, turned slightly to the left, looking out of a window, serious expression, [set white], in a bright bedroom, morning light",
@@ -5609,24 +5647,18 @@ const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray
   "full body from head to feet, seen from the side, walking, neutral expression, [set black], barefoot, plain white background, even studio light",
   "full body from head to feet, sitting on a wooden stool, hands on the knees, calm expression, [set gray], barefoot, plain beige background, soft studio light",
   "full body from head to feet, standing, both arms stretched overhead, eyes on the window, [set dark red], barefoot, in a bright bedroom, morning light"];
-// Every side of the whole figure, so the proportions are learned, and parts of it large, so their detail is. Few without a head, the build has to stay tied to the face
+// Every side of the whole figure, so the proportions are learned. No close views of the body: a LoRA trained with pictures without a head leaves it out later
 const AROUND = ["seen from the front", "three-quarter view, turned to the left", "three-quarter view, turned to the right", "side view, facing left", "side view, facing right", "seen from behind", "three-quarter view from behind"]
-  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, [set ${["gray", "black", "white", "navy blue", "dark green", "black", "gray"][i]}], barefoot, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`)
-  .concat("close view of only the chest and belly, from the collarbones to the hips, seen from the front, head outside the picture, [set black], plain light gray background, soft side light",
-    "close view of only the upper body, from the shoulders to the waist, seen from the side, head outside the picture, arm relaxed, [top gray], plain white background, soft side light",
-    "close view of only the back and shoulders, seen from behind, head outside the picture, [top navy blue], plain light gray background, soft side light",
-    "close view of only the legs, from the thighs to the feet, seen from the front, upper body outside the picture, [legs gray], barefoot, standing, plain beige background, even studio light",
-    "close view of only the legs, from the thighs to the feet, seen from behind, upper body outside the picture, [legs black], barefoot, standing, plain light gray background, even studio light");
-const wearing = (scene, figure) => scene.replace(/\[(set|top|legs) (.+?)\]/, (_, part, color) => part === "legs" ? `wearing plain ${color} ${figure === "woman" ? "briefs" : "boxer briefs"}` : figure === "woman" ? part === "set" ? `wearing a plain ${color} bra and matching briefs` : `wearing a plain ${color} bra`
-  : part === "set" ? `no shirt, wearing plain ${color} boxer briefs` : "no shirt");
+  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, [set ${["gray", "black", "white", "navy blue", "dark green", "black", "gray"][i]}], barefoot, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
+const wearing = (scene, figure) => scene.replace(/\[set (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} bra and matching briefs` : `no shirt, wearing plain ${color} boxer briefs`);
 const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
   "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
   "close-up portrait, seen from slightly below, low camera angle, looking into the distance, wearing a blue shirt, clear sky in the background",
   "full body from head to feet, seen from slightly below, low camera angle, standing, wearing a brown jacket, a black T-shirt and jeans, in front of a tall glass building, daylight"];
 const SETS = { daily: SERIES, underwear: UNDERWEAR, around: AROUND, angles: ANGLES };
 // The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null. With "" as the place on an uploaded one
-async function findHead(name, { naturalWidth: width, naturalHeight: height }, job, place) {
-  const url = await run(findGraph(name, "head", 0, place), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+async function findHead(name, { naturalWidth: width, naturalHeight: height }, job, place, threshold) {
+  const url = await run(findGraph(name, "head", 0, place, threshold), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
   mask.src = url;
   await mask.decode();
   c.drawImage(mask, 0, 0, width, height);
@@ -5701,7 +5733,7 @@ function setBody(name) {
   $("body").disabled = $("bodyBox").hidden = !!name;
   $("around").disabled = !name;
   if (!name) $("around").checked = false;
-  $("aroundInfo").textContent = name ? "Von allen Seiten, dazu Brust, Bauch, Rücken und Beine von nahem" : "Geht nur mit einem Bild vom ganzen Körper, oben auswählen";
+  $("aroundInfo").textContent = name ? "Die ganze Figur von allen Seiten" : "Geht nur mit einem Bild vom ganzen Körper, oben auswählen";
   showSets();
   $("bodyShown").hidden = !name;
   if (name) $("bodyShown").src = pictureUrl(name);
@@ -5816,11 +5848,11 @@ $("seriesForm").onsubmit = async e => {
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+  if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}${ALONE} It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
     region ? "normal" : "strong", files))
-    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], ...$("around").checked ? ["Die 5 Nahaufnahmen entstehen nur aus dem Bild mit dem ganzen Körper. Ist dort doch ein Kopf zu sehen, klick auf „Durch neues ersetzen“."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
-      "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
+    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
+      "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.", "Behalte fürs Training nur die besten: Porträts, Oberkörper und ganze Figur gemischt, und überall dasselbe Gesicht.");
 };
 $("toSecond").onclick = async () => {
   if (!await handOver("second")) return;
@@ -7202,7 +7234,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       if (pair && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
-        text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
+        text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (body) chosen[0] = false; // the strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       // LoRAs named by the scene or the drawn line, for this picture only; a ticked one keeps its strength

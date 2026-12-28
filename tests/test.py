@@ -1211,11 +1211,15 @@ def test_trainingsbilder():
         made = k.create(jobs=24)
         for g, scene in zip(made, scenes):
             assert g["photo"]["_meta"] and g["save"]["_meta"]["title"] == scene and scene in json.dumps(g["prompt"])
+            assert ("The camera is far away" in json.dumps(g["prompt"])) == scene.startswith("full body") and ("further away" in json.dumps(g["prompt"])) == scene.startswith("upper body"), g["prompt"]
             assert g["latent"]["inputs"]["width"] == g["latent"]["inputs"]["height"], g["latent"]
         page.click("#trainMade")
         page.wait_for_selector("#trainer[open]")
         captions = "[...document.querySelectorAll('#trainRows textarea')].map(x => x.value)"
         assert page.evaluate(captions) == scenes
+        # Every head is looked at: this one has room above it
+        page.wait_for_function("document.querySelectorAll('#trainRows [data-head=ok]').length === 24")
+        assert k.text("#trainHeads") == "" and "away" not in " ".join(scenes)
         page.click("#trainRows .picked button >> nth=1")
         assert k.text("#trainSave") == "23 Bilder speichern"
         page.click("#trainRows img >> nth=0")
@@ -1238,6 +1242,26 @@ def test_trainingsbilder():
         page.click("#trainSelected")
         page.wait_for_selector("#trainer[open]")
         assert page.evaluate(captions) == scenes[-1:]
+        page.click("#trainClose")
+
+        # A head at the edge or none at all: said at the picture, and asked before saving
+        page.evaluate("() => { window.asked = []; window.confirm = x => { asked.push(x); return false; }; }")
+        for spot, state, text in (((340, 40, 200, 260), "edge", "klebt am Rand"), ((0, 0, 0, 0), "none", "Kein Kopf")):
+            page.evaluate("headFound.clear()")
+            k.found = png(1080, 1920, spot=spot)
+            page.click("#trainSelected")
+            page.wait_for_selector(f"#trainRows [data-head={state}]")
+            assert text in k.text("#trainRows"), state
+            page.fill("#trainName", "Figur")
+            if state == "edge":
+                assert "Auf 1 Bild fehlt der Kopf" in k.text("#trainHeads")
+                posts = len(k.posts)
+                page.click("#trainSave")
+                asked = page.evaluate("asked")
+                assert len(asked) == 1 and "Trotzdem speichern?" in asked[0] and len(k.posts) == posts and "Speichere" not in k.text("#trainInfo")
+                page.click("#trainRows .picked button")
+            assert k.text("#trainHeads") == "", "left out, or a thing without a head"
+            page.click("#trainClose")
 
 
 def test_tasten():
@@ -1379,21 +1403,22 @@ def test_ganzer_koerper():
         page.uncheck("#daily")
         page.check("#around")
         page.select_option("#figure", "man")
-        assert k.text("#setsInfo") == "Zusammen: 12 Bilder"
+        assert k.text("#setsInfo") == "Zusammen: 7 Bilder"
         page.click("#seriesGo")
         k.wait_text("#notes", "der Körper vom zweiten")
         k.wait_text("#secondInfo", "derselben Figur")
         assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
         lines = k.value("#scenes").split("\n")
-        assert len(set(lines)) == 12 and sum("full body" in x for x in lines) == 7 and sum("head outside" in x for x in lines) == 3 and sum("only the legs" in x for x in lines) == 2
-        assert sum("boxer briefs" in x for x in lines) == 10 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
+        assert len(set(lines)) == 7 and all(x.startswith("full body") for x in lines)
+        assert sum("boxer briefs" in x for x in lines) == 7 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
         page.fill("#scenes", lines[0])
         for model in (KREA, FLUX, KLEIN, QWEN):
             page.select_option("#model", model)
             g, = k.create()
             text = g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
             assert g["photo"]["_meta"] and g["photo2"]["_meta"] and "same single person" in text and "together in one" not in text, (model, text)
-        # Close views come from the body picture alone, also when one is made again, here and after loading the run
+        # Older runs also have close views. They come from the body picture alone, also when one is made again, here and after loading the run
+        lines.append("close view of only the legs, from the thighs to the feet, seen from behind")
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         page.fill("#scenes", lines[-1] + "\n" + lines[0])
         words = lambda g: g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
@@ -1978,6 +2003,7 @@ def test_trainingslauf():
         assert sorted(page.evaluate(shown)) == sorted(now), "the old ones are in the bin, the new ones belong to the run"
 
         # The window for checking: left out, reworded and replaced there
+        k.found = png(1024, 1024, spot=(400, 100, 200, 240))
         page.click("#trainMade")
         page.wait_for_selector("#trainer[open]")
         captions = "[...document.querySelectorAll('#trainRows textarea')].map(x => x.value)"
@@ -1986,7 +2012,7 @@ def test_trainingslauf():
         page.fill("#trainRows textarea >> nth=1", "in a library")
         page.click("#trainRows .side button >> nth=1")
         page.wait_for_function(f"!working && document.querySelectorAll('#trainRows > div')[1].dataset.name !== '{now[1]}'")
-        g = k.jobs[-1]
+        g = [x for x in k.jobs if "prompt" in x][-1]  # the heads are looked at in between
         assert g["prompt"]["inputs"]["text"] == "The same person in a library, alone" and g["save"]["_meta"]["title"] == "in a library"
         assert page.evaluate(captions) == ["in a park", "in a library", "on a street"] and k.text("#trainSave") == "2 Bilder speichern"
         page.fill("#trainRows textarea >> nth=2", "on a bridge")
@@ -2004,6 +2030,7 @@ def test_trainingslauf():
         page.click("#trainMade")
         page.wait_for_selector("#trainer[open]")
         assert sorted(page.evaluate(captions)) == ["in a library", "in a park", "on a bridge"] and k.text("#trainSave") == "2 Bilder speichern"
+        page.wait_for_function("document.querySelectorAll('#trainRows [data-head=ok]').length === 3")
         page.fill("#trainName", "Figur")
         page.click("#trainSave")
         k.wait_text("#trainInfo", "2 Bilder mit Beschreibung gespeichert")
