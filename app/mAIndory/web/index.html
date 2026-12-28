@@ -1316,7 +1316,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.46.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.46.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1938,7 +1938,7 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
     g.sample.inputs.positive = ["balanced", 0];
   }
   // Noise on the text for the first fifth of the steps, which decide on person and framing
-  if (exact.vary && family === "krea2" && !photo && !exact.pose && !exact.duo) {
+  if (exact.vary && family === "krea2" && !photo && !exact.pose) {
     g.vary = n("RBG_Smart_Seed_Variance", { conditioning: g.sample.inputs.positive, variance_preset: "🌿 Balanced", fine_tune_variance: 50, model_type: "📸 Krea2 (SingleStream)", fade_curve: "Instant",
       noise_injection: "Beginning Steps", protect_mode: "🚫 None", protect_regions: "", direction_shift: "🚫 None", shift_strength: 100, variance_schedule: "constant", cutoff_step: 8, total_steps: 8,
       cutoff_strength: 0, structure_freeze: false, normalize_strength: false, seed: exact.seed });
@@ -2976,10 +2976,10 @@ function showPair() {
     $(id).value = names.includes(value) ? value : "";
     $(id).disabled = $("pairFold").hidden; // hidden fields must not block the form
   }
-  showFormat();
   const problem = duoProblem(), duo = !problem && pairWay === "loras";
   $("pairWay").options[0].disabled = !!problem;
   $("pairWay").value = duo ? "loras" : "pictures";
+  showFormat();
   $("pairWayInfo").hidden = duo;
   $("pairWayInfo").textContent = duo ? ""
     : "mAIndory macht von jeder Figur einmal ein Einzelbild. Daraus setzt das Modell oben beide zusammen, am besten Krea 2." + (problem && ` „${$("pairWay").options[0].text}“ ist gerade nicht wählbar: ${problem}`);
@@ -4389,7 +4389,7 @@ function showFormat() {
 function showExtras() {
   const krea = familyOf($("model").value) === "krea2", photo = $("photo").files.length > 0;
   $("localBox").hidden = $("localInfo").hidden = !hasLocal || !krea || !photo || !!secondFile();
-  $("varyBox").hidden = !hasVary || !krea || photo || !!poseFile() || !!pairOf();
+  $("varyBox").hidden = !hasVary || !krea || photo || !!poseFile() || !!pairOf() && !duoOf(); // two single pictures count as photos
 }
 // A star keeps the value beside it as the default of the chosen model. Rebalance needs another sampler, so that one is kept apart
 const modelDefaults = loraStore("model-defaults.json"), EXACT = ["steps", "cfg", "sampler", "scheduler"]; // model file: { steps, cfg, sampler, balancedSampler, scheduler }

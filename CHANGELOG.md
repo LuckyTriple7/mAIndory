@@ -2,6 +2,9 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.46.1.0] - 2026-12-28
+- Geändert: **Mehr Abwechslung zwischen den Bildern** geht jetzt auch bei zwei Figuren mit beiden LoRAs.
+
 ## [0.46.0.0] - 2026-12-28
 ### Zwei Figuren in einem Bild
 - Neu: Auf einer kleinen Bühne stehen zwei Gliederpuppen. Ziehen verschiebt sie, der grüne Knopf dreht sie in alle Richtungen, der Regler holt sie näher oder schiebt sie weiter weg. Wer näher ist, steht vorne. mAIndory macht daraus die Bereiche beider LoRAs und schreibt dazu, wer wo ist und wer liegt.
