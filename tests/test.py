@@ -1242,6 +1242,7 @@ def test_trainingsbilder():
         page.click("#trainSelected")
         page.wait_for_selector("#trainer[open]")
         assert page.evaluate(captions) == scenes[-1:]
+        page.wait_for_selector("#trainRows [data-head=ok]")  # a late result would count for the next check
         page.click("#trainClose")
 
         # A head at the edge or none at all: said at the picture, and asked before saving
@@ -2042,6 +2043,23 @@ def test_trainingslauf():
         page.click("#trainSave")
         k.wait_text("#trainInfo", "2 Bilder mit Beschreibung gespeichert")
         assert "in a park" not in [x["text"] for x in k.posts[-1][1]["pictures"]]
+
+        # A run without pictures is no longer offered: binned it is only listed in the bin, deleted it is gone
+        page.click("#trainClose")
+        count = "document.querySelector('#byRun').options.length"
+        page.select_option("#byRun", index=2)
+        gone = page.evaluate(shown)
+        assert page.evaluate(count) == 4 and len(gone) == 3
+        page.evaluate("names => trashPictures(names, true)", gone)
+        page.wait_for_function(count + " === 3")
+        assert k.value("#byRun") == ""
+        page.click("#folders button:has-text('Papierkorb')")
+        assert page.evaluate(count) == 4, "both runs have pictures in the bin"
+        page.evaluate("window.confirm = () => true")
+        page.click("#trashEmpty")
+        page.wait_for_function(count + " === 2")
+        page.click("#folders button:has-text('Alle')")
+        assert page.evaluate(count) == 3
 
 
 def test_bereich():

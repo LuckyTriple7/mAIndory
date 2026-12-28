@@ -1181,7 +1181,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.34.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.34.3.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4962,6 +4962,7 @@ async function removePictures(names) {
   if (failed) info.textContent = (names.length === 1 ? "Nicht gelöscht. " : `${failed} von ${names.length} Bildern nicht gelöscht. `) + reason;
   info.hidden = !failed;
   if (gone.some(isTrashed)) trashPictures(gone, false, info.hidden); // nothing is left to hide
+  else filterPictures();
 }
 
 // The own bin only hides pictures, the files stay where they are; Windows gets them when they are really deleted
@@ -6180,8 +6181,8 @@ async function readDetails(names = pictures) {
   filterPictures();
 }
 function showFilterChoices() {
+  showRuns();
   const known = pictures.map(name => details.get(name)).filter(Boolean);
-  showRuns(known);
   for (const [id, names] of [["byModel", known.map(x => x.model)], ["byLora", known.flatMap(x => x.loras)]]) {
     const label = id === "byLora" ? shownName : shownModel, value = $(id).value, options = [...new Set([value, ...names])].filter(Boolean).sort((a, b) => label(a).localeCompare(label(b), "de"));
     if (options.map(x => x + label(x)).join("\n") === [...$(id).options].slice(1).map(o => o.value + o.text).join("\n")) continue; // an open list would close
@@ -6189,9 +6190,10 @@ function showFilterChoices() {
     $(id).value = value;
   }
 }
-// Each run of training pictures by its first picture, newest first. Older ones carry no number, there the same text and model belong together
-function showRuns(known) {
-  const first = new Map(), chosen = $("byRun").value;
+// Each run of training pictures by its first picture, newest first. Older ones carry no number, there the same text and model belong together.
+// A run whose pictures are all in the bin is only listed there
+function showRuns() {
+  const first = new Map(), chosen = $("byRun").value, known = pictures.filter(name => isTrashed(name) === (folder === "trash")).map(name => details.get(name)).filter(Boolean);
   for (const x of known) if (x.run && !(first.get(x.run) && first.get(x.run).day + first.get(x.run).time <= x.day + x.time)) first.set(x.run, x);
   const runs = [...first].sort(([, a], [, b]) => (b.day + b.time).localeCompare(a.day + a.time)).map(([run, x]) => [`${x.day.split("-").reverse().join(".")}${x.time} · ${shownModel(x.model)}`, run]);
   const options = [["Egal", ""], ["Nur Trainingsbilder", "all"], ...runs];
@@ -6200,6 +6202,7 @@ function showRuns(known) {
   $("byRun").value = options.some(x => x[1] === chosen) ? chosen : "";
 }
 function filterPictures() {
+  showRuns();
   for (const box of $("thumbs").children) {
     box.hidden = !passes(box.dataset.name);
     nameBin(box.querySelector(".bin"), box.dataset.name);

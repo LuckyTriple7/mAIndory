@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.34.3.0] - 2026-12-28
+### Meine Bilder
+- Behoben: Trainingsläufe, deren Bilder alle gelöscht sind, standen weiter im Filter **Trainingsbilder**. Sie verschwinden jetzt von selbst. Liegen die Bilder noch im Papierkorb, steht der Lauf nur dort zur Auswahl.
+
 ## [0.34.2.0] - 2026-12-28
 ### Meine Bilder
 - Behoben: Ein Trainingslauf im Filter **Trainingsbilder** zeigte nichts an, wenn seine Bilder in einem anderen Ordner lagen als dem gerade geöffneten. Die Auswahl sucht jetzt in allen Ordnern. Ein Klick auf einen Ordner grenzt sie danach wieder ein.
