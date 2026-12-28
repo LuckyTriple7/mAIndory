@@ -2062,6 +2062,31 @@ def test_trainingslauf():
         assert page.evaluate(count) == 3
 
 
+def test_debian():
+    """Without the encryption of Windows its part is hidden, the password stays. The installer for Debian reads the list of models of the other one."""
+    with maindory() as k:
+        k.page.click("#settingsOpen")
+        k.page.wait_for_function("document.querySelector('#vaultState').textContent")
+        assert k.page.is_visible("#vaultBox") and k.page.is_visible("#vaultTitle")
+        k.vault["available"] = False
+        k.page.click("#settingsClose")
+        k.page.click("#settingsOpen")
+        k.page.wait_for_selector("#vaultBox", state="hidden")
+        assert k.page.is_hidden("#vaultTitle") and k.page.is_visible("#passwordForm") and "schützt es nicht" in k.text("#passwordState")
+    sys.path.insert(0, str(ROOT))
+    import install
+    version, models, preview, edit = install.windows_list()
+    script = (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")
+    assert len(models) == script.count("@{ Set = ") and f"$version = '{version}'" in script
+    assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and x["size"] > 1e6 for x in models)
+    assert preview["url"].endswith("taew2_1.safetensors") and edit[0].endswith("v2.0.0.tar.gz") and len(edit[1]) == 64
+    with tempfile.TemporaryDirectory() as home:
+        home = Path(home)
+        install.write(home, {"Bilder": "/a b/$x", "Branch": "dev"})
+        install.write(home, {"Modelle": "/m"})
+        assert [install.entry(home, x) for x in ("Bilder", "Modelle", "SkySend", "Branch")] == ["/a b/$x", "/m", "", "dev"]
+
+
 def test_startbildschirm():
     """Shows the steps while the page loads, can be skipped, and goes by itself, also when the pictures cannot be read."""
     with maindory() as k:
@@ -2362,7 +2387,7 @@ def test_verschoenern():
         page = k.page
         page.keyboard.press("Alt+Digit5")
         page.click("#toolChoice [data-tool=face]")
-        k.wait_text("#faceInfo", "Install.cmd")
+        k.wait_text("#faceInfo", "Installer")
         page.set_input_files("#toolFiles", file("selfie.png", png(1200, 900)))
         page.click("text=Augenringe weg")
         assert page.is_disabled("#faceArea")

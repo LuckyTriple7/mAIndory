@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.36.0.0] - 2026-12-28
+### Debian
+- Neu: mAIndory läuft als **Testfassung** auch unter Debian 12 und 13. `python3 install.py` richtet alles ein, danach steht mAIndory im Startmenü. Die Schritte stehen in der README. Bilder mit einer Grafikkarte zu erstellen ist dort noch nicht geprüft.
+- Unter Debian gibt es die Verschlüsselung der Bilder noch nicht, der Abschnitt ist in den Einstellungen ausgeblendet. Das Passwort beim Start funktioniert.
+### Texte
+- Geändert: Einige Meldungen nennen jetzt den „Papierkorb des PCs“ und den „Installer“, damit sie unter beiden Systemen stimmen.
+
 ## [0.35.0.0] - 2026-12-28
 ### Start
 - Neu: Beim Start und beim Neuladen mit Strg+R zeigt ein Startbildschirm mit Logo, was gerade geladen wird. Der obere Balken steht für den ganzen Start, der untere für den aktuellen Schritt, zum Beispiel „Bilder werden eingelesen: 240 von 773“. **Überspringen** oder Esc öffnet mAIndory sofort, der Rest lädt im Hintergrund.

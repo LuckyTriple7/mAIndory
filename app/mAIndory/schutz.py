@@ -28,6 +28,8 @@ NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 UPLOADS = ("eingabe.png", "eingabe2.png", "maske.png", "haltung.png", "werkzeug.png")  # what this page sends; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
+WINDOWS = os.name == "nt"
+is_reserved = getattr(os.path, "isreserved", lambda name: False)  # names like "con", which only Windows refuses
 tresor = Tresor(os.path.join(HOME, "mAIndory-tresor.json"))
 routes = PromptServer.instance.routes
 
@@ -70,8 +72,8 @@ def wrong(values):
         return "Die Angaben sind unvollständig oder enthalten verbotene Zeichen."
     for name in ("Bilder", "Modelle"):
         path = os.path.expandvars(values[name])
-        if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)", path):
-            return f"{name} braucht einen vollständigen Ordner, zum Beispiel D:\\mAIndory\\{name}"
+        if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)" if WINDOWS else "/.", path):
+            return f"{name} braucht einen vollständigen Ordner, zum Beispiel " + (f"D:\\mAIndory\\{name}" if WINDOWS else f"/home/ich/mAIndory/{name}")
         try:
             if name == "Bilder":
                 os.makedirs(path, exist_ok=True)
@@ -177,13 +179,15 @@ def convert_all(encrypt):
 def state():
     keys = keys_of(all_pictures())
     needed = {x.hex() for x in keys if x}
-    return {"on": switched_on, "ready": tresor.ready, "has_key": bool(tresor.saved["current"]), "encrypted": sum(map(bool, keys)), "total": len(keys),
+    return {"available": WINDOWS, "on": switched_on, "ready": tresor.ready, "has_key": bool(tresor.saved["current"]), "encrypted": sum(map(bool, keys)), "total": len(keys),
             "missing": bool(needed - set(tresor.secrets)) or bool(tresor.saved["current"] and not tresor.ready), "password": bool(tresor.saved["password"]), "job": dict(job)}
 
 
 def act(data):
     global switched_on
     action, password = data.get("action"), data.get("password")
+    if not WINDOWS and action not in ("off", "stop"):
+        raise TresorError("Die Verschlüsselung gibt es bisher nur unter Windows.")
     if action == "create":
         if not tresor.saved["current"] and any(keys_of(all_pictures())):
             raise TresorError("Es gibt schon verschlüsselte Bilder. Gib zuerst ihren Wiederherstellungsschlüssel ein.")
@@ -263,7 +267,7 @@ def keep_import(name, data):
     if switched_on:
         data = tresor.encrypt(data)
     stem = re.sub(r"[^\w ()+-]", "_", os.path.splitext(name)[0]).strip()[:100]
-    if not stem or os.path.isreserved(stem):
+    if not stem or is_reserved(stem):
         stem = "bild"
     for number in itertools.count(1):
         file = f"{stem} ({number}){ending}" if number > 1 else stem + ending

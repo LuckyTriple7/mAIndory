@@ -35,19 +35,20 @@ class AuthInfo(ctypes.Structure):
                 ("tag", ctypes.c_void_p), ("tag_size", wintypes.ULONG), ("mac", ctypes.c_void_p), ("mac_size", wintypes.ULONG), ("aad", wintypes.ULONG), ("data", ctypes.c_ulonglong), ("flags", wintypes.ULONG)]
 
 
-bcrypt, crypt32, kernel32 = ctypes.WinDLL("bcrypt"), ctypes.WinDLL("crypt32"), ctypes.WinDLL("kernel32")
 HANDLE, ULONG, POINTER = ctypes.c_void_p, wintypes.ULONG, ctypes.c_void_p
-bcrypt.BCryptOpenAlgorithmProvider.argtypes = [POINTER, ctypes.c_wchar_p, ctypes.c_wchar_p, ULONG]
-bcrypt.BCryptSetProperty.argtypes = [HANDLE, ctypes.c_wchar_p, ctypes.c_wchar_p, ULONG, ULONG]
-bcrypt.BCryptGenerateSymmetricKey.argtypes = [HANDLE, POINTER, POINTER, ULONG, ctypes.c_char_p, ULONG, ULONG]
-bcrypt.BCryptEncrypt.argtypes = bcrypt.BCryptDecrypt.argtypes = [HANDLE, ctypes.c_char_p, ULONG, POINTER, POINTER, ULONG, POINTER, ULONG, POINTER, ULONG]
-bcrypt.BCryptDestroyKey.argtypes = [HANDLE]
-crypt32.CryptProtectData.argtypes = crypt32.CryptUnprotectData.argtypes = [POINTER, POINTER, POINTER, POINTER, POINTER, wintypes.DWORD, POINTER]
-kernel32.LocalFree.argtypes = [HANDLE]
+if os.name == "nt":  # elsewhere pictures stay readable, only the password works
+    bcrypt, crypt32, kernel32 = ctypes.WinDLL("bcrypt"), ctypes.WinDLL("crypt32"), ctypes.WinDLL("kernel32")
+    bcrypt.BCryptOpenAlgorithmProvider.argtypes = [POINTER, ctypes.c_wchar_p, ctypes.c_wchar_p, ULONG]
+    bcrypt.BCryptSetProperty.argtypes = [HANDLE, ctypes.c_wchar_p, ctypes.c_wchar_p, ULONG, ULONG]
+    bcrypt.BCryptGenerateSymmetricKey.argtypes = [HANDLE, POINTER, POINTER, ULONG, ctypes.c_char_p, ULONG, ULONG]
+    bcrypt.BCryptEncrypt.argtypes = bcrypt.BCryptDecrypt.argtypes = [HANDLE, ctypes.c_char_p, ULONG, POINTER, POINTER, ULONG, POINTER, ULONG, POINTER, ULONG]
+    bcrypt.BCryptDestroyKey.argtypes = [HANDLE]
+    crypt32.CryptProtectData.argtypes = crypt32.CryptUnprotectData.argtypes = [POINTER, POINTER, POINTER, POINTER, POINTER, wintypes.DWORD, POINTER]
+    kernel32.LocalFree.argtypes = [HANDLE]
 
-aes = ctypes.c_void_p()
-if bcrypt.BCryptOpenAlgorithmProvider(ctypes.byref(aes), "AES", None, 0) or bcrypt.BCryptSetProperty(aes, "ChainingMode", "ChainingModeGCM", 32, 0):
-    raise OSError("Windows offers no AES-GCM")
+    aes = ctypes.c_void_p()
+    if bcrypt.BCryptOpenAlgorithmProvider(ctypes.byref(aes), "AES", None, 0) or bcrypt.BCryptSetProperty(aes, "ChainingMode", "ChainingModeGCM", 32, 0):
+        raise OSError("Windows offers no AES-GCM")
 
 
 def gcm(call, key, nonce, data, extra, tag):
@@ -128,6 +129,8 @@ class Tresor:
             self.fetch()
 
     def fetch(self):
+        if os.name != "nt":
+            return
         for name, value in self.saved["keys"].items():
             secret = guard(crypt32.CryptUnprotectData, base64.b64decode(value), self.entropy)
             if secret and id_of(secret).hex() == name:

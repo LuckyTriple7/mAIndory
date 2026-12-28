@@ -23,7 +23,7 @@ from PIL import Image
 from server import PromptServer
 
 from .family import detect_file
-from .schutz import tresor
+from .schutz import is_reserved, tresor
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -72,6 +72,10 @@ except (AttributeError, OSError):
 
 def board_temperature():
     """Warmest sensor Windows offers without admin rights, in Celsius, or None. It sits near the CPU, the core itself is hotter."""
+    if os.name != "nt":
+        known = psutil.sensors_temperatures()
+        name = next((x for x in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if known.get(x)), None)
+        return max(x.current for x in known[name]) if name else None
     if not sensors:
         return None
     pdh, size, count = ctypes.windll.pdh, wintypes.DWORD(0), wintypes.DWORD(0)
@@ -108,7 +112,11 @@ class FileOperation(ctypes.Structure):
 
 
 def recycle(path, warn=0):
-    """Moves a file to the Windows recycle bin."""
+    """Moves a file to the recycle bin of Windows or the trash of the Linux desktop."""
+    if os.name != "nt":
+        if subprocess.run(["gio", "trash", path], stdin=subprocess.DEVNULL).returncode or os.path.exists(path):
+            raise OSError("trash refused the file")
+        return
     # 3 = delete; undo, no confirmation, silent, no error window. The list of files ends with a double zero
     job = FileOperation(func=3, source=path + "\0", flags=0x40 | 0x10 | 0x4 | 0x400 | warn)
     if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job)) or job.aborted or os.path.exists(path):
@@ -283,7 +291,7 @@ def save_training(name, pictures):
 async def post_training(request):
     data = await request.json()
     name, pictures = data.get("name"), data.get("pictures")
-    if not isinstance(name, str) or not re.fullmatch(r"[\w-]([\w -]{0,58}[\w-])?", name) or os.path.isreserved(name) or not pictures:
+    if not isinstance(name, str) or not re.fullmatch(r"[\w-]([\w -]{0,58}[\w-])?", name) or is_reserved(name) or not pictures:
         return web.json_response({}, status=400)
     try:
         return web.json_response({"folder": await asyncio.to_thread(save_training, name, pictures)})

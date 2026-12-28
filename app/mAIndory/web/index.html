@@ -787,7 +787,7 @@ document.getElementById("splash").focus();
 <ol id="waiting" aria-label="Wartende Aufträge" hidden></ol>
 <button type="button" id="resume" class="primary" hidden>Weitermachen</button>
 <div id="load" hidden></div>
-<label class="check"><input type="checkbox" id="notify" autocomplete="off"> Windows-Meldung, wenn alles fertig ist</label>
+<label class="check"><input type="checkbox" id="notify" autocomplete="off"> Meldung am PC, wenn alles fertig ist</label>
 <p id="notifyInfo" role="status"></p>
 <div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
 </section>
@@ -1038,7 +1038,7 @@ document.getElementById("splash").focus();
   <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
   <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
   <p id="closeInfo" role="status"></p>
-  <h3>Bilder verschlüsseln</h3>
+  <h3 id="vaultTitle">Bilder verschlüsseln</h3>
   <div id="vaultBox">
     <p>Verschlüsselte Bilder kann nur mAIndory an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
     <p id="vaultState"></p>
@@ -1201,7 +1201,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.35.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.36.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1219,7 +1219,7 @@ document.getElementById("splash").focus();
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
     <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
     <dt>Entf</dt><dd>Geöffnetes Bild oder angehakte Bilder in den Papierkorb von „Meine Bilder“, ohne Rückfrage</dd>
-    <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb von Windows</dd>
+    <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb des PCs</dd>
     <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
     <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
     <dt>F, E, B, A, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
@@ -1316,7 +1316,8 @@ async function attempt(info, action) {
 const INI = ["Bilder", "Modelle", "SkySend", "Branch"];
 let vault = null, vaultWatch = false;
 function showVault() {
-  const { on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
+  const { available = true, on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
+  $("vaultTitle").hidden = $("vaultBox").hidden = !available && !on; // not on Linux yet
   $("vaultState").textContent = `Die Verschlüsselung ist ${on ? "an, neue Bilder werden verschlüsselt gespeichert" : "aus"}. ${encrypted} von ${total === 1 ? "einem Bild ist" : `${total} Bildern sind`} verschlüsselt.`;
   $("recoverForm").hidden = !missing;
   $("keyHint").hidden = !missing;
@@ -1330,7 +1331,7 @@ function showVault() {
   $("oldBox").hidden = $("passwordRemove").hidden = !password;
   $("passwordSave").textContent = password ? "Passwort ändern" : "Passwort festlegen";
   $("passwordState").textContent = password ? `mAIndory fragt bei jedem Start nach deinem Passwort. ${has_key ? "Hast du es vergessen, hilft der Wiederherstellungsschlüssel." : ""}`
-    : "mAIndory fragt dann bei jedem Start danach und bleibt offen, bis du das Programm beendest. Deine Bilddateien schützt nur die Verschlüsselung oben.";
+    : `mAIndory fragt dann bei jedem Start danach und bleibt offen, bis du das Programm beendest. ${available ? "Deine Bilddateien schützt nur die Verschlüsselung oben." : "Deine Bilddateien schützt es nicht."}`;
 }
 async function readVault() {
   vault = await ask("vault");
@@ -1496,7 +1497,7 @@ $("updateCheck").onclick = async () => {
     $("updateInfo").replaceChildren(
       newest.mAIndory === "" ? line(`mAIndory: Im ${from} gibt es mAIndory noch nicht. Ändern lässt sich das über das Zahnrad.`)
         : !newest.mAIndory ? line("mAIndory: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?")
-        : newer(newest.mAIndory, own) ? line(`mAIndory ${newest.mAIndory} ist da (${from}). Herunterladen, entpacken, mAIndory schließen und „Install.cmd“ mit demselben Ordner starten.`, "Herunterladen", `${REPO}/archive/refs/heads/${branch}.zip`)
+        : newer(newest.mAIndory, own) ? line(`mAIndory ${newest.mAIndory} ist da (${from}). Herunterladen, entpacken, mAIndory schließen und den Installer mit demselben Ordner starten.`, "Herunterladen", `${REPO}/archive/refs/heads/${branch}.zip`)
         : line(newer(own, newest.mAIndory) ? `mAIndory: Deine Version ist neuer als die im ${from} (${newest.mAIndory}).` : `mAIndory ist aktuell (${from}).`),
       !newest.comfy ? line("ComfyUI: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?")
         : newer(newest.comfy, comfy) ? line(`ComfyUI ${newest.comfy} ist da. Nötig ist das nur, wenn dir etwas fehlt, denn mAIndory ist damit vielleicht noch nicht getestet.`, "Was ist neu?", "https://github.com/Comfy-Org/ComfyUI/releases/latest")
@@ -2006,7 +2007,7 @@ async function listLoras() {
       // The built-in list also names files that are not installed on every computer
       const missing = [...$("model").options].filter(o => !(o.value in models)), before = $("model").value;
       if (missing.length < $("model").options.length) missing.forEach(o => o.remove());
-      else showNotes("Es ist noch kein Bildmodell installiert. Starte Install.cmd noch einmal.");
+      else showNotes("Es ist noch kein Bildmodell installiert. Starte den Installer noch einmal.");
       if ($("model").value !== before) modelChanged();
       hasRebalance = !!(await api("/api/object_info/ConditioningKrea2Rebalance").catch(() => ({ ConditioningKrea2Rebalance: true }))).ConditioningKrea2Rebalance;
     }
@@ -2641,12 +2642,12 @@ function binButton(file, isModel, label) {
 async function removeFile(file, isModel, label) {
   const info = $("browserInfo");
   if (working) { info.textContent = "Gerade entsteht ein Bild. Lösche die Datei danach."; return; }
-  if (!confirm(`${isModel ? "Modell" : "LoRA"} „${label}“ löschen?\n\nDie Datei ${file} kommt in den Papierkorb von Windows. Der Platz auf der Festplatte wird erst frei, wenn du den Papierkorb leerst.`)) return;
+  if (!confirm(`${isModel ? "Modell" : "LoRA"} „${label}“ löschen?\n\nDie Datei ${file} kommt in den Papierkorb des PCs. Der Platz auf der Festplatte wird erst frei, wenn du den Papierkorb leerst.`)) return;
   info.textContent = `„${label}“ kommt in den Papierkorb …`;
   let status = 0;
   try { status = (await fetch("/api/mAIndory/delete-file", { method: "POST", body: JSON.stringify({ name: file, model: isModel }) })).status; } catch { /* reported below */ }
   if (status !== 200 && status !== 410) { // 410: already gone
-    info.textContent = "Nicht gelöscht. " + (status === 404 || status === 405 ? RESTART_FIRST : status ? "Windows hat die Datei nicht freigegeben, vielleicht ist sie noch geladen. Klick auf „Speicher freigeben“ und versuche es noch einmal." : "Läuft das Programm noch?");
+    info.textContent = "Nicht gelöscht. " + (status === 404 || status === 405 ? RESTART_FIRST : status ? "Die Datei ließ sich nicht verschieben, vielleicht ist sie noch geladen. Klick auf „Speicher freigeben“ und versuche es noch einmal." : "Läuft das Programm noch?");
     return;
   }
   if (isModel) {
@@ -2662,7 +2663,7 @@ async function removeFile(file, isModel, label) {
   showWordSearch();
   showBrowser();
   $("browserClose").focus();
-  info.textContent = status === 410 ? `„${label}“ war schon nicht mehr im Ordner.` : `„${label}“ liegt jetzt im Papierkorb von Windows.`;
+  info.textContent = status === 410 ? `„${label}“ war schon nicht mehr im Ordner.` : `„${label}“ liegt jetzt im Papierkorb des PCs.`;
 }
 function useFile(file, isModel) {
   const row = isModel ? null : loraRow(file), model = isModel ? file : modelFor(row), changed = $("model").value !== model;
@@ -4961,7 +4962,7 @@ $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div"
 const messageBox = () => $($("explorer").open ? "explorerInfo" : $("viewer").open ? "viewerInfo" : "deleteInfo");
 // Into the recycle bin, so a mistake can be undone there
 async function removePictures(names) {
-  if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} löschen? ${names.length === 1 ? "Die Datei kommt" : "Die Dateien kommen"} in den Papierkorb von Windows.`)) return;
+  if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} löschen? ${names.length === 1 ? "Die Datei kommt" : "Die Dateien kommen"} in den Papierkorb des PCs.`)) return;
   const info = messageBox();
   let failed = 0, reason = "";
   const gone = [];
@@ -4975,7 +4976,7 @@ async function removePictures(names) {
     failed++;
     // 405 comes from a program that was started before this page could delete
     reason = status === 405 ? "„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
-      : status === 404 ? "Die Datei ist nicht mehr im Ordner." : status ? "Windows hat die Datei nicht freigegeben." : "Läuft das Programm noch?";
+      : status === 404 ? "Die Datei ist nicht mehr im Ordner." : status ? "Die Datei ließ sich nicht verschieben." : "Läuft das Programm noch?";
   }
   $("delete").disabled = $("deleteSelected").disabled = false;
   showSelection();
@@ -5024,7 +5025,7 @@ async function takeBack() {
 function showBin(bin, remove, inTrash) {
   bin.textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
   bin.title = inTrash ? "" : "Taste Entf, Strg+Z holt es zurück";
-  remove.title = `In den Papierkorb von Windows (Taste ${inTrash ? "Entf" : "Umschalt+Entf"})`;
+  remove.title = `In den Papierkorb des PCs (Taste ${inTrash ? "Entf" : "Umschalt+Entf"})`;
 }
 $("trashSelected").onclick = () => {
   const names = ticked().map(x => x.closest("div").dataset.name);
@@ -6904,7 +6905,7 @@ function showFace() {
   $("faceInfo").textContent = [
     everywhere && "Für Licht und Hintergrund wird das ganze Foto neu gemalt, mit höchstens 2 Megapixeln.",
     faceChanges().length > 4 && "Je mehr Änderungen auf einmal, desto weniger ähnlich wird die Person. Bis etwa vier geht es meist gut.",
-    !hasGeneralEdit && familyOf($("faceModel").value) === "krea2" && "Für Krea 2 fehlt noch eine Datei, ohne sie bleiben Bart, Brille und Haarfarbe oft unverändert. Starte Install.cmd noch einmal, dann wird sie geladen.",
+    !hasGeneralEdit && familyOf($("faceModel").value) === "krea2" && "Für Krea 2 fehlt noch eine Datei, ohne sie bleiben Bart, Brille und Haarfarbe oft unverändert. Starte den Installer noch einmal, dann wird sie geladen.",
     wantsSkin() && (familyOf($("faceModel").value) !== "flux3" ? "Die Hautstruktur gelingt am besten mit FLUX 3, dafür gibt es eine eigene LoRA." : !skinLora && "Für die Hautstruktur fehlt noch eine LoRA, ohne sie ist die Wirkung schwächer. Den Link findest du in der README bei FLUX 3."),
   ].filter(Boolean).join(" ");
 }

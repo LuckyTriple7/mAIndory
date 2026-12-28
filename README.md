@@ -2,9 +2,9 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.35.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.36.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
-Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
+Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
 ## 🤖 Set it up with your own AI
 
@@ -37,7 +37,7 @@ HOW TO WORK
 - Ask me before anything that deletes or overwrites files.
 
 FACTS
-- It runs on Windows 10 or 11 (64-bit) with an NVIDIA card only. AMD, Intel, Mac and Linux do not work.
+- It runs on Windows 10 or 11 (64-bit) with an NVIDIA card only. AMD, Intel and Mac do not work. For Debian 12 or 13 there is a test version with its own steps: if I use Debian, follow the README section "Debian (Testfassung)" instead of the steps below.
 - The installer is Install.cmd in the ZIP file from GitHub. It needs no administrator rights and sets up ComfyUI, the models, the page and a desktop icon. I do not need to install Python, Git or ComfyUI myself.
 - The basic download is about 16 GB. An interrupted download continues when Install.cmd is started again.
 - The default folder is C:\mAIndory. Cloud folders (OneDrive, Nextcloud, Dropbox) are refused, and so is a folder that already contains other files.
@@ -92,6 +92,33 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 ```powershell
 .\Install.cmd -Target D:\mAIndory -ZImage -Chroma -SDXL -Extras -Yes
 ```
+
+### Debian (Testfassung)
+
+> [!NOTE]
+> Installer, Start und Oberfläche sind unter Debian 13 geprüft, das Erstellen von Bildern mit einer Grafikkarte noch nicht. Rückmeldungen sind willkommen.
+
+Nötig sind Debian 12 oder 13 (64 Bit) mit Desktop, eine NVIDIA-Karte mit mindestens 8 GB Speicher und etwa 30 GB freier Platz.
+
+1. **Treiber prüfen:** `nvidia-smi` im Terminal muss die Karte und einen Treiber ab **580** zeigen. Debian selbst liefert oft einen älteren. Dann hilft die [Anleitung von NVIDIA](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/debian.html).
+2. **Pakete installieren:**
+   ```sh
+   sudo apt install python3 python3-venv libglib2.0-bin
+   ```
+3. Eine der ZIP-Dateien von oben laden, entpacken und im entpackten Ordner den Installer starten, ohne `sudo`:
+   ```sh
+   python3 install.py
+   ```
+4. mAIndory über **mAIndory** im Startmenü öffnen. Das Textfenster gehört zum Programm und muss offen bleiben.
+
+Am besten läuft die Seite in Chrome, Chromium, Edge oder Brave, dann öffnet sie sich in einem eigenen Fenster. In Firefox fehlen **Kopieren nach …** und **Alle exportieren …**.
+
+Was anders ist als unter Windows:
+
+- Die **Verschlüsselung** der Bilder gibt es noch nicht. Das Passwort beim Start funktioniert, schützt aber nicht die Bilddateien.
+- Gelöschte Dateien landen im Papierkorb des Desktops.
+- Eine LoRA von fal.ai wandelt dieser Befehl im Installationsordner um: `sh "LoRA umwandeln.sh" Datei.safetensors`
+- `python3 install.py --help` zeigt alle Schalter, zum Beispiel für eigene Ordner und zusätzliche Modelle. Aktualisiert wird wie unter Windows: neue Version laden und den Installer mit demselben Ordner starten.
 
 ### Eigene Ordner für Modelle und Bilder
 

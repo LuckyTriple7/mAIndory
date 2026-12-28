@@ -46,17 +46,10 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 ## Linux
 
-**Stand 28.12.2026:** Läuft nur unter Windows. ComfyUI selbst und die Weboberfläche gehen auch unter Linux, aber der Python-Teil bricht dort schon beim Laden ab.
+**Stand 28.12.2026:** Testfassung für Debian 12 und 13 (`install.py`, `app/start.py`). Geprüft unter Debian 13 ohne Grafikkarte: Installation, Start, Neustart, Einstellungen, Passwort, Papierkorb, Beenden.
 
-**Zuerst prüfen:** Gibt es einen Linux-Rechner mit NVIDIA-Karte und mindestens 8 GB Speicher zum Testen? Ohne ihn lässt sich nur prüfen, ob die Seite startet.
+**Offen:**
 
-**Zu tun:**
-
-- [ ] `app/mAIndory/__init__.py`: CPU-Temperatur (`pdh`) und Papierkorb (`SHFileOperationW`) nur unter Windows benutzen. Unter Linux `/sys/class/thermal` und `gio trash`, den Pfad zu SkySend anpassen.
-- [ ] `app/mAIndory/tresor.py`: Verschlüsselung und Schlüsselschutz kommen aus Windows (`bcrypt`, DPAPI). Erste Fassung ohne Verschlüsselung und Passwort, die Schalter dann ausblenden.
-- [ ] `app/mAIndory/schutz.py`: Ordner im Zahnrad auch als Linux-Pfad annehmen.
-- [ ] Installer, Start und Einstellungen als Shell-Skript. Statt des portablen Pakets ComfyUI mit eigener Python-Umgebung einrichten.
-- [ ] `LoRA umwandeln.cmd` als Shell-Skript.
-- [ ] README und Tests ergänzen.
-
-**Offen:** Womit der Schlüssel später geschützt wird, zum Beispiel mit dem Schlüsselbund der Arbeitsumgebung oder nur mit einem Passwort.
+- [ ] Auf einem Rechner mit NVIDIA-Karte testen: Treiber ab 580, NVIDIA-Pakete von PyTorch, erstes Bild, Symbol im Startmenü, Fenster des Browsers.
+- [ ] Unter Debian 12 (Python 3.11) testen. Dass alle Pakete dafür verfügbar sind, ist geprüft.
+- [ ] Verschlüsselung: AES über eine Python-Bibliothek. Offen ist, womit der Schlüssel geschützt wird, zum Beispiel mit dem Schlüsselbund der Arbeitsumgebung oder nur mit einem Passwort.
