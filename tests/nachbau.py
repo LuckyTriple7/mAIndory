@@ -235,6 +235,7 @@ class Maindory:
         self.page.wait_for_function("document.querySelectorAll('.lora').length")
         self.page.evaluate("lorasReady")
         self.page.evaluate("samplersReady")
+        self.page.wait_for_selector("#splash", state="hidden")
 
     def clear(self):
         self.page.click("#clear")

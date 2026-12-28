@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.35.0.0] - 2026-12-28
+### Start
+- Neu: Beim Start und beim Neuladen mit Strg+R zeigt ein Startbildschirm mit Logo, was gerade geladen wird. Der obere Balken steht für den ganzen Start, der untere für den aktuellen Schritt, zum Beispiel „Bilder werden eingelesen: 240 von 773“. **Überspringen** oder Esc öffnet mAIndory sofort, der Rest lädt im Hintergrund.
+- Geändert: Die Angaben zu den eigenen Bildern werden deutlich schneller eingelesen, weil vier Bilder gleichzeitig geladen werden.
+
 ## [0.34.3.0] - 2026-12-28
 ### Meine Bilder
 - Behoben: Trainingsläufe, deren Bilder alle gelöscht sind, standen weiter im Filter **Trainingsbilder**. Sie verschwinden jetzt von selbst. Liegen die Bilder noch im Papierkorb, steht der Lauf nur dort zur Auswahl.

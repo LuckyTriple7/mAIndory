@@ -2062,6 +2062,42 @@ def test_trainingslauf():
         assert page.evaluate(count) == 3
 
 
+def test_startbildschirm():
+    """Shows the steps while the page loads, can be skipped, and goes by itself, also when the pictures cannot be read."""
+    with maindory() as k:
+        page, held = k.page, []
+        for i in range(30):
+            k.pictures[f"bild_2026-12-20_10-00-{i:02}_00001_.png"] = png()
+        k.gallery()
+        page.wait_for_function("details.size === 30")  # or requests from before the reload are counted, too
+        page.route("**/api/view?*", lambda route: held.append(route))
+        page.reload()
+        page.wait_for_function("document.querySelector('#splashStep').textContent === 'Bilder werden eingelesen: 0 von 30'")
+        assert k.text("#splashTotal") == "Gesamt: Schritt 4 von 4" and page.evaluate("[splashAll.value, splashAll.max, splashBar.value, splashBar.max]") == [3, 4, 0, 30]
+        page.wait_for_timeout(300)
+        ranged = [x for x in held if "range" in x.request.headers]
+        assert len(ranged) == 4, "four at a time"
+        k.answer(ranged[0])
+        page.wait_for_function("document.querySelector('#splashStep').textContent === 'Bilder werden eingelesen: 1 von 30'")
+        page.click("#splash button")
+        assert page.is_hidden("#splash") and page.is_enabled("#scene")
+        # Nothing answers for the pictures, the page opens all the same
+        page.unroute("**/api/view?*")
+        page.route("**/internal/files/output*", lambda route: route.abort())
+        page.reload()
+        k.ready()
+        page.unroute("**/internal/files/output*")
+        page.reload()
+        k.ready()
+        assert page.evaluate("details.size") == 30, "all read when it goes"
+        # Without the pictures there is less to wait for
+        page.evaluate("document.querySelector('#gallery').open = false")
+        page.wait_for_function("!localStorage.galleryOpen")
+        page.reload()
+        k.ready()
+        assert k.text("#splashTotal") == "Gesamt: Schritt 2 von 2"
+
+
 def test_bereich():
     with maindory() as k:
         k.create("Ein Mann im Park")
