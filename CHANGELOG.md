@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.42.0.0] - 2026-12-28
+### Bilder ändern mit Krea 2
+- Neu: **Bild erweitern** malt an einer oder mehreren Seiten etwas dazu, um ein Achtel, ein Viertel oder die Hälfte des Bildes. Der Knopf steht im geöffneten Bild unter **Meine Bilder**, Taste **W**.
+- Neu: **Bereich ändern** hat ein zweites Verfahren. **Gründlich** fügt die Änderung besser ins Bild ein, dauert aber etwa dreimal so lange. **Schnell** arbeitet wie bisher.
+- Neu: Beim Bearbeiten eines Fotos oder Bildes berechnet **Nur den geänderten Teil neu berechnen** nach den ersten Schritten nur noch die Stelle, die sich ändert. Das geht schneller, und der Rest bleibt unverändert.
+### Bilder aus Text
+- Neu: **Mehr Abwechslung zwischen den Bildern** macht Gesichter, Kleidung und Bildausschnitt mit Krea 2 verschiedener. Das Bild hält sich dafür weniger genau an den Prompt.
+### Installer
+- Lädt die drei nötigen Erweiterungen und eine Datei für **Bild erweitern** und **Gründlich** (0,2 GB). Bei einer vorhandenen Installation den Installer noch einmal starten und danach mAIndory neu starten. Ohne sie sind die neuen Knöpfe ausgeblendet.
+
 ## [0.41.0.0] - 2026-12-28
 ### Zwei Figuren in einem Bild
 - Neu: Mit Krea 2 entstehen beide Figuren direkt mit ihren LoRAs, die erste links, die zweite rechts. Jede LoRA wirkt nur auf ihrer Seite, so bleiben zwei verschiedene Gesichter. Der bisherige Weg über zwei Einzelbilder bleibt bei **So entsteht das Bild** wählbar.

@@ -18,7 +18,7 @@ KLEIN, ANIMA = "flux-2-klein-4b-fp8.safetensors", "anima-turbo-v1.2.safetensors"
 QWEN, REBUILT = "umbau_qwen.safetensors", "umbau_krea.safetensors"
 FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", ZIMAGE: "zimage", CHROMA: "chroma", SDXL: "SDXL", QWEN: "qwen21", REBUILT: "krea2"}
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
-LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", POSE_LORA: "krea2"}
+LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", "krea2_anypaint_rank32.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
@@ -134,8 +134,9 @@ class Maindory:
             return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
-        if path == "/object_info/Krea2TwoCharacterComposer":
-            return reply({} if "Krea2TwoCharacterComposer" in self.missing else {"Krea2TwoCharacterComposer": {}})
+        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"):
+            node = path.rsplit("/", 1)[1]
+            return reply({} if node in self.missing else {node: {}})
         if path == "/object_info/KSampler":
             lists = {"sampler_name": [["euler", "er_sde", "res_multistep", "dpmpp_2m"]], "scheduler": [["simple", "karras", "beta"]]}
             return reply({"KSampler": {"input": {"required": lists}}})

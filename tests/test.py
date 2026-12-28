@@ -2345,7 +2345,7 @@ def test_debian():
     script = (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")
     assert len(models) == script.count("@{ Set = ") and f"$version = '{version}'" in script
     assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and x["size"] > 1e6 for x in models)
-    assert preview["url"].endswith("taew2_1.safetensors") and [x[0] for x in edit] == ["comfyui-krea2edit-2.0.0", "comfyui-krea2-two-character-composer"]
+    assert preview["url"].endswith("taew2_1.safetensors") and [x[0] for x in edit] == ["comfyui-krea2edit-2.0.0", "comfyui-krea2-two-character-composer", "krea2-anypaint", "ComfyUI-RBG-SmartSeedVariance", "comfyui-krea2-efficient-edit"]
     with tempfile.TemporaryDirectory() as home:
         home = Path(home)
         install.write(home, {"Bilder": "/a b/$x", "Branch": "dev"})
@@ -2418,6 +2418,150 @@ def test_bereich():
         k.wait_text("#caption", "Bereich geändert")
         g = k.jobs[-1]
         assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["whole"]["inputs"]["destination"] == ["photo", 0] and "maske.png" in k.uploads
+
+
+def test_bereich_gruendlich():
+    """AnyPaint for a part of a picture and for more around it."""
+    lora, asked = "krea2_anypaint_rank32.safetensors", lambda g: page.evaluate("bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))", list(png(graph=g)))
+    with maindory() as k:
+        page = k.page
+        assert not page.query_selector(f'.lora[data-name="{lora}"]'), "loaded by the page itself"
+        tick(k, "stil.safetensors")
+        k.create("Ein Mann im Park")
+        name, = k.pictures
+        k.pictures[name] = png(1024, 768, k.jobs[0])
+        k.gallery(name)
+        page.click("#repaint")
+        page.wait_for_selector("#painter[open]")
+        assert k.value("#paintWay") == "fast" and page.is_visible("#paintStrength") and k.text("#paintTextLabel") == "Was soll dort zu sehen sein?"
+        page.select_option("#paintWay", "fill")
+        assert page.is_hidden("#paintStrength") and "ganzen fertigen Bild" in k.text("#paintTextLabel")
+        page.click("#paint")
+        page.fill("#paintText", "Ein Mann mit roter Jacke im Park")
+        page.click("#paintForm .primary")
+        k.wait_text("#caption", "Bereich geändert")
+        g, x = k.jobs[-1], k.jobs[-1]["sample"]["inputs"]
+        assert x["model"] == ["fill", 0] and x["positive"] == ["prompt", 0] and x["latent_image"] == ["prompt", 1] and x["denoise"] == 1
+        assert g["fillLora"]["inputs"] == {"model": ["lora0", 0], "lora_name": lora, "strength_model": 1} and g["lora0"]["inputs"]["lora_name"] == "stil.safetensors"
+        assert g["prompt"]["inputs"]["prompt"] == "Ein Mann mit roter Jacke im Park" and g["canvas"]["inputs"]["generated_mask"] == ["mask", 0]
+        assert g["save"]["inputs"]["images"] == ["whole", 0] and g["whole"]["inputs"]["mask"] == ["grown", 0] and "latent" not in g
+        assert asked(g), "still made from text"
+        read = page.evaluate("g => settingsOf(g)", g)
+        assert read["part"] and not read["wide"] and [y["name"] for y in read["loras"]] == ["stil.safetensors"] and read["prompt"] == "Ein Mann mit roter Jacke im Park"
+
+        k.gallery(name)
+        page.click("#widen")
+        page.wait_for_selector("#widener[open]")
+        assert k.value("#widenText") == "Ein Mann im Park" and page.is_disabled("#widenGo") and "mindestens eine Seite" in k.text("#widenInfo")
+        page.check("#widenSides [value=left]")
+        page.check("#widenSides [value=top]")
+        assert "1280 × 960" in k.text("#widenInfo"), k.text("#widenInfo")
+        page.select_option("#widenBy", "0.5")
+        for side in ("right", "bottom"):
+            page.check(f"#widenSides [value={side}]")
+        assert "2048 × 1536" in k.text("#widenInfo") and page.is_enabled("#widenGo")
+        for side in ("left", "top", "bottom"):
+            page.uncheck(f"#widenSides [value={side}]")
+        page.click("#widenGo")
+        k.wait_text("#caption", "Bild erweitert")
+        g = k.jobs[-1]
+        assert {y: g["canvas"]["inputs"][y] for y in ("left", "top", "right", "bottom")} == {"left": 0, "top": 0, "right": 512, "bottom": 0}
+        assert "generated_mask" not in g["canvas"]["inputs"] and g["save"]["inputs"]["images"] == ["decode", 0] and asked(g)
+        wide = list(k.pictures)[-1]
+        k.gallery(wide)
+        assert f"erweitert aus {name}" in k.text("#facts") and page.is_visible("#widen")
+        page.click("#close")
+        # Too large for the graphics card
+        k.pictures[wide] = png(2048, 1536, g)
+        k.gallery(wide)
+        page.click("#widen")
+        page.wait_for_selector("#widener[open]")
+        page.check("#widenSides [value=left]")
+        page.select_option("#widenBy", "0.5")
+        assert page.is_disabled("#widenGo") and "zu groß" in k.text("#widenInfo")
+        page.click("#widenClose")
+
+        # Remembered; without the file or for another model everything is as before
+        k.gallery(name)
+        page.click("#repaint")
+        page.wait_for_selector("#painter[open]")
+        assert k.value("#paintWay") == "fill"
+        page.click("#paintClose")
+        page.select_option("#model", ZIMAGE)
+        k.create("Ein Haus")
+        k.gallery(list(k.pictures)[-1])
+        page.click("#widen")
+        k.wait_text("#viewerInfo", "nur bei Bildern, die mit Krea 2")
+        page.click("#repaint")
+        page.wait_for_selector("#painter[open]")
+        assert page.is_hidden("#paintWay") and page.is_visible("#paintStrength")
+        page.click("#paintClose")
+        k.missing = {lora}
+        k.open()
+        k.gallery(name)
+        assert page.is_hidden("#widen")
+        page.click("#repaint")
+        page.wait_for_selector("#painter[open]")
+        assert page.is_hidden("#paintWay") and page.is_visible("#paintStrength")
+
+
+def test_abwechslung():
+    with maindory() as k:
+        page = k.page
+        g, = k.create("Eine Frau")
+        assert "vary" not in g and page.is_visible("#vary")
+        page.check("#vary")
+        page.select_option("#mode", "rebalance")
+        g, = k.create()
+        assert g["sample"]["inputs"]["positive"] == ["vary", 0] and g["vary"]["inputs"]["conditioning"] == ["balanced", 0]
+        assert g["vary"]["inputs"]["seed"] == g["sample"]["inputs"]["seed"] and isinstance(g["vary"]["inputs"]["seed"], int)
+        assert page.evaluate("bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))", list(png(graph=g)))
+        page.click("#clear")
+        assert not page.is_checked("#vary")
+        page.evaluate("g => reuse(settingsOf(g))", g)
+        page.wait_for_function("document.querySelector('#vary').checked")
+        assert k.value("#scene") == "Eine Frau" and "Mehr Abwechslung" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+        page.select_option("#model", FLUX)
+        assert page.is_hidden("#vary")
+        g, = k.create("Eine Frau")
+        assert "vary" not in g
+        k.missing = {"RBG_Smart_Seed_Variance"}
+        k.open()
+        assert page.is_hidden("#vary")
+
+
+def test_nur_der_geaenderte_teil():
+    with maindory() as k:
+        page = k.page
+        assert page.is_hidden("#local")
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        g, = k.create("Eine rote Jacke")
+        assert g["sample"]["class_type"] == "KSampler" and "edit" in g
+        page.check("#local")
+        g, = k.create()
+        x = g["sample"]["inputs"]
+        assert g["sample"]["class_type"] == "Krea2EfficientEdit" and x["model"] == ["lora", 0] and x["image"] == ["photo", 0] and x["ref_boost"] == 2 and isinstance(x["seed"], int)
+        assert g["save"]["inputs"]["images"] == ["sample", 0] and not {"edit", "source", "decode"} & set(g)
+        made = "bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))"
+        assert not page.evaluate(made, list(png(graph=g))), "a photo stays a photo"
+        # A picture made here also brings its LoRAs, and the result stays free
+        own = {"sample": {"class_type": "KSampler", "inputs": {}}}
+        page.set_input_files("#photo", file("eigenes.png", png(1024, 1024, own)))
+        k.wait_text("#origin", "nur aus Text entstanden")
+        tick(k, "stil.safetensors")
+        page.select_option("#like", "strong")
+        g, = k.create()
+        x = g["sample"]["inputs"]
+        assert x["model"] == ["lora0", 0] and g["lora0"]["inputs"]["model"] == ["lora", 0] and x["ref_boost"] == 3
+        assert page.evaluate(made, list(png(graph=g))) and page.evaluate("g => canRemake(g)", g)
+        read = page.evaluate("g => settingsOf(g)", g)
+        assert read["local"] and read["strong"] and read["size"]["width"] == 1024 and "nur der geänderte Teil" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+        # Not with two pictures
+        page.set_input_files("#second", file("zweites.png", png(1024, 1024, own)))
+        page.wait_for_selector("#local", state="hidden")
+        g, = k.create()
+        assert g["sample"]["class_type"] == "KSampler"
 
 
 def test_gesicht():

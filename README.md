@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.41.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.42.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -235,7 +235,10 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text, Trainingsbildern und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern. Ist ein Bild angekreuzt, nimmt **Alle** in der Leiste unten auch die übrigen dazu, die der Filter gerade zeigt.
-- **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
+- **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen. Bei Bildern aus Krea 2 gibt es zwei Verfahren: **Schnell** und **Gründlich**. **Gründlich** fügt die Änderung besser ein, dauert aber etwa dreimal so lange. Dafür das ganze fertige Bild beschreiben, nicht nur die Stelle.
+- **Bild erweitern (Krea 2):** Malt an einer oder mehreren Seiten etwas dazu, zum Beispiel mehr Landschaft oder einen abgeschnittenen Kopf. Im geöffneten Bild auf **Bild erweitern** klicken, Seiten und Breite wählen und das ganze neue Bild beschreiben. Größer als 4 Megapixel geht nicht. Das geht nur bei Bildern, die hier aus Text entstanden sind. Fehlt der Knopf, den Installer noch einmal starten und danach mAIndory neu starten.
+- **Nur den geänderten Teil neu berechnen (Krea 2):** Dieser Haken steht unter **Ähnlichkeit zum Bild**, wenn ein Foto oder Bild gewählt ist. mAIndory sucht nach den ersten Schritten die Stelle, die sich ändert, und berechnet nur noch diese. Das geht schneller, und der Rest bleibt unverändert. Betrifft die Änderung fast das ganze Bild, entsteht es wie sonst komplett neu. Mit zwei Bildern geht es nicht.
+- **Mehr Abwechslung zwischen den Bildern (Krea 2):** Sehen sich mehrere Varianten zu ähnlich, macht dieser Haken Gesichter, Kleidung und Bildausschnitt verschiedener. Dafür hält sich das Bild weniger genau an den Prompt. Er gilt nur für Bilder aus Text, nicht zusammen mit Foto, Körperhaltung oder zwei Figuren.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Kommentar:** Im geöffneten Bild lässt sich eine eigene Notiz eintragen. Sie steht in der Bilddatei, bei verschlüsselten Bildern ebenfalls verschlüsselt, und die Suche in **Meine Bilder** findet sie. Das geht nur bei PNG-Bildern. Wer die Originaldatei weitergibt, gibt den Kommentar mit, in JPG-Kopien und Trainingsbildern steht er nicht.
 - **Unpassende LoRA entfernen:** Nennt ein älteres Bild eine LoRA, die für ein anderes Modell gemacht ist, steht im geöffneten Bild „ohne Wirkung“ dabei. Der Knopf darunter nimmt den Eintrag aus der Bilddatei. Das Bild selbst, der Prompt und alle anderen Angaben bleiben gleich.
@@ -264,7 +267,7 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Umschalt+Entf** | dieselben Bilder löschen (Papierkorb von Windows) |
 | **Strg+Z** | zuletzt Weggelegtes zurückholen |
 | **O**, **S**, **J**, **T**, **K**, **L** | geöffnetes Bild oder angehakte Bilder: Ordner, Senden, JPG, Tools, Kopieren, Link erstellen |
-| **F**, **E**, **B**, **A** | im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern |
+| **F**, **E**, **B**, **A**, **W** | im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern |
 | **P**, **G**, **H**, **C** | im geöffneten Bild: Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen |
 | **2**, **4** | im geöffneten Bild: 2× oder 4× größer machen |
 | **Strg+A**, **V**, **Esc** | bei angehakten Bildern: alle auswählen, zwei vergleichen, Auswahl aufheben |
@@ -373,7 +376,7 @@ Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann 
 
 ### Fotos echter Personen
 
-Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in mAIndory bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern**, **Bild erweitern** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in mAIndory bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
 
 ## Aktualisieren und entfernen
 
@@ -406,6 +409,10 @@ Das Repo enthält nur die Seite und die Skripte. Dafür gilt die [MIT-Lizenz](LI
 | [Krea 2 Identity Edit und General Edit](https://huggingface.co/conradlocke/krea2-identity-edit) | eigene Lizenz, nur privat kostenlos |
 | [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) | Apache-2.0 |
 | [Krea2 Two Character Composer](https://github.com/cyberdeliaAI/comfyui-krea2-two-character-composer) (zwei Figuren), enthält Teile von [ComfyUI-Krea2-Regional](https://github.com/januspluto/ComfyUI-Krea2-Regional) | MIT |
+| [krea2-anypaint](https://github.com/alexw5702-afk/krea2-anypaint) (Bild erweitern, Bereich gründlich ändern) | MIT |
+| [Krea 2 AnyPaint](https://huggingface.co/yijunwang2/krea2-anypaint) (Datei dazu) | Krea 2 Community License |
+| [RBG Smart Seed Variance](https://github.com/RamonGuthrie/ComfyUI-RBG-SmartSeedVariance) (mehr Abwechslung) | GPL-3.0 |
+| [Krea 2 Efficient Edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) (nur den geänderten Teil neu berechnen) | Apache-2.0 |
 | [Z-Image-Turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | Apache-2.0 |
 | [Chroma1-HD](https://huggingface.co/Comfy-Org/Chroma1-HD) | Apache-2.0 |
 | [T5-XXL](https://huggingface.co/comfyanonymous/flux_text_encoders) (Textmodell für Chroma) | Apache-2.0 |

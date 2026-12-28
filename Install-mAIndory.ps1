@@ -26,7 +26,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.41.0.0'
+$version = '0.42.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -44,6 +44,7 @@ $models = @(
   @{ Set = 'Krea'; Path = 'vae\qwen_image_vae.safetensors'; Size = 253806246; Url = "$krea/vae/qwen_image_vae.safetensors"; Hash = 'a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f' }
   @{ Set = 'Krea'; Path = 'loras\krea2_identity_edit_v2_r128.safetensors'; Size = 914188768; Url = "$hf/conradlocke/krea2-identity-edit/resolve/f33b26291c640e8ec50b0da420bfee3c9a660daa/krea2_identity_edit_v2_r128.safetensors"; Hash = '2082515f1eb66532f5efb5343eb15048a29e3abe9f356e35e784cc60d00b45f7' }
   @{ Set = 'Krea'; Path = 'loras\krea2_general_edit_v2_r128.safetensors'; Size = 914188760; Url = "$hf/conradlocke/krea2-identity-edit/resolve/f33b26291c640e8ec50b0da420bfee3c9a660daa/krea2_general_edit_v2_r128.safetensors"; Hash = 'fbca6ab74b9bef3db8de1d4a49b93d4fe7a778f5d4ae6995e0769ea8de736f00' }
+  @{ Set = 'Krea'; Path = 'loras\krea2_anypaint_rank32.safetensors'; Size = 228587752; Url = "$hf/yijunwang2/krea2-anypaint/resolve/83e2d68707d838677037f0ec8fa79a5684386e06/krea2_anypaint_rank32.safetensors"; Hash = '3a7d09f6b27f8ead160d340f2f59c11f4ee635c4a1ee87ffd8b1b9f9ba412f7a' }
   @{ Set = 'Krea'; Path = 'upscale_models\RealESRGAN_x4plus.safetensors'; Size = 66857836; Url = "$hf/Comfy-Org/Real-ESRGAN_repackaged/resolve/5fd49b7b278836f48af63ecd314d0f98ab336105/RealESRGAN_x4plus.safetensors"; Hash = '37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb' }
   @{ Set = 'Krea'; Path = 'background_removal\birefnet.safetensors'; Size = 444473596; Url = "$hf/Comfy-Org/BiRefNet/resolve/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors"; Hash = '9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154' }
   @{ Set = 'Extras'; Path = 'diffusion_models\seedvr2_3b_int8_convrot.safetensors'; Size = 3458259704; Url = "$seed/diffusion_models/seedvr2_3b_int8_convrot.safetensors"; Hash = 'c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157' }
@@ -173,12 +174,15 @@ function Install-mAIndory {
     Remove-Item -LiteralPath $unpacked, $archive -Recurse -Force
   }
 
-  Write-Step '3. Erweiterungen für Fotos (krea2edit) und zwei Figuren (Two Character Composer)'
+  Write-Step '3. Erweiterungen für Krea 2'
   $nodes = "$Target\ComfyUI\custom_nodes"
   # GitHub may pack an archive anew, so a program file in it is checked. install.py reads this list too
   $extensions = @(
     @{ Folder = 'comfyui-krea2edit-2.0.0'; Url = 'https://github.com/lbouaraba/comfyui-krea2edit/archive/refs/tags/v2.0.0'; Proof = '__init__.py'; Hash = '20c89b7ac7a8c911c05a983b0c1b2b519b7feb7387d2f9d2cb6134ef1731bf77' }
     @{ Folder = 'comfyui-krea2-two-character-composer'; Url = 'https://github.com/cyberdeliaAI/comfyui-krea2-two-character-composer/archive/aeef9f78aaaae69c7ecc30b4af28bbed8cd760f6'; Proof = 'composer.py'; Hash = 'c1d607ab0dfaf6a2d6aa29a099559a883c4a7a03ebb31a776d5a199bf872e65e' }
+    @{ Folder = 'krea2-anypaint'; Url = 'https://github.com/alexw5702-afk/krea2-anypaint/archive/4a86729a6127600800165f55399587744adab9e1'; Proof = 'nodes.py'; Hash = '2ff09b17fac23c78312b153b10e7ea4340b6e22ee4f64efa4901c5c59cf7e925' }
+    @{ Folder = 'ComfyUI-RBG-SmartSeedVariance'; Url = 'https://github.com/RamonGuthrie/ComfyUI-RBG-SmartSeedVariance/archive/187da1cbfd80a116cc13389ef22b9978ad01783b'; Proof = 'nodes/RBG_Smart_Seed_Variance.py'; Hash = '202ce2679f361b1c260580b03c31155b9bc475de081dd103ca59fa129ee20ea8' }
+    @{ Folder = 'comfyui-krea2-efficient-edit'; Url = 'https://github.com/BenDLH/comfyui-krea2-efficient-edit/archive/bdbb1a6bf194a9c300b97fae8206bfe4b3112833'; Proof = 'nodes.py'; Hash = '798f8563801960949ccb197a80ffada1c936e8c5329f2614649a48b251165b79' }
   )
   foreach ($extension in $extensions) {
     if (Test-Path -LiteralPath "$nodes\$($extension.Folder)") { Write-Host "  $($extension.Folder): schon vorhanden."; continue }

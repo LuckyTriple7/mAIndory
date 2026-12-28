@@ -224,7 +224,7 @@ def install(wish):
         shutil.rmtree(temp)
         fresh.rename(comfy)  # last: only then the installation counts as complete
 
-    step("3. Erweiterungen für Fotos (krea2edit) und zwei Figuren (Two Character Composer)")
+    step("3. Erweiterungen für Krea 2")
     nodes = comfy / "custom_nodes"
     for name, url, proof, digest in extensions:
         if (nodes / name).exists():

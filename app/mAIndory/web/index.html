@@ -133,7 +133,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -392,8 +392,12 @@ dialog::backdrop { background: #0009; }
 #brush { width: 200px; min-height: 0; padding: 0; accent-color: var(--accent); }
 #paintForm, #findForm { margin-top: 20px; }
 #findForm div { display: flex; gap: 8px; }
-#painterInfo { min-height: 20px; }
-#paintText { min-height: 88px; }
+#painterInfo, #widenInfo { min-height: 20px; }
+#widener { width: min(640px, 96vw); max-height: 96vh; }
+#widenBox { width: fit-content; margin: 16px auto; background: repeating-linear-gradient(45deg, var(--second) 0 1px, transparent 1px 9px); outline: 1px dashed var(--second); }
+#widenBox img { display: block; border-radius: 0; }
+#widenSides { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 0; }
+#paintText, #widenText { min-height: 88px; }
 #trainer { width: min(760px, 96vw); max-height: 96vh; }
 #trainRows { display: grid; gap: 12px; margin: 20px 0; }
 #trainRows > div { display: grid; grid-template-columns: 136px 1fr; gap: 12px; }
@@ -520,7 +524,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
 #pickerList button[aria-pressed=true]::after { content: "✓"; position: absolute; top: 8px; right: 8px; width: 24px; border-radius: 12px; font-size: 14px; line-height: 24px; background: var(--accent); color: var(--on); }
 #pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
-#paintActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
+#paintActions, #widenActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -684,6 +688,8 @@ document.getElementById("splash").focus();
   <div id="likebox" hidden>
     <label for="like">Ähnlichkeit zum Bild</label>
     <select id="like"><option value="normal">Normal</option><option value="strong">Stark</option></select>
+    <label class="check" id="localBox" hidden><input type="checkbox" id="local" aria-describedby="localInfo"> Nur den geänderten Teil neu berechnen</label>
+    <p id="localInfo" hidden>Geht schneller, und der Rest bleibt unverändert. Gut für kleine Änderungen, zum Beispiel eine andere Jacke. Für eine neue Pose oder Szene den Haken weglassen.</p>
   </div>
   <div id="poseBox" hidden>
     <label for="pose">Körperhaltung aus einem Bild übernehmen (optional)</label>
@@ -729,6 +735,7 @@ document.getElementById("splash").focus();
     </fieldset>
   </details>
   <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
+  <label class="check" id="varyBox" title="Verschiedenere Gesichter, Kleidung und Bildausschnitte. Hält sich dafür weniger genau an den Prompt" hidden><input type="checkbox" id="vary"> Mehr Abwechslung zwischen den Bildern (hält sich weniger genau an den Prompt)</label>
   <div id="negbox" hidden>
     <label for="negative">Was soll nicht zu sehen sein? (negativer Prompt, optional)</label>
     <input id="negative" placeholder="unscharf, Text, Wasserzeichen">
@@ -1005,7 +1012,7 @@ document.getElementById("splash").focus();
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder nebeneinander">
@@ -1025,12 +1032,38 @@ document.getElementById("splash").focus();
   <div id="paintTools"><label for="brush">Pinselgröße</label><input type="range" id="brush" min="2" max="30" value="8"><button type="button" id="paintUndo">Rückgängig</button><button type="button" id="paintClear">Alles löschen</button></div>
   <form id="findForm" hidden><label for="findText">Stelle suchen statt malen</label><div><input id="findText" placeholder="zum Beispiel: Jacke, Hände" autocomplete="off" required><button id="findGo">Markieren</button></div></form>
   <form id="paintForm">
-    <label for="paintText">Was soll dort zu sehen sein?</label>
+    <div id="paintWayBox">
+      <label for="paintWay">Verfahren</label>
+      <select id="paintWay" autocomplete="off"><option value="fast">Schnell</option><option value="fill">Gründlich: fügt sich besser ein, dauert etwa dreimal so lange</option></select>
+    </div>
+    <label for="paintText" id="paintTextLabel"></label>
     <textarea id="paintText" required></textarea>
-    <label for="paintStrength">Wie stark ändern?</label>
-    <select id="paintStrength"><option value="0.5">Leicht (Form bleibt ungefähr)</option><option value="0.75">Mittel</option><option value="1" selected>Ganz neu</option></select>
+    <div id="paintStrengthBox">
+      <label for="paintStrength">Wie stark ändern?</label>
+      <select id="paintStrength"><option value="0.5">Leicht (Form bleibt ungefähr)</option><option value="0.75">Mittel</option><option value="1" selected>Ganz neu</option></select>
+    </div>
     <p id="painterInfo" role="status"></p>
     <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
+  </form>
+</dialog>
+<dialog id="widener" aria-labelledby="widenTitle">
+  <h2 id="widenTitle">Bild erweitern</h2>
+  <p>Wähle, an welchen Seiten etwas dazukommt. Das Original bleibt erhalten, es entsteht ein neues Bild.</p>
+  <div id="widenBox"><img id="widenImage" alt="Bild mit dem neuen Rand"></div>
+  <form id="widenForm">
+    <fieldset id="widenSides">
+      <legend>Seiten</legend>
+      <label class="check"><input type="checkbox" value="left"> Links</label>
+      <label class="check"><input type="checkbox" value="right"> Rechts</label>
+      <label class="check"><input type="checkbox" value="top"> Oben</label>
+      <label class="check"><input type="checkbox" value="bottom"> Unten</label>
+    </fieldset>
+    <label for="widenBy">Wie viel kommt an jeder Seite dazu?</label>
+    <select id="widenBy"><option value="0.125">Ein Achtel des Bildes</option><option value="0.25" selected>Ein Viertel des Bildes</option><option value="0.5">Die Hälfte des Bildes</option></select>
+    <label for="widenText">Was ist auf dem ganzen neuen Bild zu sehen?</label>
+    <textarea id="widenText" required></textarea>
+    <p id="widenInfo" role="status"></p>
+    <div id="widenActions"><button class="primary" id="widenGo">Bild erweitern</button><button type="button" id="widenClose">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="sharer" aria-labelledby="shareTitle">
@@ -1245,7 +1278,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.41.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.42.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1266,7 +1299,7 @@ document.getElementById("splash").focus();
     <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb des PCs</dd>
     <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
     <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
-    <dt>F, E, B, A, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
+    <dt>F, E, B, A, W, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
     <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch, Entf und Strg+Z sogar in der Großansicht</dd>
@@ -1304,7 +1337,7 @@ document.getElementById("splash").focus();
 <script src="listen.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let locked = false, working = false, hasRebalance = true, hasDuo = false;
+let locked = false, working = false, hasRebalance = true, hasDuo = false, hasVary = false, hasLocal = false, hasFill = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const n = (class_type, inputs) => ({ class_type, inputs });
 
@@ -1575,7 +1608,8 @@ const FAMILIES = {
   qwen21: { steps: 25, sampler: "euler", clip: "qwen3vl_8b_int8_convrot.safetensors", type: "qwen_image", vae: "qwen_image_2.1_vae_bf16.safetensors", latent: "EmptyLatentImage", cfg: 3 },
 };
 const FLUX = ["flux3", "flux2klein"]; // both edit pictures in the same way
-const PHOTO_LORA = /krea2_(identity|general)_edit/i, GENERAL_EDIT = "krea2_general_edit_v2_r128.safetensors";
+// Loaded by the page itself where they are needed, so they are not in the list
+const PHOTO_LORA = /krea2_(identity|general)_edit|krea2_anypaint/i, FILL_LORA = "krea2_anypaint_rank32.safetensors", GENERAL_EDIT = "krea2_general_edit_v2_r128.safetensors";
 const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima"];
 const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2",
   "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "anima-turbo-v1.2.safetensors": "anima", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
@@ -1585,14 +1619,16 @@ const familyOf = model => MODELS[model] ?? extraModels[model];
 
 // LoRAs and Rebalance can lift the model's restraint, so they must never be applied to a real person.
 // ComfyUI stores the node graph in its PNGs: only a graph made of these text-to-image nodes proves an invented person.
-const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3LatentImage", "CLIPTextEncode", "ConditioningKrea2Rebalance", "Krea2TwoCharacterComposer",
+const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3LatentImage", "CLIPTextEncode", "ConditioningKrea2Rebalance", "Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance",
   "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "EmptyFlux2LatentImage", "KSampler", "CheckpointLoaderSimple", "LoraLoader", "EmptyLatentImage", "TextEncodeQwenImage21", "VAEDecode", "SaveImage"]);
 // Changing a whole picture uploads a copy without its history, so create() notes on it that the original was checked
 const INVENTED = "Vorlage nur aus Text entstanden";
 // The last four put a changed face back into its picture, which carries the same note
-const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
-const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
+const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask"]);
+// Krea2EfficientEdit samples by itself, with fields of the same names
+const SAMPLERS = ["KSampler", "Krea2EfficientEdit"];
 // Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
 const CUT = new Set(["LoadImage", "ImageCropV2", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "ThresholdMask", "InvertMask", "JoinImageWithAlpha", "SaveImage"]);
 // A pose picture only reaches the two nodes that read the posture from it. The image model sees the stick figure they lead to, drawn without a face
@@ -1603,7 +1639,7 @@ async function madeFromText(file, depth = 0) {
   const g = await storedGraph(file) ?? {}, nodes = Object.values(g), only = set => nodes.every(x => set.has(x?.class_type));
   const has = type => nodes.some(x => x?.class_type === type), photos = nodes.filter(x => x?.class_type === "LoadImage"), checked = photos.length > 0 && photos.every(x => x._meta?.title === INVENTED);
   if (checked && only(CUT) && has("RemoveBackground")) return true;
-  if (!has("KSampler")) return false;
+  if (!SAMPLERS.some(has)) return false;
   if (only(TEXT_ONLY)) return true;
   if (only(POSE) && has("SDPoseDrawKeypoints") && onlyPosture(g)) return true;
   if (only(EDIT) && checked) return true;
@@ -1764,6 +1800,14 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
       const beside = "beside (right of target)";
       Object.assign(user, { source_latent_b: ["source2", 0], source_image_b: ["photo2", 0], ref_boost_a: user.ref_boost, ref_position: beside, ref_position_a: beside });
       g.prompt.inputs.image_b = ["photo2", 0];
+    } else if (exact.local) {
+      // Two steps on the whole picture show where it changes, the others run on that part only. "latent" stays as a note of the size
+      const { seed, steps, cfg, sampler_name, scheduler } = g.sample.inputs;
+      g.sample = n("Krea2EfficientEdit", { model: user.model, positive: ["prompt", 0], negative: ["prompt", 0], vae: ["vae", 0], image: ["photo", 0], seed, steps, cfg, sampler_name, scheduler,
+        ref_boost: user.ref_boost, ref_boost_a: 1, mode: "crop", crop_after: .25, max_crop: .7, batch_size: 1 });
+      g.save.inputs.images = ["sample", 0];
+      for (const key of ["edit", "source", "decode"]) delete g[key];
+      user = g.sample.inputs;
     }
   }
   if (second) g.photo2 = n("LoadImage", { image: second.name });
@@ -1798,6 +1842,13 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   if (rebalance) {
     g.balanced = n("ConditioningKrea2Rebalance", { conditioning: g.sample.inputs.positive, ...balance });
     g.sample.inputs.positive = ["balanced", 0];
+  }
+  // Noise on the text for the first fifth of the steps, which decide on person and framing
+  if (exact.vary && family === "krea2" && !photo && !exact.pose && !exact.duo) {
+    g.vary = n("RBG_Smart_Seed_Variance", { conditioning: g.sample.inputs.positive, variance_preset: "🌿 Balanced", fine_tune_variance: 50, model_type: "📸 Krea2 (SingleStream)", fade_curve: "Instant",
+      noise_injection: "Beginning Steps", protect_mode: "🚫 None", protect_regions: "", direction_shift: "🚫 None", shift_strength: 100, variance_schedule: "constant", cutoff_step: 8, total_steps: 8,
+      cutoff_strength: 0, structure_freeze: false, normalize_strength: false, seed: exact.seed });
+    g.sample.inputs.positive = ["vary", 0];
   }
   loras.forEach(({ name, strength }, i) => {
     g["lora" + i] = n("LoraLoaderModelOnly", { model: user.model, lora_name: name, strength_model: strength });
@@ -1986,7 +2037,7 @@ async function run(prompt, job = {}) {
   if (job.cancelled) throw new Error("Abgebrochen.");
   const earlier = job.step ? "" : await known(job.earlier), prompt_id = earlier || (await api("/api/prompt", { method: "POST", headers: { "Content-Type": "application/json" },
     // Seeds go up to 2^64, more than a JS number holds, so the digits are unquoted after serializing
-    body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/, '"seed":$1') })).prompt_id;
+    body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/g, '"seed":$1') })).prompt_id;
   Object.assign(job, { id: prompt_id, adopted: !!earlier, graph: prompt });
   if (!job.step) job.report?.(prompt_id); // not for the single pictures of two figures
   if (job.cancelled) await cancel(job); // clicked while the job was being sent
@@ -2061,7 +2112,7 @@ async function listLoras() {
       if (missing.length < $("model").options.length) missing.forEach(o => o.remove());
       else showNotes("Es ist noch kein Bildmodell installiert. Starte den Installer noch einmal.");
       if ($("model").value !== before) modelChanged();
-      hasDuo = !!(await api("/api/object_info/Krea2TwoCharacterComposer").catch(() => ({}))).Krea2TwoCharacterComposer;
+      [hasDuo, hasVary, hasLocal, hasFill] = await Promise.all(["Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"].map(async x => !!(await api("/api/object_info/" + x).catch(() => ({})))[x]));
       hasRebalance = !!(await api("/api/object_info/ConditioningKrea2Rebalance").catch(() => ({ ConditioningKrea2Rebalance: true }))).ConditioningKrea2Rebalance;
     }
     // "Zurücksetzen" goes back to this one, wherever sorting puts it
@@ -2073,7 +2124,8 @@ async function listLoras() {
 
     const [type, extra] = (await api("/api/object_info/LoraLoaderModelOnly")).LoraLoaderModelOnly.input.required.lora_name;
     // These only work together with a photo and are added automatically there
-    const names = (Array.isArray(type) ? type : extra.options).filter(x => !PHOTO_LORA.test(x) && x !== POSE_LORA);
+    const files = Array.isArray(type) ? type : extra.options, names = files.filter(x => !PHOTO_LORA.test(x) && x !== POSE_LORA);
+    hasFill &&= files.includes(FILL_LORA);
     for (const name of names) {
       const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), strength = document.createElement("input");
       row.className = "lora";
@@ -4196,6 +4248,12 @@ const showBalance = () => { $("balance").hidden = $("balance").disabled = !rebal
 // Says what comes out if no shape is chosen
 function showFormat() {
   $("format").options[0].text = `Automatisch: ${$("photo").files.length ? "wie dein Bild" : pairOf() ? "Querformat" : poseFile() ? "wie die Vorlage für die Haltung" : rebalanced() ? "Hochformat" : "quadratisch"}`;
+  showExtras();
+}
+function showExtras() {
+  const krea = familyOf($("model").value) === "krea2", photo = $("photo").files.length > 0;
+  $("localBox").hidden = $("localInfo").hidden = !hasLocal || !krea || !photo || !!secondFile();
+  $("varyBox").hidden = !hasVary || !krea || photo || !!poseFile() || !!pairOf();
 }
 // A star keeps the value beside it as the default of the chosen model. Rebalance needs another sampler, so that one is kept apart
 const modelDefaults = loraStore("model-defaults.json"), EXACT = ["steps", "cfg", "sampler", "scheduler"]; // model file: { steps, cfg, sampler, balancedSampler, scheduler }
@@ -4391,6 +4449,7 @@ $("second").onchange = async () => {
   URL.revokeObjectURL($("secondShown").src);
   $("secondShown").hidden = !file;
   showSecond();
+  showExtras();
   if (!file) return;
   $("secondShown").src = URL.createObjectURL(file);
   if (await madeFromText(file) || file !== $("second").files[0]) return;
@@ -4445,6 +4504,7 @@ $("restore").onclick = () => {
   $("english").checked = false; // it is English already
   $("notes").hidden = true;
   $("like").value = "strong";
+  $("local").checked = false; // here everything changes a little
   $("second").value = "";
   $("second").onchange();
   showCount();
@@ -4491,7 +4551,7 @@ $("clear").onclick = () => {
 // The settings a picture was made with, or null if its graph does not tell
 function settingsOf(g) {
   const nodes = Object.values(g ?? {}), find = type => nodes.find(x => x.class_type === type)?.inputs;
-  const sample = find("KSampler");
+  const sample = nodes.find(x => SAMPLERS.includes(x.class_type))?.inputs, canvas = find("Krea2AnyPaintPrepare");
   if (!sample || find("SeedVR2Conditioning")) return null; // only enlarged, there is no prompt
   // Rebalance and photo nodes sit between the sampler and the text
   let text = g[sample.positive[0]]?.inputs;
@@ -4504,9 +4564,10 @@ function settingsOf(g) {
     sample, prompt: (text?.text ?? text?.prompt ?? text?.base_prompt)?.replace(TOGETHER, ""),
     negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
-    loras: nodes.filter(x => x.inputs.lora_name && x.inputs.lora_name !== POSE_LORA).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
-    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints"), part: !!find("SetLatentNoiseMask"), two: !!g.photo2, strong: find("Krea2EditModelPatch")?.ref_boost === 3,
-    size: g[sample.latent_image[0]]?.inputs,
+    loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
+    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints"), part: !!find("SetLatentNoiseMask") || !!canvas, wide: !!canvas && ["left", "top", "right", "bottom"].some(x => canvas[x]), two: !!g.photo2,
+    strong: (find("Krea2EditModelPatch") ?? sample).ref_boost === 3, local: !!find("Krea2EfficientEdit"), vary: !!find("RBG_Smart_Seed_Variance"),
+    size: g[sample.latent_image?.[0] ?? "latent"]?.inputs,
   };
 }
 const plainName = name => name.replace(/\.safetensors$/i, "");
@@ -4563,7 +4624,8 @@ function facts(g, x) {
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
     ["Figuren", x.duo?.map((y, i) => `${i ? "rechts" : "links"} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
-    ["Vorlage", x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild"],
+    ["Mehr Abwechslung", x.vary && "an"],
+    ["Vorlage", x.wide ? `erweitert aus ${sourceOf(g)}` : x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild" + (x.local ? ", nur der geänderte Teil neu berechnet" : "")],
     ["Seed", x.sample.seed], ["Schritte", x.sample.steps], ["CFG", x.sample.cfg], ["Sampler", `${x.sample.sampler_name}, ${x.sample.scheduler}`],
   ].filter(([, value]) => value);
 }
@@ -4589,6 +4651,8 @@ function applySettings(x, notes) {
     if (!rebalanced()) notes.push("Rebalance geht mit diesem Foto oder Modell nicht und wurde weggelassen.");
   }
   $("like").value = x.strong ? "strong" : "normal";
+  $("local").checked = !!x.local;
+  $("vary").checked = !!x.vary;
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg, rows = loraRows();
   $("negative").value = usesCfg ? x.negative ?? "" : "";
@@ -4626,7 +4690,8 @@ async function reuse(x) {
   $("format").value = "";
   $("width").value = x.size?.width ?? "";
   $("height").value = x.size?.height ?? "";
-  if (x.part) notes.push("Bei diesem Bild wurde nur ein Bereich geändert. Hier entsteht ein ganzes Bild, es wird also anders aussehen.");
+  if (x.wide) notes.push("Dieses Bild wurde erweitert. Hier entsteht ein ganz neues Bild, es wird also anders aussehen.");
+  else if (x.part) notes.push("Bei diesem Bild wurde nur ein Bereich geändert. Hier entsteht ein ganzes Bild, es wird also anders aussehen.");
   else if (x.two) notes.push("Dieses Bild entstand aus zwei Bildern. Prüfe, ob oben beide ausgewählt sind.");
   else if (x.photo) notes.push("Dieses Bild entstand aus einem Foto oder Bild. " + (hasPhoto ? "Prüfe, ob oben dasselbe ausgewählt ist." : "Wähle es oben noch einmal aus, sonst entsteht ein Bild nur aus Text."));
   else if (x.pose) notes.push("Bei diesem Bild kam die Körperhaltung aus einer Vorlage. " + (poseFile() ? "Prüfe, ob oben dieselbe ausgewählt ist." : "Wähle sie oben noch einmal aus, sonst wird die Haltung anders."));
@@ -4683,7 +4748,7 @@ $("setup").onchange = async () => {
 $("setupSave").onclick = async () => {
   let name = prompt("Name des Presets:", $("setup").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
-  const x = { model: $("model").value, strong: $("like").value === "strong", negative: $("negative").value.trim(), loras: chosenLoras(),
+  const x = { model: $("model").value, strong: $("like").value === "strong", local: $("local").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
     sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
     seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked } : null };
@@ -4750,6 +4815,7 @@ async function showPicture(i) {
   shownPerson = person;
   $("toMaker").hidden = !person;
   $("repaint").hidden = !settings && !cut;
+  $("widen").hidden = !hasFill || !settings; // a cut out person has no surroundings to continue
   $("cutOut").hidden = !cutModel;
   $("cutFace").hidden = !cutModel || $("findForm").hidden; // without the model that finds the head
   $("toSecond").hidden = $("secondBox").hidden || $("second").disabled;
@@ -5299,7 +5365,7 @@ async function sourceFiles(g) {
 }
 // The stored order once more with a new seed. Only for graphs that inventedPicture() has let through
 const runOf = g => { const { title, run } = g.save?._meta ?? {}, x = settingsOf(g); return run ?? x.model + x.prompt?.replace(title, ""); };
-const canRemake = g => g.sample?.class_type === "KSampler" && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2"].includes(key)) && !settingsOf(g)?.part;
+const canRemake = g => SAMPLERS.includes(g.sample?.class_type) && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2"].includes(key)) && !settingsOf(g)?.part;
 async function remake(g, row) {
   const name = row.dataset.name;
   const button = row.querySelector(".side button"), info = row.querySelector(".side p"), text = row.querySelector("textarea").value.trim();
@@ -5331,7 +5397,7 @@ function remakeOrder({ g, name, text, files }, { after, begin, done, failed } = 
         next[key].inputs.image = sent.name;
         next[key]._meta = checkedSource(file);
       }
-      next.sample.inputs.seed = seed;
+      for (const key of ["sample", "vary"]) if (next[key]) next[key].inputs.seed = seed;
       next.save.inputs.filename_prefix = "bild_" + timestamp();
       const url = await run(next, job);
       done?.(new URL(url, location).searchParams.get("filename"), next);
@@ -5444,29 +5510,88 @@ $("trainForm").onsubmit = async e => {
 $("trainClose").onclick = () => $("trainer").close();
 
 let painted = "", paintedSettings = null, strokes = [];
-$("repaint").onclick = async () => {
+// The open picture and its settings if it may be changed, otherwise the reason is shown and nothing comes back
+async function changeable() {
   const name = pictures[current], cut = shownCut, x = shownSettings ?? await originalSettings(cut).catch(() => null), info = $("viewerInfo");
   const allowed = !!x && await inventedPicture(name).catch(() => false), known = !x || [...$("model").options].some(o => o.value === x.model);
   if (name !== pictures[current] || !$("viewer").open) return;
   info.hidden = allowed && known;
   info.textContent = known ? "Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."
     : `Das Modell „${shownModel(x.model)}“ ist nicht mehr installiert.`;
-  if (!info.hidden) return;
+  // On the whole picture the LoRAs of two figures would mix
+  if (info.hidden) return { name, cut, x: { ...x, loras: x.loras.filter(l => !l.half) } };
+}
+const missingLoras = x => {
+  const missing = x.loras.filter(l => !loraRows().some(row => row.dataset.name === l.name));
+  return missing.length ? ` Nicht mehr installiert und weggelassen: ${missing.map(l => shownName(l.name)).join(", ")}.` : "";
+};
+$("repaint").onclick = async () => {
+  const { name, cut, x } = await changeable() ?? {};
+  if (!name) return;
   if (painted !== name) {
     strokes = [];
     $("paintText").value = cut ? "" : x.prompt ?? ""; // the old text would bring the background back
   }
-  // On the whole picture the LoRAs of two figures would mix
-  [painted, paintedSettings] = [name, { ...x, loras: x.loras.filter(l => !l.half) }];
+  [painted, paintedSettings] = [name, x];
   $("paintImage").src = $("shown").src;
   await $("paintImage").decode().catch(() => {});
   $("paint").width = $("paintImage").naturalWidth;
   $("paint").height = $("paintImage").naturalHeight;
-  const missing = x.loras.filter(l => !loraRows().some(row => row.dataset.name === l.name));
-  $("painterInfo").textContent = `Modell, LoRAs und Werte kommen vom Bild.${missing.length ? ` Nicht mehr installiert und weggelassen: ${missing.map(l => shownName(l.name)).join(", ")}.` : ""}`;
+  $("painterInfo").textContent = "Modell, LoRAs und Werte kommen vom Bild." + missingLoras(x);
+  $("paintWayBox").hidden = !hasFill || familyOf(x.model) !== "krea2";
+  $("paintWay").value = localStorage.paintWay === "fill" ? "fill" : "fast";
+  showPaintWay();
   $("viewer").close();
   redraw();
   $("painter").showModal();
+};
+const paintFills = () => !$("paintWayBox").hidden && $("paintWay").value === "fill";
+function showPaintWay() {
+  $("paintStrengthBox").hidden = paintFills();
+  $("paintTextLabel").textContent = paintFills() ? "Was ist auf dem ganzen fertigen Bild zu sehen, mit der Änderung?" : "Was soll dort zu sehen sein?";
+}
+$("paintWay").onchange = () => { localStorage.paintWay = $("paintWay").value; showPaintWay(); };
+
+let widened = null;
+const WIDEST = 4 * 2 ** 20; // like the largest choice of "Bildgröße"
+// Pixels to add on each side
+function widenSides() {
+  const { naturalWidth, naturalHeight } = $("widenImage"), by = Number($("widenBy").value);
+  return Object.fromEntries([...$("widenSides").querySelectorAll("input:checked")].map(x => [x.value, Math.round((["left", "right"].includes(x.value) ? naturalWidth : naturalHeight) * by / 16) * 16]));
+}
+function showWiden() {
+  const { left = 0, right = 0, top = 0, bottom = 0 } = widenSides(), { naturalWidth, naturalHeight } = $("widenImage"), width = naturalWidth + left + right, height = naturalHeight + top + bottom;
+  const scale = Math.min(440 / width, innerHeight * .3 / height, 1), any = left + right + top + bottom > 0, large = width * height > WIDEST;
+  $("widenImage").style.width = naturalWidth * scale + "px";
+  $("widenBox").style.padding = [top, right, bottom, left].map(x => x * scale + "px").join(" ");
+  $("widenGo").disabled = !any || large;
+  $("widenInfo").textContent = !any ? "Hak mindestens eine Seite an." : large ? "Das wird zu groß für die Grafikkarte. Nimm weniger Seiten oder einen kleineren Rand." : `Das neue Bild hat ${width} × ${height} Pixel.${missingLoras(widened.x)}`;
+}
+$("widenSides").onchange = $("widenBy").onchange = showWiden;
+$("widenClose").onclick = () => $("widener").close();
+$("widen").onclick = async () => {
+  const found = await changeable();
+  if (!found) return;
+  if (familyOf(found.x.model) !== "krea2") {
+    $("viewerInfo").textContent = "Erweitern geht nur bei Bildern, die mit Krea 2 entstanden sind.";
+    $("viewerInfo").hidden = false;
+    return;
+  }
+  if (widened?.name !== found.name) $("widenText").value = found.x.prompt ?? "";
+  widened = found;
+  $("widenImage").src = $("shown").src;
+  await $("widenImage").decode().catch(() => {});
+  $("viewer").close();
+  $("widener").showModal();
+  showWiden();
+};
+$("widenForm").onsubmit = e => {
+  e.preventDefault();
+  if ($("go").disabled) { $("widenInfo").textContent = "Gerade wird noch ein Prompt verfeinert. Versuche es gleich noch einmal."; return; }
+  const text = $("widenText").value.trim(), sides = widenSides();
+  if (!text) { $("widenInfo").textContent = "Beschreibe, was auf dem neuen Bild zu sehen ist."; return; }
+  $("widener").close();
+  enqueuePaint({ ...widened, text, denoise: 1, size: { width: $("widenImage").naturalWidth, height: $("widenImage").naturalHeight }, fill: true, sides });
 };
 function drawStrokes(canvas, color) {
   const c = canvas.getContext("2d");
@@ -5560,6 +5685,25 @@ async function maskFile() {
   c.drawImage(white, 0, 0);
   return new Promise(r => mask.toBlob(r, "image/png"));
 }
+// The model sees the whole picture and continues it into the marked part or beyond the given sides
+function fillGraph(name, maskName, sides, prompt, g) {
+  const s = g.sample.inputs;
+  g.photo = n("LoadImage", { image: `${name} [output]` });
+  g.canvas = n("Krea2AnyPaintPrepare", { source: ["photo", 0], left: 0, top: 0, right: 0, bottom: 0, ...sides, reference_max_edge: 384, boundary_redraw_px: 32 });
+  g.prompt = n("Krea2AnyPaintEncode", { clip: ["clip", 0], prompt, vae: ["vae", 0], semantic_reference: ["canvas", 0], known_image: ["canvas", 1], keep_mask: ["canvas", 3], vlm_reference: true });
+  g.fillLora = n("LoraLoaderModelOnly", { model: s.model, lora_name: FILL_LORA, strength_model: 1 });
+  g.fill = n("Krea2AnyPaintModelPatch", { model: ["fillLora", 0], kv_cache: true });
+  Object.assign(s, { model: ["fill", 0], latent_image: ["prompt", 1] });
+  delete g.latent;
+  if (!maskName) return g;
+  g.mask = n("LoadImageMask", { image: maskName, channel: "red" });
+  g.canvas.inputs.generated_mask = ["mask", 0];
+  // It redraws 32 pixels around the mask, beyond them every pixel stays the one of the original
+  g.grown = n("GrowMask", { mask: ["mask", 0], expand: 32, tapered_corners: false });
+  g.whole = n("ImageCompositeMasked", { destination: ["photo", 0], source: ["decode", 0], x: 0, y: 0, resize_source: false, mask: ["grown", 0] });
+  g.save.inputs.images = ["whole", 0];
+  return g;
+}
 function partGraph(name, maskName, denoise, whole) {
   const g = whole, s = g.sample.inputs, vae = g.decode.inputs.vae;
   g.photo = n("LoadImage", { image: `${name} [output]` });
@@ -5577,27 +5721,34 @@ $("paintForm").onsubmit = async e => {
   e.preventDefault();
   if (!strokes.length) { $("painterInfo").textContent = "Markiere zuerst die Stelle, die sich ändern soll."; return; }
   if ($("go").disabled) { $("painterInfo").textContent = "Gerade wird noch ein Prompt verfeinert. Versuche es gleich noch einmal."; return; }
-  const name = painted, x = paintedSettings, text = $("paintText").value.trim(), denoise = Number($("paintStrength").value), seed = String(Math.floor(Math.random() * 2 ** 48));
+  const text = $("paintText").value.trim(), fill = paintFills();
   if (!text) { $("painterInfo").textContent = "Schreib hinein, was an der Stelle zu sehen sein soll."; return; }
   const size = { width: $("paint").width, height: $("paint").height }, mask = await maskFile();
+  $("painter").close();
+  enqueuePaint({ name: painted, x: paintedSettings, text, denoise: fill ? 1 : Number($("paintStrength").value), size, mask, fill });
+};
+function enqueuePaint({ name, x, text, denoise, size, mask, fill, sides }) {
   const loras = x.loras.filter(l => loraRows().some(row => row.dataset.name === l.name));
   const balance = x.balance && { multiplier: x.balance.multiplier, per_layer_weights: x.balance.per_layer_weights };
-  $("painter").close();
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  enqueue(newOrder("paint", { name, x, text, denoise, seed, size, mask, loras, balance, english: $("english").checked }));
-};
-function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, english }) {
+  enqueue(newOrder("paint", { name, x, text, denoise, seed: String(Math.floor(Math.random() * 2 ** 48)), size, mask, loras, balance, english: $("english").checked, fill, sides }));
+}
+function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, english, fill, sides }) {
   return {
-    label: "Bereich ändern: " + text, count: 1, german: english ? [text, x.negative ?? ""] : null,
+    label: (sides ? "Bild erweitern: " : "Bereich ändern: ") + text, count: 1, german: english ? [text, x.negative ?? ""] : null,
     async picture(i, job, texts) {
       if (!await inventedPicture(name)) throw new Error("Das Original ist nicht mehr da oder nicht aus Text entstanden.");
-      const form = new FormData();
-      form.append("image", mask, "maske.png");
-      form.append("overwrite", "true");
-      const maskName = (await api("/api/upload/image", { method: "POST", body: form })).name, prompt = texts?.[0] ?? text;
+      let maskName = "";
+      if (mask) {
+        const form = new FormData();
+        form.append("image", mask, "maske.png");
+        form.append("overwrite", "true");
+        maskName = (await api("/api/upload/image", { method: "POST", body: form })).name;
+      }
+      const prompt = texts?.[0] ?? text;
       const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
         { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
-      return { url: await run(partGraph(name, maskName, denoise, whole), job), seed, note: "Bereich geändert", english: texts ? prompt : "" };
+      return { url: await run(fill ? fillGraph(name, maskName, sides, prompt, whole) : partGraph(name, maskName, denoise, whole), job), seed, note: sides ? "Bild erweitert" : "Bereich geändert", english: texts ? prompt : "" };
     },
   };
 }
@@ -5940,6 +6091,7 @@ async function fillSeries(scene, scenes, count, region, like = "strong", body = 
   $("compare").onchange();
   $("count").value = count;
   $("like").value = like;
+  $("local").checked = false;
   $("format").value = "1:1"; // trainers cut everything to a square
   $("english").checked = false;
   showCount();
@@ -7529,6 +7681,8 @@ $("form").onsubmit = async e => {
   exact.second = secondFile();
   exact.run = String(Date.now());
   exact.duo = duoOf();
+  exact.local = !$("localBox").hidden && $("local").checked;
+  exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
   if (pair) {
     settings[0] = true; // the strong likeness; with two originals the pose stays free
