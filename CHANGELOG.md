@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.34.2.0] - 2026-12-28
+### Meine Bilder
+- Behoben: Ein Trainingslauf im Filter **Trainingsbilder** zeigte nichts an, wenn seine Bilder in einem anderen Ordner lagen als dem gerade geöffneten. Die Auswahl sucht jetzt in allen Ordnern. Ein Klick auf einen Ordner grenzt sie danach wieder ein.
+
 ## [0.34.1.0] - 2026-12-28
 ### Trainingsbilder
 - Geändert: Beim Prüfen der Köpfe steht der Fortschritt jetzt direkt über dem Knopf zum Speichern, zum Beispiel „12 von 31 Bildern fertig“. Vorher stand der Hinweis nur ganz oben.

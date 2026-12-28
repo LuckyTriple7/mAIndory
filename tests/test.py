@@ -1967,11 +1967,18 @@ def test_trainingslauf():
         k.wait_text("#notes", face)
         page.wait_for_timeout(200)
         assert "same person" not in json.dumps(k.stored["/userdata/training-pictures.json"])
+        k.stored["/userdata/picture-folders.json"] = {"Fertig": old, "Leer": []}
         k.open()
         page.evaluate(faster)
         k.gallery()
         page.wait_for_function("document.querySelector('#byRun').options.length === 4")
         page.select_option("#byRun", index=3)
+        assert sorted(page.evaluate(shown)) == old, "a run is found in every folder"
+        page.click("#folders button:has-text('Leer')")
+        assert not page.evaluate(shown), "a folder still narrows it down"
+        page.select_option("#byRun", "")
+        page.select_option("#byRun", index=3)
+        assert sorted(page.evaluate(shown)) == old, "also when another folder was open"
         page.click("#runOpen")
         k.wait_text("#notes", "3 Bildern geladen")
         page.click("#notes button")

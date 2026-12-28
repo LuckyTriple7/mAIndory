@@ -1181,7 +1181,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.34.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.34.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6211,7 +6211,12 @@ function filterPictures() {
   countPictures();
   if ($("viewer").open) showSteps();
 }
-$("byRun").onchange = $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
+// The list names the runs of all folders, so the pictures are looked for in all of them
+$("byRun").onchange = () => {
+  if ($("byRun").value && folder !== "trash") folder = "all";
+  filterPictures();
+};
+$("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
 const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
   folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : folder.startsWith("n:") ? "Alle Bilder liegen in Unterordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
