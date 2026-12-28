@@ -283,7 +283,7 @@ Kostenpflichtig: 1000 Schritte kosten etwa 3 $ (Stand Dezember 2026). Die LoRA f
 3. Das Training starten und warten, bis **Completed** erscheint. Dann auf **Show files** klicken und die Datei mit der Endung `.safetensors` herunterladen. Die `.json` wird nicht gebraucht.
 4. **Umwandeln:** Im Installationsordner von mAIndory die heruntergeladene Datei auf **LoRA umwandeln.cmd** ziehen und einen Namen eingeben. Die passende Kopie landet gleich im Ordner `loras`, das Original bleibt unverändert. Ohne diesen Schritt steht die LoRA zwar in der Liste, wirkt aber nicht, weil fal.ai die Teile in der Datei anders benennt als ComfyUI.
 5. In mAIndory auf **Zurücksetzen** klicken. Beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.
-6. Zum Ausprobieren **Krea 2** wählen, die LoRA mit Stärke 1 ankreuzen und ohne Vorlage ein Bild erstellen. Beachten die Bilder den Prompt nicht und sehen immer aus wie die Trainingsbilder, die Stärke auf 0,5 bis 0,7 senken.
+6. Zum Ausprobieren **Krea 2** wählen, die LoRA mit Stärke 1 ankreuzen und ohne Vorlage ein Bild erstellen. Beachten die Bilder den Prompt nicht und sehen immer aus wie die Trainingsbilder, ist die LoRA zu lange trainiert. Mit **LoRA-Stärken vergleichen** und zum Beispiel `0,2 0,3 0,4 0,6 0,8` zeigt sich, bis zu welcher Stärke der Prompt noch beachtet wird.
 
 LoRAs von anderen Diensten gehören ohne Umwandeln in den Ordner `loras`. Meldet das Textfenster „lora key not loaded“, passt die Datei nicht zum Modell.
 
