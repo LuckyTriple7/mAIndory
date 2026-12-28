@@ -134,6 +134,8 @@ class Maindory:
             return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
+        if path == "/object_info/Krea2TwoCharacterComposer":
+            return reply({} if "Krea2TwoCharacterComposer" in self.missing else {"Krea2TwoCharacterComposer": {}})
         if path == "/object_info/KSampler":
             lists = {"sampler_name": [["euler", "er_sde", "res_multistep", "dpmpp_2m"]], "scheduler": [["simple", "karras", "beta"]]}
             return reply({"KSampler": {"input": {"required": lists}}})

@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.41.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Mit Krea 2 entstehen beide Figuren direkt mit ihren LoRAs, die erste links, die zweite rechts. Jede LoRA wirkt nur auf ihrer Seite, so bleiben zwei verschiedene Gesichter. Der bisherige Weg über zwei Einzelbilder bleibt bei **So entsteht das Bild** wählbar.
+- Neu: Die Stärke ist für jede Figur frei einstellbar. mAIndory merkt sie sich für jede LoRA.
+- Neu: Kleidung und Ausdruck lassen sich für jede Figur einzeln beschreiben.
+- Behoben: **Einstellungen ins Formular übernehmen** leert die Auswahl der zwei Figuren, wenn auf dem Bild keine zwei Figuren aus LoRAs sind.
+- Installer: lädt die nötige Erweiterung Krea2 Two Character Composer. Bei einer vorhandenen Installation den Installer noch einmal starten und danach mAIndory neu starten.
+
 ## [0.40.0.0] - 2026-12-28
 ### LoRA umwandeln
 - Neu: Nach dem Umwandeln steht im Fenster, wie stark die Textteile der LoRA sind. Sie verarbeiten den Prompt, zu stark trainiert übertönen sie ihn.

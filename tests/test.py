@@ -83,6 +83,56 @@ def test_bild():
         assert k.value("#size") == "1"
 
 
+def test_zwei_loras():
+    """Two figures with their own LoRAs, each on its half of the picture."""
+    with maindory() as k:
+        page, duo = k.page, lambda g: g["prompt"]["inputs"]
+        page.click("#pairFold > summary")
+        assert k.value("#pairWay") == "loras" and page.is_hidden("#pairOneText") and page.is_hidden("#pairStrengthInfo")
+        page.select_option("#pairOne", "stil.safetensors")
+        page.select_option("#pairTwo", "zweite.safetensors")
+        page.fill("#pairTwoStrength", "0.9")
+        page.fill("#pairTwoText", "dat1 lacht, blaue Jacke")
+        tick(k, "stil.safetensors")
+        g, = k.create("stil und dat1 laufen")
+        x = duo(g)
+        assert g["prompt"]["class_type"] == "Krea2TwoCharacterComposer" and x["base_prompt"] == "the person on the left und the person on the right laufen", x
+        assert (x["character_1_lora"], x["character_1_strength"], x["character_1_prompt"]) == ("stil.safetensors", 1, "a person")
+        assert (x["character_2_lora"], x["character_2_strength"], x["character_2_trigger"], x["character_2_prompt"]) == ("zweite.safetensors", .9, "dat1", "the person on the right lacht, blaue Jacke"), x
+        assert g["sample"]["inputs"]["model"] == ["prompt", 0] and g["sample"]["inputs"]["positive"] == ["prompt", 1] and g["sample"]["inputs"]["negative"] == ["prompt", 4]
+        assert not [y for y in g.values() if y["inputs"].get("lora_name") in ("stil.safetensors", "zweite.safetensors")], "neither works on the whole picture"
+        assert g["latent"]["inputs"]["width"] > g["latent"]["inputs"]["height"] and not k.uploads
+        assert k.stored["/userdata/page-settings.json"]["pairStrength"] == {"zweite.safetensors": .9}
+        # The picture counts as made from text, and its settings lead back to the same picture
+        page.evaluate("g => { window.kept = settingsOf(g); }", g)
+        assert page.evaluate("bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))", list(png(graph=g)))
+        page.click("#clear")
+        assert k.value("#pairOne") == "" and page.is_hidden("#pairTwoStrength")
+        page.evaluate("reuse(kept)")
+        page.wait_for_function("document.querySelector('#pairTwo').value === 'zweite.safetensors'")
+        assert (k.value("#pairOne"), k.value("#pairOneText"), k.value("#pairTwoStrength"), k.value("#pairTwoText")) == ("stil.safetensors", "", "0.9", "the person on the right lacht, blaue Jacke")
+        again, = k.create()
+        assert duo(again) == x, duo(again)
+        # Remembered for this LoRA, also on the other side
+        k.open()
+        page.click("#pairFold > summary")
+        page.select_option("#pairOne", "zweite.safetensors")
+        assert k.value("#pairOneStrength") == "0.9"
+        # Another model takes the other way, and back again
+        page.select_option("#model", FLUX)
+        assert k.value("#pairWay") == "pictures" and "nur mit Krea 2" in page.inner_text("#pairWayInfo") and page.is_hidden("#pairOneStrength")
+        page.select_option("#model", KREA)
+        assert k.value("#pairWay") == "loras"
+        page.select_option("#pairWay", "pictures")
+        k.open()
+        assert k.value("#pairWay") == "pictures", "remembered"
+        page.evaluate("delete localStorage.pairWay")
+        k.missing = {*k.missing, "Krea2TwoCharacterComposer"}
+        k.open()
+        page.click("#pairFold > summary")
+        assert k.value("#pairWay") == "pictures" and "Installer" in page.inner_text("#pairWayInfo")
+
+
 def test_rufname():
     with maindory() as k:
         row = k.page.locator('.lora[data-name="stil.safetensors"]')
@@ -289,6 +339,7 @@ def test_zwei_figuren():
     with maindory() as k:
         page = k.page
         page.click("#pairFold > summary")
+        page.select_option("#pairWay", "pictures")
         page.select_option("#pairOne", "stil.safetensors")
         page.fill("#scene", "stil und dat1 laufen durch den Wald")
         page.click("#go")
@@ -2294,7 +2345,7 @@ def test_debian():
     script = (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")
     assert len(models) == script.count("@{ Set = ") and f"$version = '{version}'" in script
     assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and x["size"] > 1e6 for x in models)
-    assert preview["url"].endswith("taew2_1.safetensors") and edit[0].endswith("v2.0.0.tar.gz") and len(edit[1]) == 64
+    assert preview["url"].endswith("taew2_1.safetensors") and [x[0] for x in edit] == ["comfyui-krea2edit-2.0.0", "comfyui-krea2-two-character-composer"]
     with tempfile.TemporaryDirectory() as home:
         home = Path(home)
         install.write(home, {"Bilder": "/a b/$x", "Branch": "dev"})

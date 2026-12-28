@@ -42,8 +42,8 @@ def windows_list():
     models = [{"sets": re.findall(r"\w+", sets), "path": path.replace("\\", "/"), "size": int(size), "url": full(url), "hash": digest}
               for sets, path, size, url, digest in re.findall(r"""@\{ Set = (.+?); Path = '(.+?)'; Size = (\d+); Url = "(.+?)"; Hash = '(\w{64})' \}""", text)]
     size, digest, url = re.search(r"\$preview = @\{ Size = (\d+); Hash = '(\w{64})'\s+Url = '(.+?)' \}", text).groups()
-    edit = re.search(r"'(https://github\.com/lbouaraba/.+?)\.zip'", text)[1] + ".tar.gz", re.search(r"-ne '(\w{64})'", text)[1]
-    return re.search(r"(?m)^\$version = '([\d.]+)'", text)[1], models, {"size": int(size), "hash": digest, "url": url}, edit
+    extensions = re.findall(r"@\{ Folder = '(.+?)'; Url = '(.+?)'; Proof = '(.+?)'; Hash = '(\w{64})' \}", text)
+    return re.search(r"(?m)^\$version = '([\d.]+)'", text)[1], models, {"size": int(size), "hash": digest, "url": url}, extensions
 
 
 def step(text):
@@ -154,7 +154,7 @@ Categories=Graphics;
 
 
 def install(wish):
-    version, models, preview, (edit_url, edit_hash) = windows_list()
+    version, models, preview, extensions = windows_list()
     print(f"\033[32mmAIndory {version} - Installation\033[0m")
     if os.name == "nt":
         raise Problem("Unter Windows bitte Install.cmd starten.")
@@ -224,13 +224,13 @@ def install(wish):
         shutil.rmtree(temp)
         fresh.rename(comfy)  # last: only then the installation counts as complete
 
-    step("3. Erweiterung für Fotos (krea2edit)")
+    step("3. Erweiterungen für Fotos (krea2edit) und zwei Figuren (Two Character Composer)")
     nodes = comfy / "custom_nodes"
-    edit = nodes / "comfyui-krea2edit-2.0.0"
-    if edit.exists():
-        print("  Schon vorhanden.")
-    else:
-        unpack(edit_url, edit, "__init__.py", edit_hash)
+    for name, url, proof, digest in extensions:
+        if (nodes / name).exists():
+            print(f"  {name}: schon vorhanden.")
+        else:
+            unpack(url + ".tar.gz", nodes / name, proof, digest)
 
     step("4. Bildmodelle")
     if not todo:

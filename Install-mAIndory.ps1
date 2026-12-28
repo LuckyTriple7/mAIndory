@@ -26,7 +26,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.40.0.0'
+$version = '0.41.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -173,17 +173,23 @@ function Install-mAIndory {
     Remove-Item -LiteralPath $unpacked, $archive -Recurse -Force
   }
 
-  Write-Step '3. Erweiterung für Fotos (krea2edit)'
-  $nodes = "$Target\ComfyUI\custom_nodes"; $edit = "$nodes\comfyui-krea2edit-2.0.0"
-  if (Test-Path -LiteralPath $edit) { Write-Host '  Schon vorhanden.' } else {
+  Write-Step '3. Erweiterungen für Fotos (krea2edit) und zwei Figuren (Two Character Composer)'
+  $nodes = "$Target\ComfyUI\custom_nodes"
+  # GitHub may pack an archive anew, so a program file in it is checked. install.py reads this list too
+  $extensions = @(
+    @{ Folder = 'comfyui-krea2edit-2.0.0'; Url = 'https://github.com/lbouaraba/comfyui-krea2edit/archive/refs/tags/v2.0.0'; Proof = '__init__.py'; Hash = '20c89b7ac7a8c911c05a983b0c1b2b519b7feb7387d2f9d2cb6134ef1731bf77' }
+    @{ Folder = 'comfyui-krea2-two-character-composer'; Url = 'https://github.com/cyberdeliaAI/comfyui-krea2-two-character-composer/archive/aeef9f78aaaae69c7ecc30b4af28bbed8cd760f6'; Proof = 'composer.py'; Hash = 'c1d607ab0dfaf6a2d6aa29a099559a883c4a7a03ebb31a776d5a199bf872e65e' }
+  )
+  foreach ($extension in $extensions) {
+    if (Test-Path -LiteralPath "$nodes\$($extension.Folder)") { Write-Host "  $($extension.Folder): schon vorhanden."; continue }
     $temp = Join-Path ([IO.Path]::GetTempPath()) "mAIndory-$([guid]::NewGuid())"
     try {
       [void](New-Item -ItemType Directory $temp)
-      Invoke-WebRequest 'https://github.com/lbouaraba/comfyui-krea2edit/archive/refs/tags/v2.0.0.zip' -OutFile "$temp\edit.zip" -UseBasicParsing
-      Expand-Archive "$temp\edit.zip" $temp
-      # GitHub may pack the archive anew, so the program file itself is checked
-      if ((Get-FileHash "$temp\comfyui-krea2edit-2.0.0\__init__.py").Hash -ne '20c89b7ac7a8c911c05a983b0c1b2b519b7feb7387d2f9d2cb6134ef1731bf77') { throw 'Die Erweiterung krea2edit hat einen unerwarteten Inhalt.' }
-      Copy-Item "$temp\comfyui-krea2edit-2.0.0" $edit -Recurse
+      Invoke-WebRequest "$($extension.Url).zip" -OutFile "$temp\archiv.zip" -UseBasicParsing
+      Expand-Archive "$temp\archiv.zip" "$temp\inhalt"
+      $inside = (Get-ChildItem -LiteralPath "$temp\inhalt").FullName
+      if ((Get-FileHash -LiteralPath "$inside\$($extension.Proof)").Hash -ne $extension.Hash) { throw "Die Erweiterung $($extension.Folder) hat einen unerwarteten Inhalt." }
+      Copy-Item -LiteralPath $inside "$nodes\$($extension.Folder)" -Recurse
     } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
   }
 
