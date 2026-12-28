@@ -972,6 +972,45 @@ def test_explorer():
         assert page.is_hidden("#explorer") and page.is_enabled("#explorerOpen") and "geladen" not in k.text("#galleryInfo")
 
 
+def test_explorer_liste():
+    """The list shows when each picture was made; its small picture opens the large one, the rest of the row marks."""
+    with maindory() as k:
+        page = k.page
+        made = ["bild_2026-12-20_10-05-00_00001_.png", "bild_2026-12-19_09-30-00_00001_.png"]
+        for name in (*made, "urlaub.png"):
+            k.pictures[name] = png()
+        page.click("#explorerOpen")
+        left = page.locator(".pane").nth(0)
+
+        def tile(name):
+            return left.locator(f'[data-name="{name}"]')
+        assert tile(made[0]).locator("span").is_hidden()
+        tile(made[0]).locator("img").click()
+        assert tile(made[0]).get_attribute("aria-selected") == "true" and page.is_hidden("#zoom")
+        page.click("#explorerView")
+        assert k.text("#explorerView") == "Als Kacheln zeigen"
+        assert [tile(x).inner_text() for x in made] == ["20.12.2026, 10:05 Uhr", "19.12.2026, 09:30 Uhr"]
+        page.wait_for_function("details.size === 3")
+        assert tile("urlaub.png").inner_text().endswith(" Uhr (Dateidatum)"), tile("urlaub.png").inner_text()
+        # Beside the picture it marks, also with keys; on it the large view opens
+        tile(made[1]).locator("span").click()
+        assert tile(made[1]).get_attribute("aria-selected") == "true" and tile(made[0]).get_attribute("aria-selected") == "false" and page.is_hidden("#zoom")
+        tile(made[0]).locator("img").click(modifiers=["Control"])
+        assert left.locator("[role=option][aria-selected=true]").count() == 2 and page.is_hidden("#zoom")
+        tile(made[0]).locator("img").click()
+        page.wait_for_selector("#zoom[open]")
+        assert made[0] in page.evaluate("decodeURIComponent(document.querySelector('#zoomed').src)") and left.locator("[role=option][aria-selected=true]").count() == 2
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#zoom", state="hidden")
+        # Still the list after a reload
+        page.reload()
+        k.ready()
+        page.click("#explorerOpen")
+        assert tile(made[0]).locator("span").is_visible()
+        page.click("#explorerView")
+        assert tile(made[0]).locator("span").is_hidden()
+
+
 def test_exportieren():
     """All pictures with their folders as real ones, readable; again into the same place only what is missing."""
     with maindory() as k:

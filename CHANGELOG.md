@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.37.0.0] - 2026-12-28
+### Explorer
+- Neu: **Als Liste mit Datum zeigen** wechselt im Explorer zu einer Liste. Vorn steht ein kleines Bild, dahinter Datum und Uhrzeit der Erstellung. Ein Klick auf das kleine Bild zeigt es groß. mAIndory merkt sich die Ansicht.
+
 ## [0.36.0.0] - 2026-12-28
 ### Debian
 - Neu: mAIndory läuft als **Testfassung** auch unter Debian 12 und 13. `python3 install.py` richtet alles ein, danach steht mAIndory im Startmenü. Die Schritte stehen in der README. Bilder mit einer Grafikkarte zu erstellen ist dort noch nicht geprüft.
