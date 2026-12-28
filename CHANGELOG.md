@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.34.1.0] - 2026-12-28
+### Trainingsbilder
+- Geändert: Beim Prüfen der Köpfe steht der Fortschritt jetzt direkt über dem Knopf zum Speichern, zum Beispiel „12 von 31 Bildern fertig“. Vorher stand der Hinweis nur ganz oben.
+
 ## [0.34.0.0] - 2026-12-28
 ### Trainingsbilder
 - Geändert: Auf Trainingsbildern mit Oberkörper oder ganzer Figur ist jetzt mehr Platz über dem Kopf, und Ganzkörperbilder zeigen die Figur wirklich bis zu den Füßen. Bisher klebte der Kopf oft am oberen Rand. Eine damit trainierte LoRA kann Köpfe abschneiden.

@@ -1181,7 +1181,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.34.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.34.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1231,9 +1231,9 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur muss dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
     <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht der Rufname.</p>
     <p>Lass mit ✕ jedes Bild weg, auf dem die Figur anders aussieht oder etwas nicht stimmt, oder klick auf „Durch neues ersetzen“. Dabei gilt der Text daneben, du kannst ihn vorher ändern. Ein Klick auf ein Bild zeigt es groß. Was du hier änderst, bleibt gespeichert.</p>
-    <p id="trainHeads" role="status"></p>
     <div id="trainRows"></div>
     <p id="trainInfo" role="status"></p>
+    <p id="trainHeads"></p>
     <div id="trainActions"><button class="primary" id="trainSave">Speichern</button><button type="button" id="trainClose">Schließen</button></div>
   </form>
 </dialog>
@@ -5265,7 +5265,7 @@ async function checkHead(row, info) {
 function headProblem() {
   const heads = usedRows().map(row => row.dataset.head), bad = heads.filter(x => x === "none" || x === "edge").length, failed = heads.filter(x => x === "failed").length;
   if ($("findForm").hidden) return "";
-  if (heads.includes(undefined)) return "mAIndory prüft noch, ob auf allen Bildern der Kopf ganz zu sehen ist.";
+  if (heads.includes(undefined)) return `mAIndory prüft gerade, ob überall der Kopf ganz zu sehen ist: ${heads.filter(Boolean).length} von ${heads.length} Bildern fertig …`;
   return bad && heads.some(x => x === "ok" || x === "edge") ? `Auf ${plural(bad, "Bild", "Bildern")} fehlt der Kopf oder er klebt am Rand. Die fertige LoRA schneidet dann leicht Köpfe ab. Ersetze diese Bilder oder lass sie weg.`
     : failed ? `Bei ${plural(failed, "Bild", "Bildern")} ließ sich der Kopf nicht prüfen. Sieh selbst nach, ob er ganz zu sehen ist.` : "";
 }
