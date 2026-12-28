@@ -393,6 +393,15 @@ dialog::backdrop { background: #0009; }
 #paintForm, #findForm { margin-top: 20px; }
 #findForm div { display: flex; gap: 8px; }
 #painterInfo, #widenInfo { min-height: 20px; }
+#taker { width: min(760px, 96vw); max-height: 96vh; }
+.takeRow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
+.takeRow .check { margin: 0; min-height: 40px; }
+.takeRow > div { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.takeRow > div > * { flex: 1; min-width: 0; margin: 0; }
+.takeRow input[type=number] { flex: 0 1 120px; }
+.takeRow textarea { min-height: 120px; }
+.takeRow p { grid-column: 2; margin: 0; font-size: 13px; color: var(--second); }
+#takeActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #widener { width: min(640px, 96vw); max-height: 96vh; }
 #widenBox { width: fit-content; margin: 16px auto; background: repeating-linear-gradient(45deg, var(--second) 0 1px, transparent 1px 9px); outline: 1px dashed var(--second); }
 #widenBox img { display: block; border-radius: 0; }
@@ -585,6 +594,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #toolGo { width: 100%; }
 }
 @media (max-width: 640px) {
+  .takeRow { grid-template-columns: minmax(0, 1fr); }
+  .takeRow p { grid-column: 1; }
   #browserHead { flex-wrap: wrap; }
   #browserInfo { flex-basis: 100%; order: 1; }
   #browserPanes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); gap: 16px; }
@@ -1046,6 +1057,14 @@ document.getElementById("splash").focus();
     <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
   </form>
 </dialog>
+<dialog id="taker" aria-labelledby="takerTitle">
+  <h2 id="takerTitle">Aus dem Bild übernehmen</h2>
+  <p>In diesem Bild sind Prompt und Werte gespeichert. Kreuze an, was ins Formular soll. Alles lässt sich hier vorher ändern. Was nicht angekreuzt ist, bleibt im Formular, wie es ist.</p>
+  <form id="takeForm" novalidate>
+    <div id="takeRows"></div>
+    <div id="takeActions"><button class="primary" id="takeGo">Übernehmen</button><button type="button" id="takeNone">Nichts übernehmen</button><button type="button" id="takeAll"></button></div>
+  </form>
+</dialog>
 <dialog id="widener" aria-labelledby="widenTitle">
   <h2 id="widenTitle">Bild erweitern</h2>
   <p>Wähle, an welchen Seiten etwas dazukommt. Das Original bleibt erhalten, es entsteht ein neues Bild.</p>
@@ -1278,7 +1297,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.42.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.43.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3088,25 +3107,46 @@ function takenButton(rows) {
   button.innerHTML = INFO;
   return [" ", button];
 }
-// Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
-async function importPrompt(again) {
-  const whole = $("scene").value;
+// What a text of other programs says, null if it holds nothing but a prompt. tags: LoRAs as [, name, strength]
+function parsePrompt(whole) {
   let text = tidy(whole);
   let tags = [...text.matchAll(LORA_TAG)];
   const at = text.search(SETTINGS);
-  if (!tags.length && at < 0 && !/(?:^|\n)\s*Negative prompt:/i.test(text)) return false;
-  importedText = whole;
-  await Promise.all([lorasReady, samplersReady]);
-  const notes = [], taken = [], full = at < 0 ? "" : text.slice(at), listed = resources(full), settings = full.replace(/Civitai (?:resources|metadata):[^\n]*/gi, "");
+  if (!tags.length && at < 0 && !/(?:^|\n)\s*Negative prompt:/i.test(text)) return null;
+  const full = at < 0 ? "" : text.slice(at), listed = resources(full), settings = full.replace(/Civitai (?:resources|metadata):[^\n]*/gi, "");
   const get = key => settings.match(new RegExp(`(?:^|[\\s,])(?:${key}):\\s*(?:"([^"\\n]*)"|([^,\\n]+?)(?=\\s*(?:[,\\n]|$)|\\s+(?:${LABELS}|Model|Clip skip|Denois\\w*(?: strength)?|VAE):))`, "i"))?.slice(1).find(Boolean)?.trim();
   if (at >= 0) text = text.slice(0, at);
   const negative = text.search(/(?:^|\n)\s*Negative prompt:/i), unwanted = negative < 0 ? "" : text.slice(negative).replace(/^\s*Negative prompt:\s*/i, "").trim();
   if (negative >= 0) text = text.slice(0, negative);
-  $("scene").value = text.replace(LORA_TAG, "").replace(/[ \t]{2,}/g, " ").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+  const prompt = text.replace(LORA_TAG, "").replace(/[ \t]{2,}/g, " ").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+  if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
+  tags = [...new Map(tags.map(tag => [plain(tag[1]), tag])).values()]; // some prompts name a LoRA twice; the last strength counts
+  const checkpoint = listed.find(x => /checkpoint/i.test(x.type)), model = get("Model") ?? (checkpoint && resourceName(checkpoint));
+  const width = get("Width"), height = get("Height"), size = (get("Size|Resolution|Dimensions") ?? `${width}x${height}`).match(/(\d+)\s*[x×]\s*(\d+)/i);
+  const sampler = get("Sampler(?:[ _]name)?");
+  let scheduler = get("Schedule type|Scheduler"), knownSampler;
+  if (sampler) {
+    let name = squash(sampler.replace(/[\s_]a(?=[\s_]|$)/i, " ancestral"));
+    const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith(squash(x)));
+    if (suffix && !pick("sampler", name)) { name = name.slice(0, -squash(suffix).length); scheduler ??= suffix; }
+    knownSampler = pick("sampler", name);
+  }
+  return { prompt, unwanted, tags, listed, settings, model, seed: get("Seed")?.match(/^\d+/)?.[0], steps: parseInt(get("Steps")), cfg: parseFloat(get("CFG(?:[ _]?scale)?")), width, height, size,
+    sampler, knownSampler, scheduler, knownScheduler: scheduler && pick("scheduler", scheduler), complete: !!(tags.length || listed.length || model || get("Steps") || get("Seed")) };
+}
+const exactModel = name => name && [...$("model").options].find(o => plain(o.value) === plain(name)), findModel = name => name && (exactModel(name) ?? [...$("model").options].find(o => o.value === modelAliases.all[plain(name)]));
+const exactLora = name => loraRows().find(x => plain(x.dataset.name) === plain(name)), findLora = name => exactLora(name) ?? loraRows().find(x => x.dataset.name === loraAliases.all[plain(name)]);
+// Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
+async function importPrompt(again) {
+  const whole = $("scene").value;
+  if (!parsePrompt(whole)) return false;
+  importedText = whole;
+  await Promise.all([lorasReady, samplersReady]);
+  const { prompt, unwanted, tags, settings, model, seed, steps, cfg, width, height, size, sampler, knownSampler, scheduler, knownScheduler, complete } = parsePrompt(whole), notes = [], taken = [];
+  $("scene").value = prompt;
 
   // The model decides which LoRAs fit, so it comes first
-  const checkpoint = listed.find(x => /checkpoint/i.test(x.type)), model = get("Model") ?? (checkpoint && resourceName(checkpoint)), options = [...$("model").options];
-  const exact = model && options.find(o => plain(o.value) === plain(model)), found = model && (exact ?? options.find(o => o.value === modelAliases.all[plain(model)])), known = found && !found.disabled && found;
+  const options = [...$("model").options], exact = exactModel(model), found = findModel(model), known = found && !found.disabled && found;
   if (known) {
     $("model").value = known.value;
     modelChanged();
@@ -3118,17 +3158,14 @@ async function importPrompt(again) {
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg;
   // A single value pasted into a prompt must not clear the rest of the form
-  const complete = tags.length || listed.length || model || get("Steps") || get("Seed");
   if (usesCfg && (unwanted || complete)) $("negative").value = unwanted;
   else if (unwanted) notes.push("Der negative Prompt wurde weggelassen, dieses Modell benutzt ihn nicht.");
 
   const rows = loraRows();
   if (!again && complete) rows.forEach(row => setLora(row, false));
-  if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
-  tags = [...new Map(tags.map(tag => [plain(tag[1]), tag])).values()]; // some prompts name a LoRA twice; the last strength counts
   const missing = [], ticked = [];
   for (const [, name, strength] of tags) {
-    const same = rows.find(x => plain(x.dataset.name) === plain(name)), row = same ?? rows.find(x => x.dataset.name === loraAliases.all[plain(name)]);
+    const same = exactLora(name), row = findLora(name);
     if (row && !same) notes.push(linkedNote(loraAliases, "LoRA", name, shownName(row.dataset.name)));
     if (row && !fits(row)) notes.push(`LoRA „${name}“ ist für ${readable(row.dataset.family)}, passt also nicht zum gewählten Modell und wurde weggelassen.`);
     else if (row) {
@@ -3148,8 +3185,6 @@ async function importPrompt(again) {
       $("mode").value = "normal";
       defaultSampler();
     }
-    const seed = get("Seed")?.match(/^\d+/)?.[0], steps = parseInt(get("Steps")), width = get("Width"), height = get("Height");
-    const size = (get("Size|Resolution|Dimensions") ?? `${width}x${height}`).match(/(\d+)\s*[x×]\s*(\d+)/i);
     if (!size && (width || height)) notes.push(`Im Prompt steht nur die ${width ? "Breite" : "Höhe"}. Die Größe bleibt deshalb, wie sie war.`);
     if (seed || complete) {
       $("seed").value = seed ?? "";
@@ -3165,20 +3200,14 @@ async function importPrompt(again) {
     }
     if (size && !$("photo").files.length) taken.push(["Größe", `${$("width").value} × ${$("height").value}`]);
     if (size && $("photo").files.length) notes.push("Die Größe richtet sich nach deinem Foto, nicht nach dem Prompt.");
-    let sampler = get("Sampler(?:[ _]name)?"), scheduler = get("Schedule type|Scheduler");
     if (sampler) {
-      let name = squash(sampler.replace(/[\s_]a(?=[\s_]|$)/i, " ancestral"));
-      const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith(squash(x)));
-      if (suffix && !pick("sampler", name)) { name = name.slice(0, -squash(suffix).length); scheduler ??= suffix; }
-      if (pick("sampler", name)) taken.push(["Rechenverfahren (Sampler)", $("sampler").value = pick("sampler", name)]);
+      if (knownSampler) taken.push(["Rechenverfahren (Sampler)", $("sampler").value = knownSampler]);
       else notes.push(`Rechenverfahren „${sampler}“ kenne ich nicht, es bleibt bei ${$("sampler").value}.`);
     }
     if (scheduler) {
-      const name = pick("scheduler", scheduler);
-      if (name) taken.push(["Scheduler", $("scheduler").value = name]);
+      if (knownScheduler) taken.push(["Scheduler", $("scheduler").value = knownScheduler]);
       else notes.push(`Scheduler „${scheduler}“ kenne ich nicht, es bleibt bei ${$("scheduler").value}.`);
     }
-    const cfg = parseFloat(get("CFG(?:[ _]?scale)?"));
     if (cfg && usesCfg) taken.push(["CFG", $("cfg").value = cfg]);
     else if (cfg && cfg !== 1) notes.push(`CFG ${cfg} wird nicht übernommen, dieses Modell rechnet immer mit 1. Das Bild kann abweichen.`);
     showDefaults();
@@ -3189,6 +3218,14 @@ async function importPrompt(again) {
   return true;
 }
 $("scene").addEventListener("paste", () => setTimeout(() => importPrompt()));
+// The same as settingsOf() for the text of another program. asked: the name there, if no file here has it
+async function foreignSettings(text) {
+  await Promise.all([lorasReady, samplersReady]);
+  const x = parsePrompt(text);
+  if (!x) return { prompt: text, negative: "", model: "", loras: [], sample: {} };
+  return { prompt: x.prompt, negative: x.unwanted, model: findModel(x.model)?.value ?? "", asked: x.model, loras: x.tags.map(([, name, strength]) => ({ name: findLora(name)?.dataset.name ?? name, strength: Number(strength ?? 1) })),
+    sample: { seed: x.seed, steps: x.steps || "", cfg: x.cfg || "", sampler_name: x.knownSampler ?? x.sampler, scheduler: x.knownScheduler ?? x.scheduler }, size: x.size && { width: x.size[1], height: x.size[2] } };
+}
 // Each line as { shape, text }; [9:16] in front is the shape of its picture
 const sceneParts = () => sceneList().map(line => {
   const [, shape, text] = /^\[(\d+:\d+)\]\s*(.+)$/.exec(line) ?? [];
@@ -4415,7 +4452,8 @@ const showLock = checked => {
   else { showFamily(); modeChanged(); }
 };
 
-$("photo").onchange = async () => {
+// e: only if someone chose the picture, not if the page fills the field itself
+$("photo").onchange = async e => {
   const file = $("photo").files[0];
   URL.revokeObjectURL($("preview").src);
   $("preview").hidden = $("restore").hidden = !file;
@@ -4433,6 +4471,8 @@ $("photo").onchange = async () => {
   $("origin").textContent = invented ? "Dieses Bild ist hier nur aus Text entstanden. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
     : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil darauf eine echte Person sein könnte.";
   $("origin").hidden = false;
+  const x = e && await fileSettings(file, await storedGraph(file));
+  if (x && file === $("photo").files[0] && !document.querySelector("dialog[open]")) await offerSettings(x, true);
 };
 
 function showSecond() {
@@ -4656,7 +4696,7 @@ function applySettings(x, notes) {
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg, rows = loraRows();
   $("negative").value = usesCfg ? x.negative ?? "" : "";
-  if (usesCfg && known && !known.disabled) $("cfg").value = x.sample.cfg;
+  if (usesCfg && known && !known.disabled && x.sample.cfg) $("cfg").value = x.sample.cfg;
   rows.forEach(row => setLora(row, false));
   // Those for photos are added automatically
   const wanted = x.loras.filter(l => !PHOTO_LORA.test(l.name) && !l.half);
@@ -4666,39 +4706,174 @@ function applySettings(x, notes) {
     else notes.push(`LoRA „${shownName(name)}“ ${row ? "passt nicht zum gewählten Modell" : "ist nicht mehr installiert"} und wurde weggelassen.`);
   }
   if (locked && wanted.length) notes.push("LoRAs sind bei diesem Foto gesperrt.");
-  $("steps").value = x.sample.steps;
-  for (const [id, value] of [["sampler", x.sample.sampler_name], ["scheduler", x.sample.scheduler]])
+  if (x.sample.steps) $("steps").value = x.sample.steps;
+  for (const [id, value] of [["sampler", x.sample.sampler_name], ["scheduler", x.sample.scheduler]].filter(y => y[1]))
     if (has(id, value)) $(id).value = value;
     else notes.push(`${id === "sampler" ? "Rechenverfahren" : "Scheduler"} „${value}“ kenne ich nicht, es bleibt bei ${$(id).value}.`);
 }
-// Puts the settings of a picture into the form
-async function reuse(x) {
+// Puts the settings of a picture into the form. parts: only these, the others stay as they are; "edit" if the picture itself is the one to edit
+async function reuse(x, parts) {
   await Promise.all([lorasReady, samplersReady]);
-  const notes = [], hasPhoto = $("photo").files.length > 0;
-  imported = null;
-  $("scene").value = x.prompt ?? "";
-  $("scenes").value = $("random").value = $("style").value = $("trial").value = ""; // the prompt of the picture already contains its scene and style
-  chooseList("");
-  $("english").checked = false; // and is used exactly as it is
-  showCount();
-  clearRefined();
-  if (x.duo) setDuo(x.duo, notes);
-  else if (!x.two) $("pairOne").value = $("pairTwo").value = ""; // otherwise two figures would come out
+  const notes = [], hasPhoto = $("photo").files.length > 0, takes = part => !parts || parts.has(part);
+  if (parts) {
+    const model = takes("model") ? x.model : $("model").value, other = model !== $("model").value, from = (part, theirs, ours) => takes(part) ? theirs : ours, sample = { ...x.sample };
+    // The values of the form belong to its model. Another model brings its own
+    for (const [key, id] of [["steps", "steps"], ["cfg", "cfg"], ["sampler_name", "sampler"], ["scheduler", "scheduler"]]) if (!takes(id)) sample[key] = other ? "" : $(id).value;
+    x = { ...x, model, sample, negative: from("negative", x.negative, $("negative").value), loras: from("loras", x.loras, chosenLoras()), vary: from("vary", x.vary, $("vary").checked),
+      strong: from("like", x.strong, $("like").value === "strong"), local: from("like", x.local, $("local").checked),
+      balance: from("balance", x.balance, rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null) };
+  }
+  if (takes("prompt") || takes("model")) imported = null;
+  if (takes("prompt")) {
+    $("scene").value = x.prompt ?? "";
+    $("scenes").value = $("random").value = $("style").value = ""; // the prompt of the picture already contains its scene and style
+    chooseList("");
+    $("english").checked = false; // and is used exactly as it is
+    showCount();
+    clearRefined();
+  }
+  if (["steps", "sampler", "scheduler"].some(takes)) $("trial").value = "";
+  if (takes("duo")) {
+    if (x.duo) setDuo(x.duo, notes);
+    else if (!x.two) $("pairOne").value = $("pairTwo").value = ""; // otherwise two figures would come out
+  }
   applySettings(x, notes);
-  $("seed").value = x.sample.seed;
-  $("keep").checked = true;
-  $("format").value = "";
-  $("width").value = x.size?.width ?? "";
-  $("height").value = x.size?.height ?? "";
-  if (x.wide) notes.push("Dieses Bild wurde erweitert. Hier entsteht ein ganz neues Bild, es wird also anders aussehen.");
-  else if (x.part) notes.push("Bei diesem Bild wurde nur ein Bereich geändert. Hier entsteht ein ganzes Bild, es wird also anders aussehen.");
-  else if (x.two) notes.push("Dieses Bild entstand aus zwei Bildern. Prüfe, ob oben beide ausgewählt sind.");
-  else if (x.photo) notes.push("Dieses Bild entstand aus einem Foto oder Bild. " + (hasPhoto ? "Prüfe, ob oben dasselbe ausgewählt ist." : "Wähle es oben noch einmal aus, sonst entsteht ein Bild nur aus Text."));
-  else if (x.pose) notes.push("Bei diesem Bild kam die Körperhaltung aus einer Vorlage. " + (poseFile() ? "Prüfe, ob oben dieselbe ausgewählt ist." : "Wähle sie oben noch einmal aus, sonst wird die Haltung anders."));
-  else if (hasPhoto) notes.push("Oben ist noch ein Foto ausgewählt, dieses Bild entstand aber nur aus Text.");
-  $("exact").open = true;
+  if (takes("seed")) {
+    $("seed").value = x.sample.seed;
+    $("keep").checked = true;
+  }
+  if (takes("size")) {
+    $("format").value = "";
+    $("width").value = x.size?.width ?? "";
+    $("height").value = x.size?.height ?? "";
+  }
+  if (takes("prompt") && !parts?.has("edit")) {
+    if (x.wide) notes.push("Dieses Bild wurde erweitert. Hier entsteht ein ganz neues Bild, es wird also anders aussehen.");
+    else if (x.part) notes.push("Bei diesem Bild wurde nur ein Bereich geändert. Hier entsteht ein ganzes Bild, es wird also anders aussehen.");
+    else if (x.two) notes.push("Dieses Bild entstand aus zwei Bildern. Prüfe, ob oben beide ausgewählt sind.");
+    else if (x.photo) notes.push("Dieses Bild entstand aus einem Foto oder Bild. " + (hasPhoto ? "Prüfe, ob oben dasselbe ausgewählt ist." : "Wähle es oben noch einmal aus, sonst entsteht ein Bild nur aus Text."));
+    else if (x.pose) notes.push("Bei diesem Bild kam die Körperhaltung aus einer Vorlage. " + (poseFile() ? "Prüfe, ob oben dieselbe ausgewählt ist." : "Wähle sie oben noch einmal aus, sonst wird die Haltung anders."));
+    else if (hasPhoto) notes.push("Oben ist noch ein Foto ausgewählt, dieses Bild entstand aber nur aus Text.");
+  }
+  if (["seed", "steps", "cfg", "sampler", "scheduler", "size"].some(takes)) $("exact").open = true;
   showDefaults();
-  showNotes("Einstellungen aus dem Bild übernommen. Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.", ...notes);
+  showNotes("Einstellungen aus dem Bild übernommen." + (takes("seed") ? " Für eine neue Variante den Haken bei „Startwert behalten“ entfernen." : ""), ...notes);
+}
+
+// Shows what a picture brings along. Whatever is ticked goes into the form, also corrected. toEdit: the picture itself is the one to edit. Returns whether anything was taken
+let takeDone = () => {};
+async function offerSettings(x, toEdit = false) {
+  await Promise.all([lorasReady, samplersReady]);
+  const rows = [], own = !!x.sample.positive, option = (text, value) => new Option(text, value);
+  // take: writes the fields into the settings. why: reason that it cannot be taken
+  const add = (part, label, fields, take = () => {}, why = "") => {
+    const line = document.createElement("div"), name = document.createElement("label"), box = Object.assign(document.createElement("input"), { type: "checkbox", checked: !why && fields.every(f => f.value !== ""), disabled: !!why }), area = document.createElement("div");
+    line.className = "takeRow";
+    name.className = "check";
+    name.append(box, label);
+    for (const f of fields) {
+      f.ariaLabel ??= label;
+      if ("value" in f) f.disabled = !!why;
+      f.oninput = () => { box.checked = fields.every(y => y.value !== ""); showTake(); };
+    }
+    box.onchange = showTake;
+    area.append(...fields);
+    line.append(name, area, ...why ? [Object.assign(document.createElement("p"), { textContent: why })] : []);
+    rows.push({ part, box, fields, take, line });
+    return rows.at(-1);
+  };
+  const said = text => Object.assign(document.createElement("span"), { textContent: text });
+  // A field like the one in the form, with its limits and choices
+  const copy = (id, value) => {
+    const f = $(id).cloneNode(true);
+    for (const key of ["id", "aria-describedby", "placeholder"]) f.removeAttribute(key);
+    f.disabled = false;
+    if (f.tagName === "SELECT" && ![...f.options].some(o => o.value === String(value))) f.prepend(option(`Gibt es hier nicht: ${value}`, ""));
+    f.value = value;
+    if (f.tagName === "SELECT" && f.selectedIndex < 0) f.value = "";
+    return f;
+  };
+
+  if (x.prompt) add("prompt", "Prompt", [copy("scene", x.prompt)], (y, [text]) => { y.prompt = text; });
+  let model = null;
+  if (x.model || x.asked) {
+    const field = copy("model", x.model || x.asked);
+    if (toEdit) for (const o of field.options) if (TEXT_MODELS.includes(familyOf(o.value))) o.disabled = true;
+    if (!field.value || field.selectedOptions[0].disabled) {
+      if (field.value) field.prepend(option(`Geht bei diesem Bild nicht: ${field.selectedOptions[0].text}`, ""));
+      field.value = "";
+    }
+    model = add("model", "Modell", [field], (y, [file]) => { y.model = file; });
+  }
+  const family = () => familyOf(model?.box.checked ? model.fields[0].value : $("model").value);
+  const locks = locked ? "Bei diesem Foto gesperrt, weil darauf eine echte Person sein könnte." : "";
+  const loras = x.loras.filter(l => !PHOTO_LORA.test(l.name) && !l.half).map(l => {
+    const file = document.createElement("select"), strength = Object.assign(document.createElement("input"), { type: "number", value: l.strength, min: -5, max: 5, step: "any", required: true, ariaLabel: `Stärke von ${shownName(l.name)}` });
+    return { ...add("loras", "LoRA", [file, strength], (y, [name, by]) => { y.loras.push({ name, strength: Number(by) }); }, locks), wanted: l.name };
+  });
+  const fillLoras = () => {
+    for (const { fields: [file], box, wanted } of loras) {
+      const files = loraRows().filter(row => ["unbekannt", family()].includes(row.dataset.family)).map(row => row.dataset.name), now = file.value || wanted, there = files.includes(now);
+      file.replaceChildren(...there ? [] : [option(`${loraRows().some(row => row.dataset.name === now) ? "Passt nicht zum Modell" : "Nicht installiert"}: ${shownName(now)}`, "")], ...files.map(y => option(shownName(y), y)));
+      file.value = there ? now : "";
+      box.checked = there && !box.disabled;
+    }
+  };
+  fillLoras();
+  if (!loras.length && chosenLoras().length && !locked) add("loras", "LoRAs", [said("Keine. Die LoRAs im Formular werden abgewählt.")]);
+  if (!toEdit && (x.duo || own && pairOf())) add("duo", "Zwei Figuren", [said(x.duo ? x.duo.map((y, i) => `${i ? "rechts" : "links"} ${shownName(y.name)}`).join(", ") : "Keine. Die Auswahl im Formular wird geleert.")]);
+  if (x.balance || rebalanced()) add("balance", "Variante", [said(x.balance ? `Rebalance, Gesamtregler ${x.balance.multiplier}` : "Standard, ohne Rebalance")], undefined, x.balance && locks);
+  if (own && !toEdit && (x.vary || $("vary").checked)) add("vary", "Mehr Abwechslung", [said(x.vary ? "An" : "Aus")]);
+  if (own && x.photo && !x.part && !x.two) add("like", "Ähnlichkeit zum Bild", [said((x.strong ? "Stark" : "Normal") + (x.local ? ", nur der geänderte Teil" : ""))]);
+  if (x.negative) add("negative", "Nicht zu sehen", [copy("negative", x.negative)], (y, [text]) => { y.negative = text; });
+  if (x.sample.seed) add("seed", "Startwert", [copy("seed", x.sample.seed)], (y, [value]) => { y.sample.seed = value; });
+  if (x.sample.steps) add("steps", "Schritte", [copy("steps", x.sample.steps)], (y, [value]) => { y.sample.steps = value; });
+  const cfg = x.sample.cfg && add("cfg", "CFG", [copy("cfg", x.sample.cfg)], (y, [value]) => { y.sample.cfg = value; });
+  if (x.sample.sampler_name) add("sampler", "Rechenverfahren", [copy("sampler", x.sample.sampler_name)], (y, [value]) => { y.sample.sampler_name = value; });
+  if (x.sample.scheduler) add("scheduler", "Scheduler", [copy("scheduler", x.sample.scheduler)], (y, [value]) => { y.sample.scheduler = value; });
+  if (x.size?.width && !$("photo").files.length) {
+    const round = value => Math.min(4096, Math.max(256, Math.round(value / 16) * 16)), sides = ["width", "height"].map((id, i) => Object.assign(copy(id, round(x.size[id])), { ariaLabel: i ? "Höhe" : "Breite" }));
+    add("size", "Breite und Höhe", sides, (y, [width, height]) => { y.size = { width: round(width), height: round(height) }; });
+  }
+  if (!rows.length) return false;
+
+  function showTake() {
+    if (cfg) cfg.line.hidden = !FAMILIES[family()].cfg; // the others always use 1
+    const open = rows.filter(row => !row.box.disabled && !row.line.hidden), all = open.every(row => row.box.checked || row.fields[0].value === "");
+    $("takeGo").disabled = !open.some(row => row.box.checked);
+    $("takeAll").textContent = all ? "Alle abwählen" : "Alle ankreuzen";
+    $("takeAll").onclick = () => {
+      for (const row of open) row.box.checked = !all && row.fields[0].value !== "";
+      showTake();
+    };
+  }
+  if (model) for (const field of [model.box, model.fields[0]]) field.addEventListener("change", () => { fillLoras(); showTake(); });
+  $("takeForm").onsubmit = async e => {
+    e.preventDefault();
+    const chosen = rows.filter(row => row.box.checked && !row.line.hidden), wrong = chosen.flatMap(row => row.fields).find(f => f.checkValidity && !f.checkValidity());
+    if (wrong) return wrong.reportValidity();
+    const next = { ...x, sample: { ...x.sample }, loras: [] };
+    for (const { take, fields } of chosen) take(next, fields.map(f => typeof f.value === "string" ? f.value.trim() : ""));
+    if (!chosen.length) return;
+    await reuse(next, new Set([...chosen.map(row => row.part), ...toEdit ? ["edit"] : []]));
+    takeDone(true);
+    $("taker").close();
+  };
+  showTake();
+  $("takeRows").replaceChildren(...rows.map(row => row.line));
+  $("taker").showModal();
+  $("taker").scrollTop = 0;
+  return new Promise(r => { takeDone = r; });
+}
+$("taker").onclose = () => takeDone(false); // after taking something this does nothing
+$("takeNone").onclick = () => $("taker").close();
+// The settings in a picture file, or null if there is no prompt
+async function fileSettings(file, g) {
+  let x = null;
+  try { x = settingsOf(g); } catch { /* built differently than ours */ }
+  if (x?.prompt) return x;
+  const text = await storedText(file) || Object.values(g ?? {}).map(node => node?.inputs?.text).filter(text => typeof text === "string" && text.trim()).join("\n\n");
+  return text ? { ...await foreignSettings(text), text } : null;
 }
 
 const setups = loraStore("setups.json"), SETUP_FIELDS = ["style", "format", "size", "count", "width", "height"], PROMPT_FIELDS = ["scene", "scenes", "random"];
@@ -5811,8 +5986,8 @@ function faceOrder({ name, size }) {
   };
 }
 $("reuse").onclick = async () => {
+  if (!await offerSettings(shownSettings)) return;
   $("viewer").close();
-  await reuse(shownSettings);
   $("scene").focus();
   $("form").scrollIntoView({ behavior: "smooth" });
 };
@@ -5883,10 +6058,10 @@ $("toPose").onclick = async () => {
 };
 $("editWhole").onclick = async () => {
   if (!await handOver("photo")) return;
-  $("photo").onchange(); // the same lock applies as for a file chosen by hand
   $("scene").focus({ preventScroll: true });
   $("scene").select(); // the old text usually describes another picture
   $("form").scrollIntoView({ behavior: "smooth" });
+  $("photo").onchange(true); // the same lock applies as for a file chosen by hand, and it offers its settings too
 };
 // Whole outfits, or parts of the original one stay on. Different clothes, places, distances and light in every picture, so a LoRA learns only what stays the same: the figure. English, as trainers expect it
 const SERIES = ["close-up portrait, facing the camera, neutral expression, wearing a white T-shirt, plain light gray background",
@@ -7589,25 +7764,17 @@ async function storedText(file) {
 let useFound;
 async function readPrompt([file], info) {
   const g = await storedGraph(file);
-  let rows, x;
-  try { x = settingsOf(g); rows = facts(g, x); } catch { x = null; } // built differently than ours
-  if (x) useFound = () => reuse(x);
-  else {
-    const text = await storedText(file) || Object.values(g ?? {}).map(node => node?.inputs?.text).filter(text => typeof text === "string" && text.trim()).join("\n\n");
-    if (!text) return info(g && rows ? rows[0][1] : "In dieser Datei steht kein Prompt. Viele Webseiten und Messenger entfernen ihn beim Hochladen.");
-    rows = [["Text in der Datei", text]];
-    useFound = async () => {
-      $("scene").value = text;
-      await importPrompt();
-    };
-  }
-  $("toolFacts").replaceChildren(...factList(rows));
+  let rows;
+  try { rows = facts(g, settingsOf(g)); } catch { /* built differently than ours */ }
+  const x = await fileSettings(file, g);
+  if (!x) return info(g && rows ? rows[0][1] : "In dieser Datei steht kein Prompt. Viele Webseiten und Messenger entfernen ihn beim Hochladen.");
+  useFound = () => offerSettings(x);
+  $("toolFacts").replaceChildren(...factList(x.text ? [["Text in der Datei", x.text]] : rows));
   $("toolFound").hidden = false;
   info(chosen().length > 1 ? `Gelesen wurde nur das erste Bild, „${file.name}“.` : "");
 }
 $("toolUse").onclick = async () => {
-  await useFound();
-  jumpTo("scene");
+  if (await useFound()) jumpTo("scene");
 };
 async function openInTools(names) {
   const data = new DataTransfer();

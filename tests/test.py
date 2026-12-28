@@ -44,10 +44,19 @@ def tick(k, name, strength=None):
         row.locator("[type=number]").fill(strength)
 
 
+def take(k, taken=True):
+    """Answers the window that shows what a picture brings along."""
+    k.page.wait_for_selector("#taker[open]")
+    k.page.click("#takeGo" if taken else "#takeNone")
+    k.page.wait_for_selector("#taker", state="hidden")
+
+
 def is_locked(k, content):
     """Chooses a picture to edit and tells whether the page treats it as a possibly real person."""
     k.page.set_input_files("#photo", file("x.png", content))
     k.page.wait_for_selector("#origin:not([hidden])")
+    if k.page.evaluate("(async f => !!await fileSettings(f, await storedGraph(f)))(document.querySelector('#photo').files[0])"):
+        take(k, False)
     locked = k.page.evaluate("document.querySelector('#loras').disabled")
     assert k.page.is_visible("#lorabox") != locked and not (locked and k.page.is_visible("#modebox"))
     assert k.page.evaluate("name => [...document.querySelector('#model').options].find(o => o.value === name).disabled", REBUILT) == locked
@@ -608,6 +617,7 @@ def test_zweites_bild():
         k.gallery(woman)
         assert k.page.is_hidden("#toSecond")
         k.page.click("#editWhole")
+        take(k, False)
         k.page.wait_for_selector("#second:enabled")
         k.page.set_input_files("#second", file("foto.png", png()))
         k.wait_text("#secondInfo", "echte Person")
@@ -709,6 +719,7 @@ def test_uebernehmen():
             assert k.value("#scene") == "" and not k.page.locator(".lora :checked").count()
             k.gallery(list(k.pictures)[-1])
             k.page.click("#reuse")
+            take(k)
             k.page.wait_for_function("document.querySelector('#scene').value && document.querySelector('#seed').value")
             again, = k.create()
             for g in (first, again):
@@ -1757,7 +1768,7 @@ def test_warteliste():
         k.create("Eine Frau")
         k.gallery(next(iter(k.pictures)))
         page.click("#editWhole")
-        page.wait_for_function("document.querySelector('#photo').files.length")
+        take(k, False)
         k.running = True
         before = len(k.jobs)
         page.fill("#scene", "Am Strand")
@@ -2105,6 +2116,7 @@ def test_standard():
         assert values() == ["9", "euler", "simple"]
         k.gallery(list(k.pictures)[1])
         page.click("#reuse")
+        take(k)
         page.wait_for_function("document.querySelector('#steps').value === '12'")
         assert values()[1] == "res_multistep" and on() == []
 
@@ -2181,6 +2193,7 @@ def test_trainingslauf():
         face, = k.pictures
         k.gallery(face)
         page.click("#editWhole")
+        take(k, False)
         page.wait_for_selector("#second:enabled")
         faster = "() => { document.querySelector('#scenesFold').open = true; const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }"
         page.evaluate(faster)
@@ -3901,6 +3914,7 @@ def test_auslesen():
                         written(b"tEXt", b"parameters\0" + words.encode("latin1")), written(b"iTXt", b"parameters\0\0\0de\0Werte\0" + words.encode())):
             assert words in read(content), read(content)
         k.page.click("#toolUse")
+        take(k)
         k.page.wait_for_function("document.querySelector('#seed').value === '77'")
         assert k.value("#scene") == "Ein Bär im Schnee" and k.value("#steps") == "9" and k.value("#sampler") == "dpmpp_2m"
         k.create("Ein Baum")
@@ -3908,11 +3922,99 @@ def test_auslesen():
         k.page.fill("#scene", "")
         assert "Ein Baum" in read(png(graph=own))
         k.page.click("#toolUse")
+        take(k)
         k.page.wait_for_function("document.querySelector('#scene').value === 'Ein Baum'")
         foreign = {"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox"}}, "2": {"class_type": "SamplerCustomAdvanced", "inputs": {}}}
         assert "a red fox" in read(png(graph=foreign))
         assert "a red fox" in read(png(graph={**foreign, "3": {"class_type": "KSampler", "inputs": {"positive": 5}}})), "a graph this page does not understand"
         assert "kein Prompt" in read(png()) and "kein Prompt" in read(jpg(b"")) and "kein Prompt" in read(b"\xff\xd8Exif\0\0II*\0\xff\xff\xff\xff")
+
+
+def test_uebernehmen():
+    """Everything a picture brings along can be chosen and corrected, or left out."""
+    with maindory() as k:
+        page = k.page
+        line = lambda label: page.locator("#takeRows .takeRow").filter(has=page.get_by_text(label, exact=True))
+        box = lambda label: line(label).locator("[type=checkbox]")
+        tick(k, "stil.safetensors", "0.7")
+        page.select_option("#format", "3:4")
+        page.evaluate("document.querySelector('#exact').open = true")
+        page.fill("#steps", "11")
+        made, = k.create("Ein Haus am See")
+        picture = png(1024, 1024, made)
+        k.clear()
+        # Nothing: the form stays as it is
+        page.fill("#scene", "mein Text")
+        k.gallery(list(k.pictures)[-1])
+        page.click("#reuse")
+        page.wait_for_selector("#taker[open]")
+        assert line("Prompt").locator("textarea").input_value() == "Ein Haus am See" and line("LoRA").locator("[type=number]").input_value() == "0.7"
+        take(k, False)
+        assert page.is_visible("#viewer") and k.value("#scene") == "mein Text" and k.value("#steps") == "8" and not page.locator(".lora :checked").count()
+        # Only two things, both corrected
+        page.click("#reuse")
+        page.wait_for_selector("#taker[open]")
+        page.click("#takeAll")
+        assert page.is_disabled("#takeGo") and page.text_content("#takeAll") == "Alle ankreuzen"
+        line("LoRA").locator("[type=number]").fill("0.5")
+        assert box("LoRA").is_checked() and not box("Prompt").is_checked(), "a corrected value is meant to be taken"
+        line("Schritte").locator("input[type=number]").fill("500")
+        page.click("#takeGo")
+        assert page.is_visible("#taker"), "500 steps are too many"
+        line("Schritte").locator("input[type=number]").fill("13")
+        take(k)
+        page.wait_for_selector("#viewer", state="hidden")
+        assert k.value("#scene") == "mein Text" and k.value("#steps") == "13" and k.value("#seed") != str(made["sample"]["inputs"]["seed"]) and not page.is_checked("#keep")
+        assert k.value('.lora[data-name="stil.safetensors"] [type=number]') == "0.5" and k.value("#width") == ""
+
+        # Choosing it as the picture to edit offers the same, without its size
+        k.clear()
+        page.set_input_files("#photo", file("haus.png", picture))
+        page.wait_for_selector("#taker[open]")
+        assert not line("Breite und Höhe").count() and line("Prompt").count()
+        line("Prompt").locator("textarea").fill("Ein rotes Haus am See")
+        take(k)
+        assert k.value("#scene") == "Ein rotes Haus am See" and k.value("#steps") == "11" and page.is_visible("#preview")
+        page.set_input_files("#photo", file("leer.png", png()))
+        k.wait_text("#origin", "gesperrt")
+        page.wait_for_timeout(200)
+        assert page.is_hidden("#taker"), "nothing to take"
+
+        # A picture of another program: names that do not exist here, and the lock for photos stays
+        words = "Ein Bär <lora:fremd:0.6> <lora:zweite:0.8>\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M Karras, CFG scale: 5, Seed: 77, Size: 512x770, Model: unbekannt"
+        data = b"parameters\0" + words.encode("latin1")
+        whole = png()
+        foreign = file("fremd.png", whole[:33] + struct.pack(">I", len(data)) + b"tEXt" + data + struct.pack(">I", zlib.crc32(b"tEXt" + data)) + whole[33:])
+        k.clear()
+        page.set_input_files("#photo", foreign)
+        page.wait_for_selector("#taker[open]")
+        assert box("LoRA").first.is_disabled() and "gesperrt" in line("LoRA").first.text_content() and not box("Modell").is_checked()
+        assert line("Modell").locator(f"option[value='{REBUILT}']").is_disabled() if line("Modell").locator(f"option[value='{REBUILT}']").count() else True
+        take(k)
+        assert k.value("#scene") == "Ein Bär" and k.value("#sampler") == "dpmpp_2m" and k.value("#scheduler") == "karras" and page.evaluate("locked") and not page.locator(".lora :checked").count()
+        k.clear()
+        page.click("#jump [data-to=toolsTitle]")
+        page.click("#toolChoice [data-tool=read]")
+        page.set_input_files("#toolFiles", foreign)
+        page.click("#toolGo")
+        page.wait_for_selector("#toolFound:not([hidden])")
+        page.click("#toolUse")
+        page.wait_for_selector("#taker[open]")
+        assert not box("LoRA").nth(0).is_checked() and "Nicht installiert: fremd" in line("LoRA").nth(0).text_content() and box("LoRA").nth(1).is_checked()
+        assert line("CFG").is_hidden(), "Krea 2 does not use it"
+        line("LoRA").nth(0).locator("select").select_option("stil.safetensors")
+        assert box("LoRA").nth(0).is_checked()
+        assert [x.input_value() for x in line("Breite und Höhe").locator("input[type=number]").all()] == ["512", "768"]
+        # The model decides which LoRAs fit
+        line("Modell").locator("select").select_option(SDXL)
+        assert line("CFG").is_visible() and not box("LoRA").nth(1).is_checked()
+        line("Modell").locator("select").select_option(KREA)
+        line("LoRA").nth(0).locator("select").select_option("stil.safetensors")
+        line("LoRA").nth(1).locator("select").select_option("zweite.safetensors")
+        take(k)
+        page.wait_for_function("document.querySelector('#seed').value === '77'")
+        assert [k.value(f'.lora[data-name="{x}"] [type=number]') for x in ("stil.safetensors", "zweite.safetensors")] == ["0.6", "0.8"]
+        assert k.value("#width") == "512" and k.value("#height") == "768" and k.value("#steps") == "9"
 
 
 def test_fehler():

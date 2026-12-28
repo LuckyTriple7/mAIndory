@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.42.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.43.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -231,6 +231,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Hintergrund entfernen (unter Tools):** Person oder Gegenstand bleibt, der Rest wird durchsichtig. Heraus kommt ein PNG.
 - **Collage (unter Tools):** Setzt mehrere Bilder in ein Raster, auf Wunsch mit Beschriftung. **Unterschiede eintragen** schreibt bei Bildern aus mAIndory von selbst darunter, worin sie sich unterscheiden, zum Beispiel Sampler oder Schritte.
 - **Prompt auslesen (unter Tools):** Zeigt Prompt und Werte aus einer Bilddatei, auch aus ComfyUI, Automatic1111 und Civitai, und übernimmt sie ins Formular. Viele Webseiten und Messenger entfernen den Prompt, dann steht nichts mehr drin.
+- **Angaben aus einem Bild übernehmen:** Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was darin steht. Ankreuzen, was ins Formular soll, und bei Bedarf Prompt, Modell, LoRAs oder Werte vorher ändern. **Nichts übernehmen** lässt das Formular, wie es ist. Das Fenster erscheint, wenn du bei **Foto oder Bild bearbeiten** eine Datei auswählst, bei **Bild bearbeiten**, bei **Einstellungen ins Formular übernehmen** und unter Tools bei **Prompt auslesen**. Bei Fotos bleiben LoRAs gesperrt.
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus mAIndory behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.

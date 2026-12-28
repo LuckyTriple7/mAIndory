@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.43.0.0] - 2026-12-28
+### Angaben aus Bildern übernehmen
+- Neu: Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was sich übernehmen lässt: Prompt, Modell, LoRAs mit Stärke, Startwert, Schritte, Größe und mehr. Jeder Punkt lässt sich einzeln ankreuzen, Prompt und Werte auch ändern. **Nichts übernehmen** lässt das Formular, wie es ist.
+- Das Fenster erscheint bei **Foto oder Bild bearbeiten**, **Bild bearbeiten**, **Einstellungen ins Formular übernehmen** und **Prompt auslesen**. Es liest auch Bilder aus ComfyUI, Automatic1111 und Civitai.
+- Neu: Fehlt eine LoRA oder ein Modell, lässt sich im Fenster eine andere Datei auswählen.
+
 ## [0.42.0.0] - 2026-12-28
 ### Bilder ändern mit Krea 2
 - Neu: **Bild erweitern** malt an einer oder mehreren Seiten etwas dazu, um ein Achtel, ein Viertel oder die Hälfte des Bildes. Der Knopf steht im geöffneten Bild unter **Meine Bilder**, Taste **W**.
