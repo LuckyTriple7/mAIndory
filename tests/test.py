@@ -11,6 +11,7 @@ import time
 import traceback
 import zipfile
 import zlib
+from datetime import datetime, timezone
 from io import BytesIO
 from multiprocessing import Pool
 from pathlib import Path
@@ -688,6 +689,22 @@ def test_unpassende_lora():
         assert k.posts[-1] == ("drop-loras", {"name": name, "loras": ["alt.safetensors"]})
         k.page.wait_for_function("document.querySelector('#facts').textContent.includes('stil')")
         assert not button.count() and k.page.is_hidden("#viewerInfo")
+
+
+def test_datum():
+    """When a picture was made: from its name, otherwise the date of the file, and nothing if there is none."""
+    with maindory() as k:
+        page = k.page
+        k.pictures["bild_2026-12-28_08-08-30_00001_.png"] = png()
+        k.pictures["strand.png"] = png()
+        k.gallery("bild_2026-12-28_08-08-30_00001_.png")
+        page.wait_for_function("document.querySelector('#facts').textContent.includes('Erstellt28.12.2026, 08:08 Uhr')")
+        page.click("#close")
+        k.gallery("strand.png")
+        there = datetime(2026, 12, 27, 11, 5, tzinfo=timezone.utc).astimezone()
+        page.wait_for_function(f"document.querySelector('#facts').textContent.includes('Dateidatum{there:%d.%m.%Y, %H:%M} Uhr')")
+        assert "Erstellt" not in k.text("#facts")
+        assert page.evaluate("timeRow('strand.png', new Response(''))") == [] == page.evaluate("timeRow('x_2026-99-99_99-99-99.png', new Response(''))")
 
 
 def test_kommentar():

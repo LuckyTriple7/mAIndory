@@ -11,6 +11,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from nachbau import APP, png
@@ -122,6 +123,7 @@ def main():
         assert (bilder / new).read_bytes().startswith(MAGIC)
         seen = good("/api/view?type=output&filename=" + new)
         assert seen.startswith(b"\x89PNG") and b"EmptyImage" in seen and ask.headers["Cache-Control"] == "no-store"
+        assert parsedate_to_datetime(ask.headers["Last-Modified"]).timestamp() == int((bilder / new).stat().st_mtime)
         assert good("/api/view?type=output&filename=" + new, Range="bytes=8-107") == seen[8:108] and ask.headers["Content-Range"] == f"bytes 8-107/{len(seen)}"
         for bad in ("../mAIndory.ini", "..\\..\\mAIndory.ini", "fehlt.png", ""):
             assert ask("/api/view?type=output&filename=" + bad)[0] in (400, 403, 404), bad

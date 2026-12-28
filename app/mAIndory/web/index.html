@@ -1181,7 +1181,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.32.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.33.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4582,6 +4582,12 @@ async function originalSettings(g) {
   return settingsOf(g);
 }
 const pictureUrl = name => "/api/view?" + new URLSearchParams({ filename: name, type: "output" });
+// The name holds the time of creation; other files only have the time of the last change
+const nameTime = name => name.match(/(\d{4}-\d\d-\d\d)_(\d\d)-(\d\d)-\d\d/);
+function timeRow(name, r) {
+  const made = nameTime(name), changed = r.headers.get("Last-Modified"), when = new Date(made ? `${made[1]}T${made[2]}:${made[3]}` : changed ?? NaN);
+  return isNaN(when) ? [] : [[made ? "Erstellt" : "Dateidatum", when.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) + " Uhr"]];
+}
 async function showPicture(i) {
   const name = pictures[current = i], url = pictureUrl(name);
   showSteps();
@@ -4605,6 +4611,7 @@ async function showPicture(i) {
     person = settings && !settings.photo ? g.save?._meta?.person ?? readPerson(settings.prompt) : null;
     rows = facts(g, settings);
     if (person) rows.unshift(["Charakter", personFacts(person)]);
+    rows.unshift(...timeRow(name, r));
   } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
   await $("shown").decode().catch(() => {});
   // Someone may have moved on to the next picture meanwhile
@@ -6131,8 +6138,7 @@ async function readDetails(names = pictures) {
       const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
       if (!r.ok) continue;
       const file = await r.blob(), g = await storedGraph(file), x = settingsOf(g);
-      // The name holds the time of creation; other files only have the time of the last change
-      const day = name.match(/(\d{4}-\d\d-\d\d)_\d\d-\d\d-\d\d/)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
+      const day = nameTime(name)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
       details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }

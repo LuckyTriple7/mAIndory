@@ -167,7 +167,7 @@ class Maindory:
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
             found = self.pictures.get(query["filename"]) if query.get("type") == "output" else self.found
-            return route.fulfill(body=found, content_type="image/png") if found else route.fulfill(status=404)
+            return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")

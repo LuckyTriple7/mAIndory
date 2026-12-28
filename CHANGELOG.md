@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.33.0.0] - 2026-12-28
+### Meine Bilder
+- Neu: Im geöffneten Bild steht bei den Angaben, wann es **erstellt** wurde, mit Datum und Uhrzeit. Hat eine Datei keine Zeit im Namen, zum Beispiel ein hinzugefügtes Foto, steht dort das **Dateidatum**.
+- Behoben: Verschlüsselte Bilder ohne Zeit im Namen fehlten im Filter nach Datum. Dafür muss mAIndory nach dem Update einmal neu gestartet werden.
+
 ## [0.32.2.0] - 2026-12-28
 ### Installer
 - Geändert: Installer und Texte aufgeräumt. In der README steht jetzt ein Prompt, mit dem eine KI durch die Installation führt.

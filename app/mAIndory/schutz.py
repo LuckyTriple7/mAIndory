@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import time
+from email.utils import formatdate
 from io import BytesIO
 
 import folder_paths
@@ -331,6 +332,7 @@ def shown(request):
     headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Type": mimetypes.guess_type(path)[0] or "application/octet-stream"}
     try:
         data = tresor.read(path)
+        headers["Last-Modified"] = formatdate(os.path.getmtime(path), usegmt=True)  # like ComfyUI does for the others
     except TresorError as err:
         return web.Response(status=409, text=str(err))
     part = re.fullmatch(r"bytes=(\d+)-(\d+)", request.headers.get("Range", ""))
