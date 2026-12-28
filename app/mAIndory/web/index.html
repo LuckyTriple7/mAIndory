@@ -797,7 +797,11 @@ document.getElementById("splash").focus();
       <p id="pairWayInfo"></p>
       <div id="pairFrontBox">
         <label for="pairFront">Anordnung</label>
-        <select id="pairFront" autocomplete="off"><option value="">Nebeneinander</option><option value="0">Erste Figur vorne, zweite versetzt dahinter</option><option value="1">Zweite Figur vorne, erste versetzt dahinter</option></select>
+        <select id="pairFront" autocomplete="off"><option value="">Nebeneinander</option><option value="0">Erste Figur vorne, zweite dahinter</option><option value="1">Zweite Figur vorne, erste dahinter</option></select>
+        <label class="check" id="pairWideBox" hidden><input type="checkbox" id="pairWide" autocomplete="off"> Vordere Figur braucht die ganze Bildbreite, zum Beispiel weil sie liegt</label>
+        <label for="pairPose">Haltung beider Figuren (optional)</label>
+        <textarea id="pairPose" rows="3" autocomplete="off" placeholder="z. B. Anna liegt vorne auf der Seite, Ben kniet hinter ihr" aria-describedby="pairPoseInfo"></textarea>
+        <p id="pairPoseInfo">Beschreibe frei, wer wie liegt, sitzt oder steht. Die Namen der LoRAs gehen auch hier.</p>
       </div>
       <label for="pairOne" id="pairOneLabel">Erste Figur</label>
       <select id="pairOne" autocomplete="off" aria-describedby="pairInfo"></select>
@@ -815,7 +819,7 @@ document.getElementById("splash").focus();
         <label for="pairTwoText">Aussehen der zweiten Figur (optional)</label>
         <input id="pairTwoText" autocomplete="off" placeholder="z. B. ein Mann in gelbem Hemd, schaut zur Seite" aria-describedby="pairTextInfo">
       </div>
-      <p id="pairTextInfo" hidden>Ins Feld „Aussehen“ gehört, was nur diese eine Figur betrifft: Kleidung, Haare, Gesichtsausdruck oder Haltung. Links, rechts und vorne stehen schon fest.</p>
+      <p id="pairTextInfo" hidden>Ins Feld „Aussehen“ gehört, was nur diese eine Figur betrifft: Kleidung, Haare oder Gesichtsausdruck. Wer wo ist, steht schon fest.</p>
       <p id="pairStrengthInfo" hidden>1 ist normal. Erscheinen bunte Pünktchen im Bild, nimm bei dieser Figur etwas weniger, zum Beispiel 0,9. mAIndory merkt sich die Stärke jeder LoRA.</p>
       <div id="pairShown"></div>
       <button type="button" id="pairAgain" title="Beim nächsten Bild entstehen beide Einzelbilder neu" hidden>Neue Einzelbilder machen</button>
@@ -1293,7 +1297,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.44.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.45.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1715,9 +1719,12 @@ async function toImage(file, mp, type = "image/png") {
 const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-");
 
 // The models number their pictures; without this they often show only one of the two
-// Areas of two figures, x, y, width and height in percent: the front one first, as the overlap belongs to it. In front on the left, or on the right
-const FRONT_BOXES = ["0, 15, 62, 85; 40, 0, 60, 100", "38, 15, 62, 85; 0, 0, 60, 100"];
-const depthText = i => `The person on the ${i ? "right" : "left"} stands in the foreground, close to the camera. The person on the ${i ? "left" : "right"} stands further back, behind the other person's shoulder, partly covered`;
+// Areas of two figures, x, y, width and height in percent: the front one first, as the overlap belongs to it. In front on the left, on the right, or across the whole picture with the other one above
+const FRONT_BOXES = ["0, 15, 62, 85; 40, 0, 60, 100", "38, 15, 62, 85; 0, 0, 60, 100", "0, 40, 100, 60; 0, 0, 100, 60"];
+// No posture here, the prompt tells it
+const depthText = (i, wide) => wide ? "The person in front is in the foreground, close to the camera. The person behind is further back, partly covered by the person in front"
+  : `The person on the ${i ? "right" : "left"} is in the foreground, close to the camera. The person on the ${i ? "left" : "right"} is further back, behind the other person's shoulder, partly covered`;
+const placeText = ({ front, wide }, i) => wide ? `the person ${front ? "in front" : "behind"}` : `the person on the ${i ? "right" : "left"}`;
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
@@ -1851,10 +1858,11 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   }
   if (exact.duo && family === "krea2" && !photo) {
     // One pass over the picture: each LoRA and its text only reach the half of their figure. LoRAs loaded before this node reach everything
-    const front = exact.duo.findIndex(x => x.front), depth = front >= 0;
-    g.prompt = n("Krea2TwoCharacterComposer", { model: ["unet", 0], clip: ["clip", 0], latent: ["latent", 0], base_prompt: depth ? `${scene.replace(/[.\s]+$/, "")}. ${depthText(front)}` : scene, negative_prompt: "",
+    const front = exact.duo.findIndex(x => x.front), depth = front >= 0, { wide } = exact.duo[0], pose = exact.duoText || (depth ? depthText(front, wide) : "");
+    g.prompt = n("Krea2TwoCharacterComposer", { model: ["unet", 0], clip: ["clip", 0], latent: ["latent", 0], base_prompt: pose ? `${scene.replace(/[.\s]+$/, "")}. ${pose}` : scene, negative_prompt: "",
       ...Object.fromEntries((front === 1 ? [...exact.duo].reverse() : exact.duo).flatMap(({ name, strength, word, text }, i) => Object.entries({ trigger: word, prompt: text || SOMEBODY, lora: name, strength }).map(([key, x]) => [`character_${i + 1}_${key}`, x]))),
-      direction: depth ? "Free boxes" : "Left / Right", character_1_percent: 50, separation: "Balanced", ...depth && { boxes: FRONT_BOXES[front] } });
+      direction: depth ? "Free boxes" : "Left / Right", character_1_percent: 50, separation: "Balanced", ...depth && { boxes: FRONT_BOXES[wide ? 2 : front] } });
+    g.prompt._meta = { scene, pose: exact.duoText, front, wide }; // to take it apart again
     Object.assign(user, { model: ["prompt", 0], positive: ["prompt", 1], negative: ["prompt", 4] });
     user = g.prompt.inputs;
   }
@@ -2905,10 +2913,12 @@ function showPair() {
   const problem = duoProblem(), duo = !problem && pairWay === "loras";
   $("pairWay").options[0].disabled = !!problem;
   $("pairWay").value = duo ? "loras" : "pictures";
-  $("pairWayInfo").textContent = duo ? "Die erste Figur steht links, die zweite rechts. Jede LoRA wirkt nur auf ihrer Seite."
+  const front = $("pairFront").value, wide = !!front && $("pairWide").checked, places = wide ? front === "0" ? ["vorne", "dahinter"] : ["dahinter", "vorne"] : ["links", "rechts"];
+  $("pairWideBox").hidden = !front;
+  $("pairWayInfo").textContent = duo ? `Die erste Figur ist ${places[0]}, die zweite ${places[1]}. Jede LoRA wirkt nur in ihrem Bereich.`
     : "mAIndory macht von jeder Figur einmal ein Einzelbild. Daraus setzt das Modell oben beide zusammen, am besten Krea 2." + (problem && ` „${$("pairWay").options[0].text}“ ist gerade nicht wählbar: ${problem}`);
-  $("pairOneLabel").textContent = "Erste Figur" + (duo ? " (links)" : "");
-  $("pairTwoLabel").textContent = "Zweite Figur" + (duo ? " (rechts)" : "");
+  $("pairOneLabel").textContent = "Erste Figur" + (duo ? ` (${places[0]})` : "");
+  $("pairTwoLabel").textContent = "Zweite Figur" + (duo ? ` (${places[1]})` : "");
   for (const id of PAIR) {
     const side = $(id + "Text").parentElement;
     side.hidden = !duo || !$(id).value;
@@ -2931,12 +2941,13 @@ for (const id of PAIR) {
     if (name && field.checkValidity()) pageSettings.change(all => { all.pairStrength = { ...all.pairStrength, [name]: Number(field.value) }; }).catch(() => {}); // then only for this picture
   };
 }
+$("pairFront").onchange = $("pairWide").onchange = () => showPair();
 $("pairWay").onchange = () => { localStorage.pairWay = pairWay = $("pairWay").value; showPair(); };
 const duoOf = () => $("pairWay").value !== "loras" || !pairOf() ? undefined
-  : PAIR.map((id, i) => ({ name: $(id).value, strength: Number($(id + "Strength").value), word: wordsOf($(id).value)[0] ?? "", text: $(id + "Text").value.trim(), front: $("pairFront").value === String(i) }));
-const sideOf = (figure, i) => (i ? "rechts" : "links") + (figure.front ? " vorne" : "");
+  : PAIR.map((id, i) => ({ name: $(id).value, strength: Number($(id + "Strength").value), word: wordsOf($(id).value)[0] ?? "", text: $(id + "Text").value.trim(), front: $("pairFront").value === String(i), wide: !!$("pairFront").value && $("pairWide").checked }));
+const sideOf = ({ front, wide }, i) => wide ? front ? "vorne" : "dahinter" : (i ? "rechts" : "links") + (front ? " vorne" : "");
 // Both figures of a picture back into the form
-function setDuo(duo, notes) {
+function setDuo(duo, pose, notes) {
   duo.forEach(({ name, strength, text }, i) => {
     $(PAIR[i]).value = name;
     if (!$(PAIR[i]).value) notes.push(`Die Figur „${shownName(name)}“ steht hier nicht zur Auswahl. Wähle sie unter „Zwei Figuren in einem Bild“ neu.`);
@@ -2944,6 +2955,8 @@ function setDuo(duo, notes) {
     $(PAIR[i] + "Text").value = text;
   });
   $("pairFront").value = ["0", "1"].find(i => duo[i].front) ?? "";
+  $("pairWide").checked = !!duo[0].wide;
+  $("pairPose").value = pose ?? "";
   pairWay = "loras";
   $("pairFold").open = true;
 }
@@ -4478,12 +4491,13 @@ function settingsOf(g) {
   // Rebalance and photo nodes sit between the sampler and the text
   let text = g[sample.positive[0]]?.inputs;
   while (text?.conditioning) text = g[text.conditioning[0]]?.inputs;
-  const both = find("Krea2TwoCharacterComposer"), front = FRONT_BOXES.indexOf(both?.boxes), duo = both && (front === 1 ? ["2", "1"] : ["1", "2"]).map((i, side) => {
+  const both = find("Krea2TwoCharacterComposer"), taken = both && nodes.find(x => x.inputs === both)._meta, wide = !!taken?.wide, front = taken?.front ?? FRONT_BOXES.indexOf(both?.boxes), duo = both && (front === 1 ? ["2", "1"] : ["1", "2"]).map((i, side) => {
     const [name, strength, text] = ["lora", "strength", "prompt"].map(key => both[`character_${i}_${key}`]);
-    return { name, strength, text: text === SOMEBODY ? "" : text, half: true, front: side === front };
+    return { name, strength, text: text === SOMEBODY ? "" : text, half: true, front: side === front, wide };
   });
   return {
-    sample, prompt: (text?.text ?? text?.prompt ?? text?.base_prompt)?.replace(TOGETHER, "").replace(front < 0 ? "" : ". " + depthText(front), ""),
+    sample, prompt: (text?.text ?? text?.prompt ?? taken?.scene ?? text?.base_prompt)?.replace(TOGETHER, "").replace(/\. The person on the (?:left|right) stands in the foreground, close to the camera\.[^.]*$/, ""), // the last one only in pictures of 0.44.0.0
+    duoText: taken?.pose,
     negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
     loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
@@ -4544,7 +4558,7 @@ function facts(g, x) {
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
-    ["Figuren", x.duo?.map((y, i) => `${sideOf(y, i)} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
+    ["Haltung der Figuren", x.duoText], ["Figuren", x.duo?.map((y, i) => `${sideOf(y, i)} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     ["Mehr Abwechslung", x.vary && "an"],
     ["Vorlage", x.wide ? `erweitert aus ${sourceOf(g)}` : x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild" + (x.local ? ", nur der geänderte Teil neu berechnet" : "")],
@@ -4617,7 +4631,7 @@ async function reuse(x, parts) {
   }
   if (["steps", "sampler", "scheduler"].some(takes)) $("trial").value = "";
   if (takes("duo")) {
-    if (x.duo) setDuo(x.duo, notes);
+    if (x.duo) setDuo(x.duo, x.duoText, notes);
     else if (!x.two) $("pairOne").value = $("pairTwo").value = ""; // otherwise two figures would come out
   }
   applySettings(x, notes);
@@ -7744,6 +7758,7 @@ $("form").onsubmit = async e => {
   exact.second = secondFile();
   exact.run = String(Date.now());
   exact.duo = duoOf();
+  exact.duoText = exact.duo && $("pairPose").value.trim();
   exact.local = !$("localBox").hidden && $("local").checked;
   exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
@@ -7754,7 +7769,7 @@ $("form").onsubmit = async e => {
     exact.pose = undefined;
   }
   const words = locked ? [] : settings[4].filter(x => loraWords.all[x.name]).map(x => [[loraWords.all[x.name], shownName(x.name)], loraWords.all[x.name]]);
-  pair?.forEach((x, i) => words.push([[wordsOf(x)[0], shownName(x)].filter(Boolean), exact.duo ? `the person on the ${i ? "right" : "left"}` : `the person from image ${i + 1}`]));
+  pair?.forEach((x, i) => words.push([[wordsOf(x)[0], shownName(x)].filter(Boolean), exact.duo ? placeText(exact.duo[i], i) : `the person from image ${i + 1}`]));
   if (tryout) {
     // SDXL falls apart far below its trained size
     const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
@@ -7769,13 +7784,13 @@ $("form").onsubmit = async e => {
   enqueue(newOrder("form", { label, base, scenes, sizes, picks, extras: { scenes: readScenes, picks: readPicks }, each, count, english, first: String(first), photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces: !tryout && !!photo && !locked && scenes.length > 0 })); // replaces: training pictures
 };
 function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks: ownPicks, extras, each, count, english, first, photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces }) {
-  const k = strengths.length || values?.list.length || 1, own = exact.duo?.map(x => x.text) ?? [];
+  const k = strengths.length || values?.list.length || 1, own = exact.duo ? [...exact.duo.map(x => x.text), exact.duoText ?? ""] : [];
   let originals = [];
   return {
     label, count: count * k, german: english ? [ownBase, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...ownScenes, ...ownPicks, ...own] : null, reseed: true, replaces,
     async picture(i, job, texts, newSeed) {
       const [base, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
-      const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) }));
+      const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) })), duoText = withWords(rest[2] ?? "", words);
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
@@ -7787,7 +7802,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       chosen[4] = [...chosen[4], ...[...more.values()].filter(x => !pair?.includes(x.name) && !chosen[4].some(y => y.name === x.name))];
       const value = values?.list[i % k], shown = value && `${value}${values.id === "steps" ? " Schritte" : ""}`;
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at], ...named.flatMap(x => x.notes)].filter(Boolean).join(" · ");
-      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
+      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, duoText, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
         value: value && { id: values.id, slot: values.slot, model: settings[5], value: String(value), shown } };
     },
   };

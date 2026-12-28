@@ -130,7 +130,7 @@ def test_zwei_loras():
             y, sides = duo(g), ("left", "right") if value == "0" else ("right", "left")
             assert [{key: y[f"character_{i}_{key}"] for key in first} for i in (1, 2)] == [first, second], y
             assert y["direction"] == "Free boxes" and [b.split(",")[0].strip() == "0" for b in y["boxes"].split(";")] == [value == "0", value == "1"], y["boxes"]
-            assert y["base_prompt"].startswith(f"the person on the left und the person on the right laufen. The person on the {sides[0]} stands in the foreground") and f"on the {sides[1]} stands further back" in y["base_prompt"]
+            assert y["base_prompt"].startswith(f"the person on the left und the person on the right laufen. The person on the {sides[0]} is in the foreground") and f"on the {sides[1]} is further back" in y["base_prompt"]
             page.evaluate("g => { window.kept = settingsOf(g); }", g)
             assert page.evaluate("[kept.prompt, facts({}, kept).find(x => x[0] === 'Figuren')[1].split('\\n').map(x => x.includes('vorne'))]") == ["the person on the left und the person on the right laufen", [value == "0", value == "1"]]
             page.click("#clear")

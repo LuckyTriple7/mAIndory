@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.45.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Im Feld **Haltung beider Figuren** lässt sich frei beschreiben, wer wie liegt, sitzt oder steht.
+- Neu: **Vordere Figur braucht die ganze Bildbreite** ist für liegende Figuren. Die hintere bekommt dann den Bereich darüber.
+- Geändert: mAIndory schreibt nicht mehr von selbst dazu, dass beide Figuren stehen.
+
 ## [0.44.0.0] - 2026-12-28
 ### Prompts einfügen
 - Geändert: Auch ein eingefügter Prompt mit Modell, LoRAs oder Werten öffnet jetzt das Fenster zum Auswählen und Ändern. Bisher wurde alles sofort übernommen. **Nichts übernehmen** stellt den Text wieder her, der vorher im Feld stand.
