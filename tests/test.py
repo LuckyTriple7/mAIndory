@@ -97,7 +97,8 @@ def test_zwei_loras():
     with maindory() as k:
         page, duo = k.page, lambda g: g["prompt"]["inputs"]
         page.click("#pairFold > summary")
-        assert k.value("#pairWay") == "loras" and page.is_hidden("#pairOneText") and page.is_hidden("#pairStrengthInfo")
+        assert k.value("#pairWay") == "loras" and page.is_hidden("#pairOneStrength") and page.is_hidden("#stage")
+        page.click("#pairMore > summary")
         page.select_option("#pairOne", "stil.safetensors")
         page.select_option("#pairTwo", "zweite.safetensors")
         page.fill("#pairTwoStrength", "0.9")
@@ -122,24 +123,6 @@ def test_zwei_loras():
         assert (k.value("#pairOne"), k.value("#pairOneText"), k.value("#pairTwoStrength"), k.value("#pairTwoText")) == ("stil.safetensors", "", "0.9", "the person on the right lacht, blaue Jacke")
         again, = k.create()
         assert duo(again) == x, duo(again)
-        # One in front: the areas overlap, and there only the front one counts, which the extension wants first
-        left, right = [{key: x[f"character_{i}_{key}"] for key in ("lora", "strength", "trigger", "prompt")} for i in (1, 2)]
-        for value, first, second in (("0", left, right), ("1", right, left)):
-            page.select_option("#pairFront", value)
-            g, = k.create("stil und dat1 laufen.")
-            y, sides = duo(g), ("left", "right") if value == "0" else ("right", "left")
-            assert [{key: y[f"character_{i}_{key}"] for key in first} for i in (1, 2)] == [first, second], y
-            assert y["direction"] == "Free boxes" and [b.split(",")[0].strip() == "0" for b in y["boxes"].split(";")] == [value == "0", value == "1"], y["boxes"]
-            assert y["base_prompt"].startswith(f"the person on the left und the person on the right laufen. The person on the {sides[0]} is in the foreground") and f"on the {sides[1]} is further back" in y["base_prompt"]
-            page.evaluate("g => { window.kept = settingsOf(g); }", g)
-            assert page.evaluate("[kept.prompt, facts({}, kept).find(x => x[0] === 'Figuren')[1].split('\\n').map(x => x.includes('vorne'))]") == ["the person on the left und the person on the right laufen", [value == "0", value == "1"]]
-            page.click("#clear")
-            assert k.value("#pairFront") == ""
-            page.evaluate("reuse(kept)")
-            page.wait_for_function("document.querySelector('#pairTwo').value === 'zweite.safetensors'")
-            assert k.value("#pairFront") == value and k.value("#pairOne") == "stil.safetensors"
-            again, = k.create()
-            assert duo(again) == y, duo(again)
         # Remembered for this LoRA, also on the other side
         k.open()
         page.click("#pairFold > summary")
@@ -147,9 +130,10 @@ def test_zwei_loras():
         assert k.value("#pairOneStrength") == "0.9"
         # Another model takes the other way, and back again
         page.select_option("#model", FLUX)
-        assert k.value("#pairWay") == "pictures" and "nur mit Krea 2" in page.inner_text("#pairWayInfo") and page.is_hidden("#pairOneStrength") and page.is_hidden("#pairFront")
+        assert k.value("#pairWay") == "pictures" and "nur mit Krea 2" in page.inner_text("#pairWayInfo") and page.is_hidden("#pairOneStrength") and page.is_hidden("#stage")
         page.select_option("#model", KREA)
         assert k.value("#pairWay") == "loras"
+        page.evaluate("document.querySelector('#pairMore').open = true")
         page.select_option("#pairWay", "pictures")
         k.open()
         assert k.value("#pairWay") == "pictures", "remembered"
@@ -158,6 +142,78 @@ def test_zwei_loras():
         k.open()
         page.click("#pairFold > summary")
         assert k.value("#pairWay") == "pictures" and "Installer" in page.inner_text("#pairWayInfo")
+
+
+def test_buehne():
+    """Two dolls that can be moved, turned and saved decide where the figures go."""
+    with maindory() as k:
+        page, duo = k.page, lambda g: g["prompt"]["inputs"]
+        page.click("#pairFold > summary")
+        page.select_option("#pairOne", "stil.safetensors")
+        page.select_option("#pairTwo", "zweite.safetensors")
+        page.locator("#stage").scroll_into_view_if_needed()
+        size = page.evaluate("stageSize()")
+        assert abs(size["width"] / size["height"] - 1.5) < .02 and page.is_disabled("#stageReset")
+
+        def drag(x, y, dx, dy):
+            box = page.locator("#stage").bounding_box()
+            page.mouse.move(box["x"] + x, box["y"] + y)
+            page.mouse.down()
+            page.mouse.move(box["x"] + x + dx / 2, box["y"] + y + dy / 2)
+            page.mouse.move(box["x"] + x + dx, box["y"] + y + dy)
+            page.mouse.up()
+        turn = lambda dx, dy: drag(*page.evaluate("handleAt(places[chosenDoll], stageSize().width, stageSize().height)"), dx, dy)
+        turn(0, 94)  # a quarter each: 60 pixels are one radian
+        turn(-94, 0)
+        assert page.evaluate("posture(places[0].m)") == "lying on their stomach, head toward the left side of the image"
+        drag(size["width"] * .27, size["height"] * .52, size["width"] * .23, size["height"] * .2)
+        x, y = page.evaluate("[places[0].x, places[0].y]")
+        assert abs(x - .5) < .02 and abs(y - .72) < .02 and page.evaluate("places[1].x") == .73
+        # The nearer one is in front, and the extension wants it first
+        page.click("#stageWho button:nth-child(2)")
+        page.fill("#stageFar", "0.6")
+        g, = k.create("stil und dat1 lachen.")
+        d = duo(g)
+        assert d["direction"] == "Free boxes" and (d["character_1_lora"], d["character_2_lora"]) == ("zweite.safetensors", "stil.safetensors")
+        front, back = [[int(v) for v in b.split(",")] for b in d["boxes"].split(";")]
+        assert back[2] > 80 and back[3] < 60 and all(b[0] + b[2] <= 100 and b[1] + b[3] <= 100 for b in (front, back)), d["boxes"]
+        assert d["base_prompt"].startswith("the person on the left und the person on the right lachen. The person on the right is in the foreground") and "The person on the left is lying" in d["base_prompt"]
+        # The picture brings the arrangement back
+        page.evaluate("g => { window.kept = settingsOf(g); }", g)
+        assert page.evaluate("kept.prompt") == "the person on the left und the person on the right lachen."
+        page.click("#clear")
+        assert page.evaluate("movedPlaces() === undefined")
+        page.evaluate("reuse(kept)")
+        page.wait_for_function("document.querySelector('#pairTwo').value === 'zweite.safetensors' && movedPlaces()")
+        again, = k.create()
+        assert duo(again) == d, duo(again)
+        # Saved by name, also for another day, and removed again
+        page.evaluate("prompt = () => 'Liegt vorne'")
+        page.click("#stageSave")
+        k.wait_text("#stageSaid", "Gespeichert")
+        assert k.value("#stageSaved") == "Liegt vorne" and len(k.stored["/userdata/arrangements.json"]["Liegt vorne"]) == 2
+        k.open()
+        page.click("#pairFold > summary")
+        page.select_option("#pairOne", "zweite.safetensors")
+        page.select_option("#pairTwo", "stil.safetensors")
+        page.select_option("#stageSaved", "Liegt vorne")
+        assert page.evaluate("places[1].d") == .6
+        page.focus("#stage")
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("Shift+ArrowRight")
+        assert k.value("#stageSaved") == "" and page.is_hidden("#stageDelete"), "changed since"
+        page.select_option("#stageSaved", "Liegt vorne")
+        page.click("#stageDelete")
+        k.wait_text("#stageSaid", "Gelöscht")
+        assert k.stored["/userdata/arrangements.json"] == {}
+        # Someone nobody would see
+        page.click("#stageReset")
+        page.evaluate("places = places.map(x => ({ ...x, x: .5 })), moveDoll(() => ({ d: .4 }))")
+        before = len(k.jobs)
+        page.fill("#scene", "zwei")
+        page.click("#go")
+        k.wait_text("#status", "ganz verdeckt")
+        assert len(k.jobs) == before
 
 
 def test_rufname():
@@ -366,6 +422,7 @@ def test_zwei_figuren():
     with maindory() as k:
         page = k.page
         page.click("#pairFold > summary")
+        page.evaluate("document.querySelector('#pairMore').open = true")
         page.select_option("#pairWay", "pictures")
         page.select_option("#pairOne", "stil.safetensors")
         page.fill("#scene", "stil und dat1 laufen durch den Wald")

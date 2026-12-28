@@ -189,6 +189,19 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #pairFold p { font-size: 13px; color: var(--second); }
 .pairSide { padding-left: 16px; border-left: 2px solid var(--hair); }
 .pairSide label { margin-top: 12px; }
+#stageBox { margin-top: 20px; }
+#stage { display: block; width: 100%; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); cursor: grab; touch-action: none; }
+#stage:active { cursor: grabbing; }
+#stageKept { display: flex; flex-wrap: wrap; gap: 8px; }
+#stageKept select { flex: 1 1 160px; width: auto; }
+#stageWho { display: flex; flex-wrap: wrap; gap: 8px; }
+#stageWho button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+#stageWho button:not(#stageReset)::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #3d85c6; }
+#stageWho button:nth-child(2)::before { background: #d9822b !important; }
+#stageWho button[aria-pressed=true] { outline: 2px solid var(--accent); }
+#stageReset { margin-left: auto; }
+#stageFar { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+#pairMore { margin-top: 16px; }
 #pairShown { display: flex; gap: 8px; margin: 12px 0; }
 #pairShown img { height: 120px; border-radius: 8px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
@@ -792,35 +805,41 @@ document.getElementById("splash").focus();
     <details id="pairFold">
       <summary>Zwei Figuren in einem Bild<span id="pairCount"></span></summary>
       <p id="pairInfo">Wähle zwei LoRAs mit Figuren und schreib oben im Prompt, was beide zusammen tun, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Die LoRAs dafür nicht ankreuzen.</p>
-      <label for="pairWay">So entsteht das Bild</label>
-      <select id="pairWay" autocomplete="off" aria-describedby="pairWayInfo"><option value="loras">Beide LoRAs, jede auf ihrer Seite</option><option value="pictures">Über zwei Einzelbilder, ohne LoRA</option></select>
       <p id="pairWayInfo"></p>
-      <div id="pairFrontBox">
-        <label for="pairFront">Anordnung</label>
-        <select id="pairFront" autocomplete="off"><option value="">Nebeneinander</option><option value="0">Erste Figur vorne, zweite dahinter</option><option value="1">Zweite Figur vorne, erste dahinter</option></select>
-        <label class="check" id="pairWideBox" hidden><input type="checkbox" id="pairWide" autocomplete="off"> Vordere Figur braucht die ganze Bildbreite, zum Beispiel weil sie liegt</label>
-        <label for="pairPose">Haltung beider Figuren (optional)</label>
-        <textarea id="pairPose" rows="3" autocomplete="off" placeholder="z. B. Anna liegt vorne auf der Seite, Ben kniet hinter ihr" aria-describedby="pairPoseInfo"></textarea>
-        <p id="pairPoseInfo">Beschreibe frei, wer wie liegt, sitzt oder steht. Die Namen der LoRAs gehen auch hier.</p>
-      </div>
       <label for="pairOne" id="pairOneLabel">Erste Figur</label>
       <select id="pairOne" autocomplete="off" aria-describedby="pairInfo"></select>
       <div class="pairSide" hidden>
-        <label for="pairOneStrength">Stärke der ersten LoRA</label>
+        <label for="pairOneStrength">Stärke</label>
         <input type="number" id="pairOneStrength" value="1" min="-5" max="5" step="any" required autocomplete="off" aria-describedby="pairStrengthInfo">
-        <label for="pairOneText">Aussehen der ersten Figur (optional)</label>
-        <input id="pairOneText" autocomplete="off" placeholder="z. B. ein Mann in blauem Pullover, lächelt" aria-describedby="pairTextInfo">
       </div>
       <label for="pairTwo" id="pairTwoLabel">Zweite Figur</label>
       <select id="pairTwo" autocomplete="off" aria-describedby="pairInfo"></select>
       <div class="pairSide" hidden>
-        <label for="pairTwoStrength">Stärke der zweiten LoRA</label>
+        <label for="pairTwoStrength">Stärke</label>
         <input type="number" id="pairTwoStrength" value="1" min="-5" max="5" step="any" required autocomplete="off" aria-describedby="pairStrengthInfo">
-        <label for="pairTwoText">Aussehen der zweiten Figur (optional)</label>
-        <input id="pairTwoText" autocomplete="off" placeholder="z. B. ein Mann in gelbem Hemd, schaut zur Seite" aria-describedby="pairTextInfo">
       </div>
-      <p id="pairTextInfo" hidden>Ins Feld „Aussehen“ gehört, was nur diese eine Figur betrifft: Kleidung, Haare oder Gesichtsausdruck. Wer wo ist, steht schon fest.</p>
-      <p id="pairStrengthInfo" hidden>1 ist normal. Erscheinen bunte Pünktchen im Bild, nimm bei dieser Figur etwas weniger, zum Beispiel 0,9. mAIndory merkt sich die Stärke jeder LoRA.</p>
+      <div id="stageBox" hidden>
+        <canvas id="stage" tabindex="0" role="application" aria-label="Bühne mit beiden Figuren. Pfeiltasten verschieben die gewählte Figur, mit Umschalt drehen sie sie." aria-describedby="stageInfo"></canvas>
+        <p id="stageInfo" role="status"></p>
+        <div id="stageWho"><button type="button"></button><button type="button"></button><button type="button" id="stageReset">Zurück auf Anfang</button></div>
+        <label for="stageFar">Entfernung: links näher, rechts weiter weg</label>
+        <input type="range" id="stageFar" min="0.6" max="1.6" step="0.05" value="1" autocomplete="off">
+        <label for="stageSaved">Gespeicherte Anordnungen</label>
+        <div id="stageKept"><select id="stageSaved" autocomplete="off"></select><button type="button" id="stageSave">Speichern</button><button type="button" id="stageDelete" hidden>Löschen</button></div>
+        <p id="stageSaid" role="status"></p>
+      </div>
+      <details id="pairMore">
+        <summary>Mehr Einstellungen</summary>
+        <div id="pairTexts">
+          <label for="pairOneText">Kleidung und Aussehen der ersten Figur (optional)</label>
+          <input id="pairOneText" autocomplete="off" placeholder="z. B. ein Mann in blauem Pullover, lächelt">
+          <label for="pairTwoText">Kleidung und Aussehen der zweiten Figur (optional)</label>
+          <input id="pairTwoText" autocomplete="off" placeholder="z. B. ein Mann in gelbem Hemd, schaut zur Seite">
+        </div>
+        <label for="pairWay">So entsteht das Bild</label>
+        <select id="pairWay" autocomplete="off" aria-describedby="pairWayInfo"><option value="loras">Mit beiden LoRAs, jede in ihrem Bereich</option><option value="pictures">Über zwei Einzelbilder, ohne LoRA</option></select>
+        <p id="pairStrengthInfo" hidden>Stärke: 1 ist normal. Erscheinen bunte Pünktchen im Bild, nimm bei dieser Figur etwas weniger, zum Beispiel 0,9. mAIndory merkt sich die Stärke jeder LoRA.</p>
+      </details>
       <div id="pairShown"></div>
       <button type="button" id="pairAgain" title="Beim nächsten Bild entstehen beide Einzelbilder neu" hidden>Neue Einzelbilder machen</button>
     </details>
@@ -1297,7 +1316,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.45.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.46.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1719,12 +1738,56 @@ async function toImage(file, mp, type = "image/png") {
 const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-");
 
 // The models number their pictures; without this they often show only one of the two
-// Areas of two figures, x, y, width and height in percent: the front one first, as the overlap belongs to it. In front on the left, on the right, or across the whole picture with the other one above
-const FRONT_BOXES = ["0, 15, 62, 85; 40, 0, 60, 100", "38, 15, 62, 85; 0, 0, 60, 100", "0, 40, 100, 60; 0, 0, 100, 60"];
-// No posture here, the prompt tells it
-const depthText = (i, wide) => wide ? "The person in front is in the foreground, close to the camera. The person behind is further back, partly covered by the person in front"
-  : `The person on the ${i ? "right" : "left"} is in the foreground, close to the camera. The person on the ${i ? "left" : "right"} is further back, behind the other person's shoulder, partly covered`;
-const placeText = ({ front, wide }, i) => wide ? `the person ${front ? "in front" : "behind"}` : `the person on the ${i ? "right" : "left"}`;
+// Two dolls on a small stage show where both figures go. x, y: middle of the body as a part of the picture; d: distance, at 1 it fills the height; m: how it is turned, a 3x3 matrix by rows, z points to the viewer
+const UPRIGHT = [1, 0, 0, 0, 1, 0, 0, 0, 1], START = [{ x: .27, y: .52, d: 1, m: UPRIGHT }, { x: .73, y: .52, d: 1, m: UPRIGHT }];
+const turned = (m, [x, y, z]) => [0, 3, 6].map(i => m[i] * x + m[i + 1] * y + m[i + 2] * z);
+function turnBy(m, down, right) { // around the axes of the screen, so the side that is seen follows the mouse
+  const [c, s, k, t] = [Math.cos(down), Math.sin(down), Math.cos(right), Math.sin(right)], cols = [0, 1, 2].map(i => {
+    const [x, y, z] = [m[i], m[i + 3], m[i + 6]], y2 = c * y - s * z, z2 = s * y + c * z;
+    return [k * x + t * z2, y2, k * z2 - t * x];
+  });
+  return [0, 1, 2].flatMap(row => cols.map(col => Math.round(col[row] * 1e4) / 1e4));
+}
+// Body parts from one point to another with their thickness, for a height of 1
+const DOLL = [[[0, .43, 0], [0, .41, 0], .07], [[0, .35, 0], [0, .3, 0], .03], [[-.09, .28, 0], [.09, .28, 0], .045], [[0, .25, 0], [0, .04, 0], .08],
+  ...[-1, 1].flatMap(i => [[[.12 * i, .28, 0], [.16 * i, .13, 0], .03], [[.16 * i, .13, 0], [.17 * i, -.01, .04], .025], [[.05 * i, .02, 0], [.065 * i, -.22, .01], .045], [[.065 * i, -.22, .01], [.07 * i, -.45, 0], .034], [[.07 * i, -.46, 0], [.08 * i, -.47, .08], .025]])];
+function dollParts({ x, y, d, m }, width, height) {
+  const size = .95 * height / d, at = point => { const [a, b, z] = turned(m, point), near = 3 / (3 - z); return [x * width + a * size * near, y * height - b * size * near, z]; };
+  return DOLL.map(([from, to, r], i) => ({ from: at(from), to: at(to), r: r * size, head: !i }));
+}
+// The area of each figure in percent as [left, top, right, bottom], with some room for clothes and gestures
+const stageAreas = (places, width, height) => places.map(place => {
+  const ends = dollParts(place, width, height).flatMap(({ from, to, r }) => [from, to].map(([x, y]) => [x, y, r])), room = 10, inside = v => Math.min(100, Math.max(0, Math.round(v)));
+  return [Math.min(...ends.map(([x, , r]) => x - r)) / width * 100 - room, Math.min(...ends.map(([, y, r]) => y - r)) / height * 100 - room,
+    Math.max(...ends.map(([x, , r]) => x + r)) / width * 100 + room, Math.max(...ends.map(([, y, r]) => y + r)) / height * 100 + room].map(inside);
+});
+const frontOf = places => places && places[1].d < places[0].d ? 1 : 0; // the overlap belongs to the nearer one
+function hiddenBehind(places, width, height) {
+  const all = stageAreas(places, width, height), front = frontOf(places), [a, b] = [all[front], all[1 - front]];
+  return b[0] > a[0] - 6 && b[1] > a[1] - 6 && b[2] < a[2] + 6 && b[3] < a[3] + 6;
+}
+// Asking for a figure far away splits the picture into two, so the text only says "further back" and the slider ends early
+const PLACES = { left: ["on the left", "links"], right: ["on the right", "rechts"], near: ["in front", "vorne"], far: ["behind", "hinten"], top: ["at the top", "oben"], bottom: ["at the bottom", "unten"] };
+function spotOf(places, i) { // what tells the two apart best
+  const [a, b] = places ? [places[i], places[1 - i]] : [];
+  if (a && Math.abs(a.x - b.x) >= .12) return PLACES[a.x < b.x ? "left" : "right"];
+  if (a && Math.abs(a.d - b.d) >= .1) return PLACES[a.d < b.d ? "near" : "far"];
+  if (a && a.y !== b.y) return PLACES[a.y < b.y ? "top" : "bottom"];
+  return PLACES[i ? "right" : "left"];
+}
+function posture(m) {
+  const up = turned(m, [0, 1, 0]), face = turned(m, [0, 0, 1]), side = x => x < 0 ? "left" : "right", across = Math.abs(up[0]) >= Math.abs(up[2]);
+  if (up[1] < -.7) return "upside down";
+  if (up[1] < .45) return `lying on ${face[1] > .6 ? "their back" : face[1] < -.6 ? "their stomach" : "their side" + (face[2] > .5 ? ", facing the camera" : face[2] < -.5 ? ", facing away from the camera" : "")}, ${across ? `head toward the ${side(up[0])} side of the image` : up[2] > 0 ? "head toward the camera" : "feet toward the camera"}`;
+  return [up[1] < .85 && `leaning ${across ? `to the ${side(up[0])}` : up[2] > 0 ? "toward the camera" : "away from the camera"}`, face[2] < -.6 ? "seen from behind" : Math.abs(face[0]) > .6 && `facing the ${side(face[0])} side of the image`].filter(Boolean).join(", ");
+}
+function stageText(places, width, height) {
+  const who = i => `The person ${spotOf(places, i)[0]}`, front = frontOf(places), [a, b] = stageAreas(places, width, height), heads = places.every(place => { const { from: [x, y], r } = dollParts(place, width, height)[0]; return y > r && x > r && x < width - r; }), // otherwise the model likes to cut them off
+    apart = a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+  return [...Math.abs(places[0].d - places[1].d) >= .1 ? [`${who(front)} is in the foreground, close to the camera`, `${who(1 - front)} is further back${apart ? "" : ", partly covered by the other person"}`] : [],
+    ...places.flatMap(({ m }, i) => posture(m) ? `${who(i)} is ${posture(m)}` : []),
+    ...heads ? ["Wide shot, both heads are completely inside the image with free space above them"] : []].join(". ");
+}
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
@@ -1858,11 +1921,15 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   }
   if (exact.duo && family === "krea2" && !photo) {
     // One pass over the picture: each LoRA and its text only reach the half of their figure. LoRAs loaded before this node reach everything
-    const front = exact.duo.findIndex(x => x.front), depth = front >= 0, { wide } = exact.duo[0], pose = exact.duoText || (depth ? depthText(front, wide) : "");
-    g.prompt = n("Krea2TwoCharacterComposer", { model: ["unet", 0], clip: ["clip", 0], latent: ["latent", 0], base_prompt: pose ? `${scene.replace(/[.\s]+$/, "")}. ${pose}` : scene, negative_prompt: "",
-      ...Object.fromEntries((front === 1 ? [...exact.duo].reverse() : exact.duo).flatMap(({ name, strength, word, text }, i) => Object.entries({ trigger: word, prompt: text || SOMEBODY, lora: name, strength }).map(([key, x]) => [`character_${i + 1}_${key}`, x]))),
-      direction: depth ? "Free boxes" : "Left / Right", character_1_percent: 50, separation: "Balanced", ...depth && { boxes: FRONT_BOXES[wide ? 2 : front] } });
-    g.prompt._meta = { scene, pose: exact.duoText, front, wide }; // to take it apart again
+    const { places } = exact, { width, height } = g.latent.inputs, front = frontOf(places), text = places ? stageText(places, width, height) : "";
+    g.prompt = n("Krea2TwoCharacterComposer", { model: ["unet", 0], clip: ["clip", 0], latent: ["latent", 0], base_prompt: text ? `${scene.replace(/[.\s]+$/, "")}. ${text}` : scene, negative_prompt: "",
+      ...Object.fromEntries((front ? [...exact.duo].reverse() : exact.duo).flatMap(({ name, strength, word, text }, i) => Object.entries({ trigger: word, prompt: text || SOMEBODY, lora: name, strength }).map(([key, x]) => [`character_${i + 1}_${key}`, x]))),
+      direction: places ? "Free boxes" : "Left / Right", character_1_percent: 50, separation: "Balanced" });
+    if (places) {
+      const areas = stageAreas(places, width, height).map(([l, t, r, b]) => [l, t, r - l, b - t].join(", "));
+      g.prompt.inputs.boxes = (front ? areas.reverse() : areas).join("; "); // the front one comes first
+      g.prompt._meta = { scene, places }; // to take it apart again
+    }
     Object.assign(user, { model: ["prompt", 0], positive: ["prompt", 1], negative: ["prompt", 4] });
     user = g.prompt.inputs;
   }
@@ -2913,19 +2980,17 @@ function showPair() {
   const problem = duoProblem(), duo = !problem && pairWay === "loras";
   $("pairWay").options[0].disabled = !!problem;
   $("pairWay").value = duo ? "loras" : "pictures";
-  const front = $("pairFront").value, wide = !!front && $("pairWide").checked, places = wide ? front === "0" ? ["vorne", "dahinter"] : ["dahinter", "vorne"] : ["links", "rechts"];
-  $("pairWideBox").hidden = !front;
-  $("pairWayInfo").textContent = duo ? `Die erste Figur ist ${places[0]}, die zweite ${places[1]}. Jede LoRA wirkt nur in ihrem Bereich.`
+  $("pairWayInfo").hidden = duo;
+  $("pairWayInfo").textContent = duo ? ""
     : "mAIndory macht von jeder Figur einmal ein Einzelbild. Daraus setzt das Modell oben beide zusammen, am besten Krea 2." + (problem && ` „${$("pairWay").options[0].text}“ ist gerade nicht wählbar: ${problem}`);
-  $("pairOneLabel").textContent = "Erste Figur" + (duo ? ` (${places[0]})` : "");
-  $("pairTwoLabel").textContent = "Zweite Figur" + (duo ? ` (${places[1]})` : "");
   for (const id of PAIR) {
-    const side = $(id + "Text").parentElement;
+    const side = $(id + "Strength").parentElement;
     side.hidden = !duo || !$(id).value;
     for (const x of side.querySelectorAll("input")) x.disabled = side.hidden || $("pairFold").hidden;
   }
-  $("pairFrontBox").hidden = !duo;
-  $("pairTextInfo").hidden = $("pairStrengthInfo").hidden = !duo || !PAIR.some(id => $(id).value);
+  $("pairTexts").hidden = $("pairStrengthInfo").hidden = !duo;
+  $("stageBox").hidden = !duo || !pairOf();
+  drawStage();
   const one = $("pairOne").value, two = $("pairTwo").value, pair = pairOf(), unable = TEXT_MODELS.includes(familyOf($("model").value));
   $("pairOne").setCustomValidity(two && !one ? "Wähle auch die erste Figur, oder stell die zweite auf „Keine“." : pair && unable ? "Das gewählte Modell kann keine zwei Figuren zusammensetzen. Nimm oben zum Beispiel Krea 2." : "");
   $("pairTwo").setCustomValidity(one && !two ? "Wähle auch die zweite Figur, oder stell die erste auf „Keine“." : pair && one === two ? "Wähle zwei verschiedene Figuren." : "");
@@ -2941,22 +3006,159 @@ for (const id of PAIR) {
     if (name && field.checkValidity()) pageSettings.change(all => { all.pairStrength = { ...all.pairStrength, [name]: Number(field.value) }; }).catch(() => {}); // then only for this picture
   };
 }
-$("pairFront").onchange = $("pairWide").onchange = () => showPair();
 $("pairWay").onchange = () => { localStorage.pairWay = pairWay = $("pairWay").value; showPair(); };
 const duoOf = () => $("pairWay").value !== "loras" || !pairOf() ? undefined
-  : PAIR.map((id, i) => ({ name: $(id).value, strength: Number($(id + "Strength").value), word: wordsOf($(id).value)[0] ?? "", text: $(id + "Text").value.trim(), front: $("pairFront").value === String(i), wide: !!$("pairFront").value && $("pairWide").checked }));
-const sideOf = ({ front, wide }, i) => wide ? front ? "vorne" : "dahinter" : (i ? "rechts" : "links") + (front ? " vorne" : "");
+  : PAIR.map(id => ({ name: $(id).value, strength: Number($(id + "Strength").value), word: wordsOf($(id).value)[0] ?? "", text: $(id + "Text").value.trim() }));
+let places = START, chosenDoll = 0;
+const movedPlaces = () => JSON.stringify(places) === JSON.stringify(START) ? undefined : places; // untouched, each gets half of the picture
+function stageShape() {
+  const [w, h] = $("width").value && $("height").value ? [$("width").value, $("height").value] : ($("format").value || "3:2").split(":");
+  return w / h || 1.5;
+}
+const HANDLE = 15;
+function stageSize() {
+  const width = $("stage").clientWidth, height = Math.round(width / stageShape());
+  return { width, height };
+}
+function handleAt({ x, y, d }, width, height) {
+  const within = (v, max) => Math.min(max - HANDLE - 4, Math.max(HANDLE + 4, v));
+  return [within(x * width + .3 * height / d, width), within((y * height) - .25 * height / d, height)];
+}
+function drawStage() {
+  if ($("stageBox").hidden || !$("stage").clientWidth) return;
+  const canvas = $("stage"), { width, height } = stageSize(), sharp = devicePixelRatio || 1, c = canvas.getContext("2d");
+  canvas.width = width * sharp;
+  canvas.height = height * sharp;
+  c.scale(sharp, sharp);
+  c.lineCap = "round";
+  const order = frontOf(places) ? [0, 1] : [1, 0], line = ({ from, to, r }, color, thick = 1, dx = 0) => {
+    c.strokeStyle = color;
+    c.lineWidth = 2 * r * thick;
+    c.beginPath();
+    c.moveTo(from[0] + dx * r, from[1] + dx * r);
+    c.lineTo(to[0] + dx * r + .01, to[1] + dx * r);
+    c.stroke();
+  };
+  for (const i of order) {
+    const colors = i ? ["#7d4510", "#d9822b", "#f0b277"] : ["#1c4a73", "#3d85c6", "#93c0e8"], parts = dollParts(places[i], width, height).sort((a, b) => a.from[2] + a.to[2] - b.from[2] - b.to[2]);
+    for (const part of parts) {
+      line(part, colors[0], 1.12);
+      line(part, colors[1]);
+      line(part, colors[2], .35, -.3); // light from the top left
+      const { m, d } = places[i], size = .95 * height / d;
+      if (part.head) for (const eye of [-.028, .028]) { // the face shows where it looks
+        const [x, y, z] = turned(m, [eye, .01, .066]);
+        if (z < .01) continue;
+        c.fillStyle = "#111";
+        c.beginPath();
+        c.arc((part.from[0] + part.to[0]) / 2 + x * size, (part.from[1] + part.to[1]) / 2 - y * size, Math.max(1.5, .011 * size), 0, 7);
+        c.fill();
+      }
+    }
+  }
+  const [x, y] = handleAt(places[chosenDoll], width, height);
+  c.fillStyle = "#0b5d50";
+  c.beginPath();
+  c.arc(x, y, HANDLE, 0, 7);
+  c.fill();
+  c.fillStyle = "#fff";
+  c.font = "20px 'Segoe UI Symbol', sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText("↻", x, y);
+  const names = pairOf().map(shownName);
+  [...$("stageWho").children].slice(0, 2).forEach((button, i) => {
+    button.textContent = names[i];
+    button.ariaPressed = String(i === chosenDoll);
+  });
+  $("stageFar").value = places[chosenDoll].d;
+  $("stageReset").disabled = !movedPlaces();
+  showStages();
+  $("stageInfo").textContent = movedPlaces() && hiddenBehind(places, width, height) ? `${names[1 - frontOf(places)]} ist ganz verdeckt. Schieb die Figur ein Stück heraus.` : "Figur ziehen verschiebt sie. Den grünen Knopf ↻ ziehen dreht sie.";
+}
+// Saved by name. The list shows the one that is on the stage right now
+const stages = loraStore("arrangements.json");
+let lastStage = "";
+function showStages() {
+  const now = JSON.stringify(places), name = Object.keys(stages.all).find(x => JSON.stringify(stages.all[x]) === now) ?? "";
+  $("stageSaved").replaceChildren(new Option("Keine ausgewählt", ""), ...Object.keys(stages.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
+  $("stageSaved").value = name;
+  $("stageDelete").hidden = !name;
+  if (name) lastStage = name;
+}
+async function changeStages(edit, done) {
+  try {
+    await stages.change(edit);
+    $("stageSaid").textContent = done;
+  } catch { $("stageSaid").textContent = "Die Anordnung konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  showStages();
+}
+$("stageSaved").onchange = () => {
+  places = stages.all[$("stageSaved").value] ?? places;
+  $("stageSaid").textContent = "";
+  drawStage();
+};
+$("stageSave").onclick = async () => {
+  let name = prompt("Name der Anordnung:", lastStage)?.trim().replace(/\s+/g, " ");
+  if (!name) return;
+  const kept = places;
+  await stages.load().catch(() => {}); // changeStages reports it
+  name = Object.keys(stages.all).find(x => x.toLowerCase() === name.toLowerCase()) ?? name;
+  if (Object.hasOwn(stages.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
+  await changeStages(all => { all[name] = kept; }, "Gespeichert.");
+};
+$("stageDelete").onclick = async () => {
+  const name = $("stageSaved").value;
+  if (confirm(`Anordnung „${name}“ löschen? Die Figuren bleiben, wo sie sind.`)) await changeStages(all => { delete all[name]; }, "Gelöscht.");
+};
+stages.load().then(showStages).catch(() => {}); // saving reports it
+function moveDoll(change) {
+  places = places.map((place, i) => i === chosenDoll ? { ...place, ...change(place) } : place);
+  drawStage();
+}
+const inPicture = v => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+$("stage").onpointerdown = e => {
+  if (e.button) return;
+  const { width, height } = stageSize(), at = ({ offsetX, offsetY }) => [offsetX, offsetY], [x, y] = at(e), handle = handleAt(places[chosenDoll], width, height), rotate = Math.hypot(x - handle[0], y - handle[1]) <= HANDLE + 6;
+  if (!rotate) {
+    const distance = i => Math.min(...dollParts(places[i], width, height).map(({ from: [a, b], to: [k, l], r }) => { // to the nearest body part
+      const long = (k - a) ** 2 + (l - b) ** 2, t = long ? Math.min(1, Math.max(0, ((x - a) * (k - a) + (y - b) * (l - b)) / long)) : 0;
+      return Math.hypot(x - a - t * (k - a), y - b - t * (l - b)) - r;
+    })), front = frontOf(places), hit = [front, 1 - front].find(i => distance(i) < 8);
+    if (hit === undefined) return;
+    chosenDoll = hit;
+  }
+  const start = places[chosenDoll];
+  $("stage").setPointerCapture(e.pointerId);
+  $("stage").onpointermove = move => {
+    const [dx, dy] = [at(move)[0] - x, at(move)[1] - y];
+    moveDoll(() => rotate ? { m: turnBy(start.m, dy / 60, dx / 60) } : { x: inPicture(start.x + dx / width), y: inPicture(start.y + dy / height) });
+  };
+  $("stage").onpointerup = $("stage").onpointercancel = () => { $("stage").onpointermove = null; };
+  drawStage();
+};
+$("stage").onkeydown = e => {
+  const [right, down] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [];
+  if (right === undefined || e.ctrlKey || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  moveDoll(({ x, y, m }) => e.shiftKey ? { m: turnBy(m, down * Math.PI / 12, right * Math.PI / 12) } : { x: inPicture(x + right * .02), y: inPicture(y + down * .02) });
+};
+[...$("stageWho").children].slice(0, 2).forEach((button, i) => { button.onclick = () => { chosenDoll = i; drawStage(); }; });
+$("stageReset").onclick = () => { places = START; drawStage(); };
+$("stageFar").oninput = () => moveDoll(() => ({ d: Number($("stageFar").value) }));
+$("form").addEventListener("reset", () => { places = START; chosenDoll = 0; });
+for (const id of ["format", "width", "height"]) $(id).addEventListener("input", () => setTimeout(drawStage)); // the shape of the picture
+new ResizeObserver(() => drawStage()).observe($("stageBox"));
 // Both figures of a picture back into the form
-function setDuo(duo, pose, notes) {
+function setDuo(duo, at, notes) {
   duo.forEach(({ name, strength, text }, i) => {
     $(PAIR[i]).value = name;
     if (!$(PAIR[i]).value) notes.push(`Die Figur „${shownName(name)}“ steht hier nicht zur Auswahl. Wähle sie unter „Zwei Figuren in einem Bild“ neu.`);
     $(PAIR[i] + "Strength").value = strength;
     $(PAIR[i] + "Text").value = text;
   });
-  $("pairFront").value = ["0", "1"].find(i => duo[i].front) ?? "";
-  $("pairWide").checked = !!duo[0].wide;
-  $("pairPose").value = pose ?? "";
+  places = at ?? START;
+  setTimeout(drawStage); // after the size is back too
   pairWay = "loras";
   $("pairFold").open = true;
 }
@@ -4491,13 +4693,13 @@ function settingsOf(g) {
   // Rebalance and photo nodes sit between the sampler and the text
   let text = g[sample.positive[0]]?.inputs;
   while (text?.conditioning) text = g[text.conditioning[0]]?.inputs;
-  const both = find("Krea2TwoCharacterComposer"), taken = both && nodes.find(x => x.inputs === both)._meta, wide = !!taken?.wide, front = taken?.front ?? FRONT_BOXES.indexOf(both?.boxes), duo = both && (front === 1 ? ["2", "1"] : ["1", "2"]).map((i, side) => {
+  const both = find("Krea2TwoCharacterComposer"), taken = both && nodes.find(x => x.inputs === both)._meta, swapped = frontOf(taken?.places) || taken?.front === 1 || both?.boxes?.startsWith("38, 15,"), duo = both && (swapped ? ["2", "1"] : ["1", "2"]).map(i => { // the last two in pictures of 0.44 and 0.45
     const [name, strength, text] = ["lora", "strength", "prompt"].map(key => both[`character_${i}_${key}`]);
-    return { name, strength, text: text === SOMEBODY ? "" : text, half: true, front: side === front, wide };
+    return { name, strength, text: text === SOMEBODY ? "" : text, half: true };
   });
   return {
-    sample, prompt: (text?.text ?? text?.prompt ?? taken?.scene ?? text?.base_prompt)?.replace(TOGETHER, "").replace(/\. The person on the (?:left|right) stands in the foreground, close to the camera\.[^.]*$/, ""), // the last one only in pictures of 0.44.0.0
-    duoText: taken?.pose,
+    sample, prompt: (text?.text ?? text?.prompt ?? (taken && [taken.scene, taken.pose].filter(Boolean).join(". ")) ?? text?.base_prompt)?.replace(TOGETHER, "").replace(/\. The person on the (?:left|right) stands in the foreground, close to the camera\.[^.]*$/, ""), // the last one only in pictures of 0.44.0.0
+    places: taken?.places,
     negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
     loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
@@ -4558,7 +4760,7 @@ function facts(g, x) {
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
-    ["Haltung der Figuren", x.duoText], ["Figuren", x.duo?.map((y, i) => `${sideOf(y, i)} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
+    ["Figuren", x.duo?.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     ["Mehr Abwechslung", x.vary && "an"],
     ["Vorlage", x.wide ? `erweitert aus ${sourceOf(g)}` : x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild" + (x.local ? ", nur der geänderte Teil neu berechnet" : "")],
@@ -4631,7 +4833,7 @@ async function reuse(x, parts) {
   }
   if (["steps", "sampler", "scheduler"].some(takes)) $("trial").value = "";
   if (takes("duo")) {
-    if (x.duo) setDuo(x.duo, x.duoText, notes);
+    if (x.duo) setDuo(x.duo, x.places, notes);
     else if (!x.two) $("pairOne").value = $("pairTwo").value = ""; // otherwise two figures would come out
   }
   applySettings(x, notes);
@@ -4725,7 +4927,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   fillLoras();
   if (x.unsure) add("unsure", "LoRAs", [], undefined, "Sie sind nur in den Zusatzdaten genannt, ohne Stärke. Kreuze sie bitte im Formular an.");
   else if (!loras.length && chosenLoras().length && !locked) add("loras", "LoRAs", [said("Keine. Die LoRAs im Formular werden abgewählt.")]);
-  if (!toEdit && (x.duo || own && pairOf())) add("duo", "Zwei Figuren", [said(x.duo ? x.duo.map((y, i) => `${sideOf(y, i)} ${shownName(y.name)}`).join(", ") : "Keine. Die Auswahl im Formular wird geleert.")]);
+  if (!toEdit && (x.duo || own && pairOf())) add("duo", "Zwei Figuren", [said(x.duo ? x.duo.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}`).join(", ") : "Keine. Die Auswahl im Formular wird geleert.")]);
   if (x.balance || rebalanced()) add("balance", "Variante", [said(x.balance ? `Rebalance, Gesamtregler ${x.balance.multiplier}` : "Standard, ohne Rebalance")], undefined, x.balance && locks);
   if (own && !toEdit && (x.vary || $("vary").checked)) add("vary", "Mehr Abwechslung", [said(x.vary ? "An" : "Aus")]);
   if (own && x.photo && !x.part && !x.two) add("like", "Ähnlichkeit zum Bild", [said((x.strong ? "Stark" : "Normal") + (x.local ? ", nur der geänderte Teil" : ""))]);
@@ -7745,6 +7947,11 @@ $("form").onsubmit = async e => {
     $("status").textContent = `Die Wildcard-Liste „${lost[1]}“ gibt es hier nicht. Lade die Datei noch einmal oder lösche die Zeile bei „Zufällig abwechseln“.`;
     return;
   }
+  if (duoOf() && movedPlaces() && hiddenBehind(places, stageShape(), 1)) {
+    $("pairFold").open = true;
+    $("status").textContent = "Eine der zwei Figuren ist ganz verdeckt. Schieb sie auf der Bühne ein Stück heraus.";
+    return;
+  }
   if (!$("keep").checked || !$("seed").value) $("seed").value = Math.floor(Math.random() * 2 ** 48);
   // Read once: the form can be edited while the pictures are made
   const tryout = e.submitter === $("tryout"), each = tryout ? 1 : Number($("count").value), first = BigInt($("seed").value);
@@ -7758,7 +7965,7 @@ $("form").onsubmit = async e => {
   exact.second = secondFile();
   exact.run = String(Date.now());
   exact.duo = duoOf();
-  exact.duoText = exact.duo && $("pairPose").value.trim();
+  exact.places = exact.duo && movedPlaces();
   exact.local = !$("localBox").hidden && $("local").checked;
   exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
@@ -7769,7 +7976,7 @@ $("form").onsubmit = async e => {
     exact.pose = undefined;
   }
   const words = locked ? [] : settings[4].filter(x => loraWords.all[x.name]).map(x => [[loraWords.all[x.name], shownName(x.name)], loraWords.all[x.name]]);
-  pair?.forEach((x, i) => words.push([[wordsOf(x)[0], shownName(x)].filter(Boolean), exact.duo ? placeText(exact.duo[i], i) : `the person from image ${i + 1}`]));
+  pair?.forEach((x, i) => words.push([[wordsOf(x)[0], shownName(x)].filter(Boolean), exact.duo ? `the person ${spotOf(exact.places, i)[0]}` : `the person from image ${i + 1}`]));
   if (tryout) {
     // SDXL falls apart far below its trained size
     const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
@@ -7784,13 +7991,13 @@ $("form").onsubmit = async e => {
   enqueue(newOrder("form", { label, base, scenes, sizes, picks, extras: { scenes: readScenes, picks: readPicks }, each, count, english, first: String(first), photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces: !tryout && !!photo && !locked && scenes.length > 0 })); // replaces: training pictures
 };
 function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks: ownPicks, extras, each, count, english, first, photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces }) {
-  const k = strengths.length || values?.list.length || 1, own = exact.duo ? [...exact.duo.map(x => x.text), exact.duoText ?? ""] : [];
+  const k = strengths.length || values?.list.length || 1, own = exact.duo?.map(x => x.text) ?? [];
   let originals = [];
   return {
     label, count: count * k, german: english ? [ownBase, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...ownScenes, ...ownPicks, ...own] : null, reseed: true, replaces,
     async picture(i, job, texts, newSeed) {
       const [base, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
-      const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) })), duoText = withWords(rest[2] ?? "", words);
+      const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) }));
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
@@ -7802,7 +8009,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       chosen[4] = [...chosen[4], ...[...more.values()].filter(x => !pair?.includes(x.name) && !chosen[4].some(y => y.name === x.name))];
       const value = values?.list[i % k], shown = value && `${value}${values.id === "steps" ? " Schritte" : ""}`;
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at], ...named.flatMap(x => x.notes)].filter(Boolean).join(" · ");
-      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, duoText, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
+      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
         value: value && { id: values.id, slot: values.slot, model: settings[5], value: String(value), shown } };
     },
   };

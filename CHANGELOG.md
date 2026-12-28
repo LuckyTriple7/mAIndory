@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.46.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Auf einer kleinen Bühne stehen zwei Gliederpuppen. Ziehen verschiebt sie, der grüne Knopf dreht sie in alle Richtungen, der Regler holt sie näher oder schiebt sie weiter weg. Wer näher ist, steht vorne. mAIndory macht daraus die Bereiche beider LoRAs und schreibt dazu, wer wo ist und wer liegt.
+- Neu: Anordnungen lassen sich unter einem Namen speichern.
+- Entfernt: **Anordnung**, **Haltung beider Figuren** und der Haken für die ganze Bildbreite. Das macht jetzt die Bühne.
+- Geändert: Kleidung und der Weg über zwei Einzelbilder stehen unter **Mehr Einstellungen**.
+
 ## [0.45.0.0] - 2026-12-28
 ### Zwei Figuren in einem Bild
 - Neu: Im Feld **Haltung beider Figuren** lässt sich frei beschreiben, wer wie liegt, sitzt oder steht.
