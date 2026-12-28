@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.44.0.0] - 2026-12-28
+### Prompts einfügen
+- Geändert: Auch ein eingefügter Prompt mit Modell, LoRAs oder Werten öffnet jetzt das Fenster zum Auswählen und Ändern. Bisher wurde alles sofort übernommen. **Nichts übernehmen** stellt den Text wieder her, der vorher im Feld stand.
+- Geändert: Wird dort für einen unbekannten Namen eine andere Datei gewählt, merkt sich mAIndory das. Der Knopf **Verknüpfen** entfällt. Dateien mit ähnlichem Namen stehen in der Auswahl oben.
+### Zwei Figuren in einem Bild
+- Neu: **Anordnung** legt fest, ob beide Figuren nebeneinander stehen oder eine vorne und die andere versetzt dahinter. Das geht mit **Beide LoRAs, jede auf ihrer Seite**.
+- Geändert: Die Felder für eine einzelne Figur heißen jetzt **Aussehen der ersten Figur** und **Aussehen der zweiten Figur**. Darunter steht, was hineingehört.
+
 ## [0.43.0.0] - 2026-12-28
 ### Angaben aus Bildern übernehmen
 - Neu: Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was sich übernehmen lässt: Prompt, Modell, LoRAs mit Stärke, Startwert, Schritte, Größe und mehr. Jeder Punkt lässt sich einzeln ankreuzen, Prompt und Werte auch ändern. **Nichts übernehmen** lässt das Formular, wie es ist.

@@ -122,6 +122,24 @@ def test_zwei_loras():
         assert (k.value("#pairOne"), k.value("#pairOneText"), k.value("#pairTwoStrength"), k.value("#pairTwoText")) == ("stil.safetensors", "", "0.9", "the person on the right lacht, blaue Jacke")
         again, = k.create()
         assert duo(again) == x, duo(again)
+        # One in front: the areas overlap, and there only the front one counts, which the extension wants first
+        left, right = [{key: x[f"character_{i}_{key}"] for key in ("lora", "strength", "trigger", "prompt")} for i in (1, 2)]
+        for value, first, second in (("0", left, right), ("1", right, left)):
+            page.select_option("#pairFront", value)
+            g, = k.create("stil und dat1 laufen.")
+            y, sides = duo(g), ("left", "right") if value == "0" else ("right", "left")
+            assert [{key: y[f"character_{i}_{key}"] for key in first} for i in (1, 2)] == [first, second], y
+            assert y["direction"] == "Free boxes" and [b.split(",")[0].strip() == "0" for b in y["boxes"].split(";")] == [value == "0", value == "1"], y["boxes"]
+            assert y["base_prompt"].startswith(f"the person on the left und the person on the right laufen. The person on the {sides[0]} stands in the foreground") and f"on the {sides[1]} stands further back" in y["base_prompt"]
+            page.evaluate("g => { window.kept = settingsOf(g); }", g)
+            assert page.evaluate("[kept.prompt, facts({}, kept).find(x => x[0] === 'Figuren')[1].split('\\n').map(x => x.includes('vorne'))]") == ["the person on the left und the person on the right laufen", [value == "0", value == "1"]]
+            page.click("#clear")
+            assert k.value("#pairFront") == ""
+            page.evaluate("reuse(kept)")
+            page.wait_for_function("document.querySelector('#pairTwo').value === 'zweite.safetensors'")
+            assert k.value("#pairFront") == value and k.value("#pairOne") == "stil.safetensors"
+            again, = k.create()
+            assert duo(again) == y, duo(again)
         # Remembered for this LoRA, also on the other side
         k.open()
         page.click("#pairFold > summary")
@@ -129,7 +147,7 @@ def test_zwei_loras():
         assert k.value("#pairOneStrength") == "0.9"
         # Another model takes the other way, and back again
         page.select_option("#model", FLUX)
-        assert k.value("#pairWay") == "pictures" and "nur mit Krea 2" in page.inner_text("#pairWayInfo") and page.is_hidden("#pairOneStrength")
+        assert k.value("#pairWay") == "pictures" and "nur mit Krea 2" in page.inner_text("#pairWayInfo") and page.is_hidden("#pairOneStrength") and page.is_hidden("#pairFront")
         page.select_option("#model", KREA)
         assert k.value("#pairWay") == "loras"
         page.select_option("#pairWay", "pictures")
@@ -1000,6 +1018,7 @@ def test_explorer():
         press("Delete")
         page.wait_for_function("Object.keys(trash.all).length === 2")
         assert names(left) == [two, one] and len(asked) == 1 and not k.deleted
+        page.wait_for_selector("#explorerUndo:enabled")  # the step is noted after the pictures are gone
         press("Control+z")
         page.wait_for_function("Object.keys(trash.all).length === 0")
         row(right, "f:Wald").click()
@@ -4015,6 +4034,44 @@ def test_uebernehmen():
         page.wait_for_function("document.querySelector('#seed').value === '77'")
         assert [k.value(f'.lora[data-name="{x}"] [type=number]') for x in ("stil.safetensors", "zweite.safetensors")] == ["0.6", "0.8"]
         assert k.value("#width") == "512" and k.value("#height") == "768" and k.value("#steps") == "9"
+
+
+def test_prompt_einfuegen():
+    """A pasted text with values opens the same window, and a file with another name is remembered."""
+    with maindory() as k:
+        page = k.page
+        line = lambda start: page.locator("#takeRows .takeRow").filter(has=page.locator("label", has_text=re.compile("^" + start)))
+        # Like Ctrl+V, but without the real clipboard
+        paste = lambda text: page.evaluate("text => { const f = document.querySelector('#scene'); f.focus(); f.dispatchEvent(new Event('paste')); document.execCommand('insertText', false, text); }", text)
+        words = "Ein Bär <lora:Stil alt v2:0.6>\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768, Model: unbekannt"
+        page.fill("#scene", "mein Text ")
+        page.evaluate("document.querySelector('#scenesFold').open = true")
+        page.fill("#scenes", "am See")
+        paste("ohne Werte")
+        page.wait_for_timeout(200)
+        assert page.is_hidden("#taker") and k.value("#scene") == "mein Text ohne Werte"
+        paste(words)
+        page.wait_for_selector("#taker[open]")
+        assert page.text_content("#takerTitle") == "Aus dem Prompt übernehmen" and line("Prompt").locator("textarea").input_value().endswith("Ein Bär")
+        assert not line("LoRA").locator("[type=checkbox]").is_checked() and line("LoRA").locator("option").nth(1).get_attribute("value") == "stil.safetensors", "the most alike comes first"
+        take(k, False)
+        assert k.value("#scene") == "mein Text ohne Werte" and k.value("#steps") == "8" and k.value("#seed") == ""
+        page.fill("#scene", "")
+        paste(words)
+        page.wait_for_selector("#taker[open]")
+        line("LoRA").locator("select").select_option("stil.safetensors")
+        take(k)
+        assert k.value("#scene") == "Ein Bär" and k.value("#scenes") == "am See" and k.value("#steps") == "9" and k.value("#seed") == "77" and k.value("#width") == "512"
+        assert k.value('.lora[data-name="stil.safetensors"] [type=number]') == "0.6" and k.stored["/userdata/lora-aliases.json"] == {"stilaltv2": "stil.safetensors"}
+        # Known from now on, also for a text that was not pasted
+        k.clear()
+        page.fill("#scene", words)
+        page.click("#go")
+        page.wait_for_selector("#taker[open]")
+        assert line("LoRA").locator("[type=checkbox]").is_checked() and "dort „Stil alt v2“" in line("LoRA").text_content()
+        take(k, False)
+        k.wait_text("#status", "sie sind jetzt entfernt")
+        assert k.value("#scene") == "Ein Bär" and not k.jobs
 
 
 def test_fehler():
