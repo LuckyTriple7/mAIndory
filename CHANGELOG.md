@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.59.1.0] - 2026-12-29
+### Aussehen
+- Knöpfe, Häkchen, Regler und Markierungen sind jetzt violett wie das Logo statt grün, auch im Editor und auf der Passwortseite.
+
 ## [0.59.0.0] - 2026-12-29
 ### Bild bearbeiten
 - **Ähnlichkeit zum Bild** ist jetzt ein Schieberegler von 1 bis 4 statt der Auswahl „Normal“ und „Stark“. Darunter steht, ob Haltung und Ausschnitt gleich bleiben. Alte Presets, wartende Aufträge und Bilder werden umgerechnet: „Normal“ ist 2, „Stark“ ist 3.
