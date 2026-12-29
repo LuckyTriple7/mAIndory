@@ -3876,6 +3876,20 @@ def test_katalog_bild():
         k.page.click("#catalogClose")
 
 
+def test_loras_abwaehlen():
+    """One click unticks all LoRAs, also while the list is folded, and does not unfold it."""
+    with maindory() as k:
+        assert k.page.is_hidden("#loraNone")
+        rows = k.page.locator(".lora:not([hidden]) [type=checkbox]")
+        for i in range(2):
+            rows.nth(i).check()
+        k.page.click("#loraFold > summary", position={"x": 20, "y": 8})
+        k.page.click("#loraNone")
+        assert k.page.locator(".lora :checked").count() == 0 and k.text("#loraCount") == "" and k.page.is_hidden("#loraNone")
+        assert not k.page.evaluate("document.querySelector('#loraFold').open || document.querySelector('#compareBox').checkVisibility()")
+        assert model_chain(k.create("Ein Ritter")[0]) == []
+
+
 def test_formular_bild_waehlen():
     """The fields of the form take own pictures too, with the same locks as for files from the disk."""
     with maindory() as k:

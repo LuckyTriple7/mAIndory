@@ -68,6 +68,8 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; flex: none; mar
 .check { display: flex; gap: 12px; align-items: center; font-weight: 400; }
 fieldset { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
 #loras { margin-top: 8px; }
+#loraNone { min-height: 24px; margin: -4px 0 -4px 4px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
+#loraNone:hover { color: var(--text); }
 #loraSearch { position: relative; margin: 12px 0; }
 #loraSearch svg { position: absolute; top: 12px; left: 12px; color: var(--second); pointer-events: none; }
 #loraSearch input { padding-left: 36px; }
@@ -807,7 +809,7 @@ document.getElementById("splash").focus();
   <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <div id="lorabox">
     <details id="loraFold" open>
-    <summary>LoRAs (mehrere möglich)<span id="loraCount"></span></summary>
+    <summary>LoRAs (mehrere möglich)<span id="loraCount"></span><button type="button" id="loraNone" title="Alle LoRAs abwählen" aria-label="Alle LoRAs abwählen" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></summary>
     <fieldset id="loras" aria-label="LoRAs">
       <p id="loraInfo">Wird geladen …</p>
       <details id="loraOther" hidden><summary></summary><ul></ul></details>
@@ -1380,7 +1382,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.56.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.56.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2361,6 +2363,7 @@ function showCompare() {
   $("compare").value = chosen.some(x => x.name === value) ? value : "";
   $("compareBox").hidden = !chosen.length;
   $("loraCount").textContent = chosen.length ? ` · ${chosen.length} angekreuzt` : ""; // also seen while folded
+  $("loraNone").hidden = !chosen.length;
   const on = !!$("compare").value, list = [...new Set(($("strengths").value.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map(x => Number(x.replace(",", "."))))];
   const wrong = !on ? "" : list.length < 2 || list.length > 8 ? "Schreib 2 bis 8 verschiedene Stärken hinein, zum Beispiel: 0,6 0,8 1" : list.some(x => Math.abs(x) > 5) ? "Die Stärke geht nur von -5 bis 5." : "";
   $("strengthBox").hidden = !on;
@@ -3579,6 +3582,10 @@ function setLora(row, on, strength) {
   box.onchange();
   if (on) row.querySelector("[type=number]").value = strength;
 }
+$("loraNone").onclick = () => {
+  for (const row of loraRows()) if (row.querySelector("[type=checkbox]").checked) setLora(row, false);
+  $("loraFold").querySelector("summary").focus({ preventScroll: true }); // the button is gone
+};
 function showNotes(...notes) {
   $("notes").replaceChildren(...notes.map(x => {
     const item = document.createElement("li");

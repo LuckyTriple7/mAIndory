@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.56.1.0] - 2026-12-29
+### LoRAs
+- Neu: Sind LoRAs angekreuzt, steht neben der Überschrift ein ✕. Es wählt alle auf einmal ab, auch bei zugeklappter Liste.
+
 ## [0.56.0.0] - 2026-12-29
 ### Formular
 - Neu: Bei **Foto oder Bild bearbeiten**, **Zweites Bild** und **Körperhaltung aus einem Bild übernehmen** lässt sich das Bild auch direkt **Aus „Meine Bilder“** wählen. Für Fotos gelten dieselben Sperren wie bei einer Datei vom Computer.
