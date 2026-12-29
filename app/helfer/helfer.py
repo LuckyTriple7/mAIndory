@@ -2,6 +2,8 @@
 import http.client
 import json
 import os
+import re
+import socket
 import subprocess
 import threading
 import time
@@ -13,6 +15,8 @@ import psutil  # ComfyUI brings it along
 HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 PORT, PAGE = 8189, 8188  # PAGE as in start.ps1
+WEB = "ComfyUI/custom_nodes/mAIndory/web"  # the icons of mAIndory, also there while it is off
+FILES = {"": ("helfer/index.html", "text/html"), "manifest.json": ("helfer/manifest.json", "application/manifest+json"), **{x: (f"{WEB}/{x}", "image/png") for x in ("icon-192.png", "icon-512.png")}}
 POWERSHELL = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
 TEXTS = {"off": "mAIndory ist aus.", "starting": "mAIndory startet ...", "running": "mAIndory läuft.", "locked": "mAIndory läuft und wartet auf das Passwort.",
          "hanging": "mAIndory antwortet nicht.", "failed": "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Textfenster auf dem Rechner."}
@@ -40,13 +44,19 @@ def find():
 
 
 def ask():
-    """Any answer counts. Not the page itself: asking for it keeps mAIndory from ending after the last window."""
+    """The state, "" without an answer, and how many pictures are being made or wait. Not the page itself: asking for it keeps mAIndory from ending after the last window."""
     connection = http.client.HTTPConnection("127.0.0.1", PAGE, timeout=3)
     try:
-        connection.request("GET", "/mAIndory/vault?job")
-        return "locked" if connection.getresponse().status == 423 else "running"
+        connection.request("GET", "/prompt")
+        answer = connection.getresponse()
+        if answer.status == 423:
+            return "locked", None
+        try:
+            return "running", json.loads(answer.read())["exec_info"]["queue_remaining"]
+        except (ValueError, KeyError, TypeError):
+            return "running", None
     except (OSError, http.client.HTTPException):
-        return ""
+        return "", None
     finally:
         connection.close()
 
@@ -69,12 +79,18 @@ class Watch:
 
 
 watch, one_at_a_time, state = Watch(), threading.Lock(), "off"
+orders, started = None, None  # of the running mAIndory
 
 
 def look():
-    global state
+    global state, orders, started
     programs, windows = find()
-    state = watch.judge(ask(), programs[0].pid if programs else 0, bool(windows), time.monotonic())
+    answer, orders = ask()
+    state = watch.judge(answer, programs[0].pid if programs else 0, bool(windows), time.monotonic())
+    try:
+        started = programs[0].create_time() if programs else None
+    except psutil.Error:
+        started = None
 
 
 def keep_looking():
@@ -112,6 +128,52 @@ def act(action):
         look()
 
 
+def run(*command):
+    """What a program of Windows prints, "" if it fails."""
+    try:
+        return subprocess.run(command, capture_output=True, timeout=5, check=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout.decode("ascii", "ignore")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def computer():
+    """How the computer is doing; bytes, percent, degrees and seconds. What it cannot tell is left out."""
+    ram, power = psutil.virtual_memory(), psutil.sensors_battery()
+    found = {"name": socket.gethostname(), "cpu": psutil.cpu_percent(.3), "ram": [ram.total - ram.available, ram.total], "up": time.time() - psutil.boot_time(), "disks": []}
+    for disk in psutil.disk_partitions():
+        if "fixed" in disk.opts:
+            try:
+                space = psutil.disk_usage(disk.mountpoint)
+                found["disks"].append([disk.device[:2], space.free, space.total])
+            except OSError:
+                pass  # locked by BitLocker
+    if power:
+        found["battery"], found["plugged"] = power.percent, power.power_plugged
+    # The last two numbers are the seconds until standby, plugged in and on battery; the words around them depend on the language
+    limits = re.findall(r"0x[0-9a-f]{8}", run("powercfg", "/q", "SCHEME_CURRENT", "SUB_SLEEP", "STANDBYIDLE"))[-2:]
+    if len(limits) == 2:
+        found["standby"] = int(limits[bool(power) and not power.power_plugged], 16)
+    try:
+        used, memory, total, heat = run("nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits").splitlines()[0].split(",")
+        found["gpu"], found["vram"] = float(used), [float(memory) * 2**20, float(total) * 2**20]
+        found["heat"] = float(heat)  # last: some cards answer "[N/A]"
+    except (ValueError, IndexError):
+        pass
+    return found
+
+
+measuring, measured = threading.Lock(), (float("-inf"), {})
+
+
+def info():
+    """Only measured while someone looks at the page, so the graphics card can sleep, and once for all windows."""
+    global measured
+    with measuring:
+        if time.monotonic() - measured[0] > 2:
+            measured = time.monotonic(), computer()
+        return {**measured[1], "orders": orders, "runs": started and time.time() - started}
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
 
@@ -125,17 +187,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def tell(self):
+    def tell(self, more=None):
         now = state
-        self.answer(200, json.dumps({"state": now, "text": TEXTS[now]}, ensure_ascii=False).encode())
+        self.answer(200, json.dumps({"state": now, "text": TEXTS[now], **(more or {})}, ensure_ascii=False).encode())
 
     # Only the last part of the path counts, so a proxy can offer the helper under /helfer/
     def do_GET(self):
-        name = self.path.partition("?")[0].rpartition("/")[2]
+        path, _, query = self.path.partition("?")
+        name = path.rpartition("/")[2]
         if name == "status":
-            self.tell()
-        elif not name:
-            self.answer(200, (HERE / "index.html").read_bytes(), "text/html")
+            self.tell({"info": info()} if query == "info" else None)
+        elif name in FILES and (HOME / FILES[name][0]).is_file():
+            self.answer(200, (HOME / FILES[name][0]).read_bytes(), FILES[name][1])
         else:
             self.answer(404, b"{}")
 

@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.68.0.0] - 2026-12-29
+### Helfer
+- Neu: Die Seite des Helfers zeigt, seit wann mAIndory läuft und wie viele Bilder in Arbeit sind, dazu den Zustand des Rechners: Auslastung, Speicher, Temperatur der Grafikkarte, freier Platz, Strom und Akku, wann er einschläft und den letzten Neustart.
+- Neu: Die Seite lässt sich als App installieren, im Browser über **App installieren**. Von dort geht es auch zu mAIndory.
+### Oberfläche
+- Behoben: Hinter einer eigenen Anmeldung ließ sich mAIndory nicht als App installieren.
+
 ## [0.67.0.0] - 2026-12-29
 ### Helfer
 - Neu: Ein kleiner **Helfer** startet und beendet mAIndory, auch wenn es hängt, über ein Symbol neben der Uhr oder eine eigene Seite. Er ist freiwillig und wird mit der Verknüpfung **mAIndory Helfer** im Installationsordner gestartet. Auf Wunsch startet er mit Windows. Nur unter Windows.

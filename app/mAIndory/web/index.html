@@ -8,7 +8,7 @@
 // Before anything is drawn, so the page does not flash; without a choice Windows decides
 if (["light", "dark"].includes(localStorage.theme)) document.documentElement.style.colorScheme = localStorage.theme;
 </script>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials"><!-- with the cookie, a login may be in front of it -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236a35cf'/%3E%3Cg transform='rotate(-10 13 17)'%3E%3Crect x='3' y='8' width='20' height='17' rx='2.5' fill='%23fff'/%3E%3Cpath d='M5.5 10.5h15v12h-15z' fill='%23c6a2f7'/%3E%3Cpath d='M5.5 22.5v-3l5-5.5 4 4.5 2-2 4 4v2z' fill='%233b1487'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='2.4' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M26.2 3.2a1.8 1.8 0 0 1 2.8 2.2L21.8 17l-3.6-2.8z' fill='%232a0c5e'/%3E%3Cpath d='M17.8 14.6l4 3.1c.6 5.2-4 9-11 8.6 3.6-2 2.6-8.6 7-11.7z' fill='%23d777f2'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Light table: neutral greys so picture colours stay true, the violet of the logo only for actions and selection */
@@ -1436,7 +1436,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.67.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.68.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>

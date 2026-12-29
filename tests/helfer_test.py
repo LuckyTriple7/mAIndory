@@ -24,6 +24,8 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(.1)
         self.send_response(423 if os.path.exists("gesperrt") and "index" not in self.path else 200)
         self.end_headers()
+        if self.path == "/prompt":
+            self.wfile.write(b'{"exec_info": {"queue_remaining": 3}}')
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
 '''
 
@@ -75,6 +77,8 @@ def check():
         web = folder / "ComfyUI/custom_nodes/mAIndory/web"
         web.mkdir(parents=True)
         (web / "index.html").write_text("x")
+        (web / "icon-192.png").write_bytes(b"icon")
+        shutil.copytree(SOURCE / "helfer", folder / "helfer")
         (folder / "ComfyUI/main.py").write_text(PROGRAM)
         (folder / "python_embeded").mkdir()
         # The small python.exe of a virtual environment needs only this file to find the real one
@@ -87,7 +91,8 @@ def check():
 
         here = f"127.0.0.1:{helfer.PORT}"
         status, page = ask("GET", "/helfer/")
-        assert status == 200 and b"mAIndory Helfer" in page and ask("GET", "/helfer/helfer.py")[0] == 404 and ask("GET", "/start")[0] == 404
+        assert status == 200 and b"mAIndory Helfer" in page and ask("GET", "/helfer/helfer.py")[0] == ask("GET", "/helfer/..%2FmAIndory.ini")[0] == 404 and ask("GET", "/start")[0] == 404
+        assert ask("GET", "/helfer/icon-192.png") == (200, b"icon") and json.loads(ask("GET", "/helfer/manifest.json")[1])["start_url"] == "/helfer/"
         for bad in ("https://example.com", "null", "http://example.com"):  # the last one with a name that points to this PC
             assert ask("POST", "/start", Origin=bad, Host="example.com:8189")[0] == 403, bad
         until("off")
@@ -96,6 +101,9 @@ def check():
         assert ask("POST", "/start", Origin="http://" + here)[0] == 200
         assert ask("POST", "/start")[0] == 200  # pressed twice
         until("running")
+        info = json.loads(ask("GET", "/helfer/status?info")[1])["info"]
+        assert 0 < info["ram"][0] < info["ram"][1] and info["disks"] and 0 <= info["cpu"] <= 100 and info["standby"] >= 0 and 0 < info["runs"] < info["up"] and info["orders"] == 3, info
+        assert "info" not in json.loads(ask("GET", "/status")[1]), "the icon asks all the time and must not wake the graphics card"
         programs, windows = helfer.find()
         assert len(programs) == len(windows) == 1
         (folder / "gesperrt").touch()
