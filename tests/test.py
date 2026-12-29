@@ -1111,6 +1111,62 @@ def test_explorer():
         assert page.is_hidden("#explorer") and page.is_enabled("#explorerOpen") and "geladen" not in k.text("#galleryInfo")
 
 
+def test_explorer_vergleichen():
+    """Two marked pictures lie on each other, the older one left, with a border to move."""
+    with maindory() as k:
+        page = k.page
+        old, new, other = made = [f"bild_2026-12-{day}_10-05-00_00001_.png" for day in (18, 20, 21)]
+        for name, size, white in ((old, (400, 300), False), (new, (800, 600), True), (other, (300, 900), True)):
+            k.pictures[name] = png(*size, white=white)
+        page.click("#explorerOpen")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+        tile = lambda pane, name: pane.locator(f'[data-name="{name}"]')
+        button = left.locator(".versus")
+        tile(left, new).click()
+        assert button.is_disabled()
+        tile(left, old).click(modifiers=["Control"])
+        button.click()
+        page.wait_for_function("[...document.querySelectorAll('#duo img')].every(x => x.naturalWidth)")
+        shown = lambda: [next(x for x in made if x in y) for y in page.evaluate("[...document.querySelectorAll('#duo img')].map(x => decodeURIComponent(x.src))")]
+        assert shown() == [old, new] and page.evaluate("document.activeElement.id") == "duoAt" and page.is_visible("#duoLine")
+        page.wait_for_function("$('duo').style.getPropertyValue('--shape') > 1.3")
+        a, b = [page.locator("#duo img").nth(i).bounding_box() for i in (0, 1)]
+        assert a == b and abs(a["width"] / a["height"] - 4 / 3) < .01 and a["height"] <= 829, (a, b)
+        at = lambda: page.evaluate("[$('duoAt').value, getComputedStyle(document.querySelectorAll('#duo div')[1]).clipPath]")
+        assert at() == ["50", "inset(0px 0px 0px 50%)"], at()
+        page.keyboard.press("ArrowRight")
+        assert at()[0] == "50.5"
+        page.mouse.move(a["x"] + a["width"] * .8, 300)
+        page.mouse.down()
+        page.mouse.move(a["x"] + a["width"] * .25, 300, steps=3)
+        assert at() == ["25", "inset(0px 0px 0px 25%)"], at()
+        page.mouse.move(0, 300)
+        page.mouse.up()
+        page.mouse.move(a["x"] + a["width"] * .6, 300)
+        assert at()[0] == "0", "only while the button is held"
+        page.click("#duoSwap")
+        assert shown() == [new, old]
+        page.click("#duoWay")
+        assert page.is_hidden("#duoAt") and page.is_hidden("#duoLine")
+        a, b = [page.locator("#duo img").nth(i).bounding_box() for i in (0, 1)]
+        assert a["x"] + a["width"] <= b["x"]
+        page.click("#duoWay")
+        assert at()[0] == "50" and page.is_visible("#duoAt")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#duo", state="hidden")
+        assert page.is_visible("#explorer")
+        # One in each pane, with the key; the same one twice does not count
+        tile(left, old).click()
+        row = right.locator('[data-place="all"]')
+        row.click()
+        tile(right, old).click()
+        assert right.locator(".versus").is_disabled()
+        tile(right, other).click()
+        page.keyboard.press("v")
+        page.wait_for_selector("#duo[open]")
+        assert shown() == [old, other]
+
+
 def test_explorer_liste():
     """The list shows when each picture was made; its small picture opens the large one, the rest of the row marks."""
     with maindory() as k:

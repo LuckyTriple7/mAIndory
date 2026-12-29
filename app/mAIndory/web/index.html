@@ -478,6 +478,18 @@ dialog::backdrop { background: #0009; }
 #duo div { display: grid; min-height: 0; overflow: auto; }
 #duo img { max-width: 100%; max-height: 100vh; margin: auto; cursor: zoom-in; }
 #duo.full img { max-width: none; max-height: none; cursor: zoom-out; }
+/* One on top of the other, the second only right of the border. Both get the shape of the first, so the same spots lie on each other */
+#duo.slide[open] { grid-template: calc(100vh - 72px) / 1fr; place-items: center; }
+#duo.slide :is(div, #duoLine) { grid-area: 1 / 1; width: min(100vw, (100vh - 72px) * var(--shape, 1)); height: min(100vh - 72px, 100vw / var(--shape, 1)); overflow: hidden; background: #111; cursor: ew-resize; touch-action: none; }
+#duo.slide img { width: 100%; height: 100%; max-height: none; object-fit: contain; pointer-events: none; }
+#duo.slide div + div { clip-path: inset(0 0 0 var(--at)); }
+#duo.slide #duoLine { position: relative; background: none; pointer-events: none; }
+#duoLine::before { content: ""; position: absolute; inset: 0 auto 0 var(--at); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px #000; }
+#duoLine b { position: absolute; bottom: 8px; left: 8px; padding: 4px 8px; border-radius: 4px; background: #000a; color: #fff; font-size: 13px; font-weight: 500; }
+#duoLine b + b { left: auto; right: 8px; }
+#duoBar { position: absolute; bottom: 16px; left: 50%; display: flex; width: max-content; gap: 8px; margin: 0; transform: translateX(-50%); }
+#duoAt { width: min(480px, 40vw); padding: 0; border: 0; background: none; accent-color: var(--accent); }
+#duo:not(.slide) :is(#duoLine, #duoAt) { display: none; }
 #zoomClose, #duoClose { position: absolute; top: 16px; right: 32px; }
 #link, #bigLink, #bigView { cursor: zoom-in; }
 #sharer { width: min(600px, 96vw); }
@@ -1031,7 +1043,7 @@ document.getElementById("splash").focus();
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
@@ -1113,9 +1125,11 @@ document.getElementById("splash").focus();
   <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
-<dialog id="duo" aria-label="Zwei Bilder nebeneinander">
-  <div><img alt="Zuerst angehaktes Bild"></div>
+<dialog id="duo" aria-label="Zwei Bilder vergleichen">
+  <div><img alt="Erstes Bild"></div>
   <div><img alt="Zweites Bild"></div>
+  <span id="duoLine"><b>Vorher</b><b>Nachher</b></span>
+  <p id="duoBar"><input type="range" id="duoAt" min="0" max="100" step="0.5" autocomplete="off" aria-label="Grenze zwischen den Bildern"><button type="button" id="duoSwap">Seiten tauschen</button><button type="button" id="duoWay"></button></p>
   <button type="button" id="duoClose">Schließen</button>
 </dialog>
 <dialog id="zoom" aria-label="Bild in groß">
@@ -1408,12 +1422,12 @@ document.getElementById("splash").focus();
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
   <div class="paneFilter" hidden><label>Modell<select class="byModel" autocomplete="off"></select></label><label>LoRA<select class="byLora" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
-  <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button></div>
+  <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.63.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.64.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1438,7 +1452,7 @@ document.getElementById("splash").focus();
     <dt>F, E, B, A, W, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
-    <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch, Entf und Strg+Z sogar in der Großansicht</dd>
+    <dt>F2, F6, F7, V</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner, zwei markierte Bilder vergleichen. Entf, Strg+A und Strg+Z gehen dort auch, Entf und Strg+Z sogar in der Großansicht</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
   <h3>Gut zu wissen</h3>
@@ -7268,10 +7282,38 @@ $("zoomed").onclick = e => {
 $("zoomClose").onclick = () => $("zoom").close();
 // Two pictures side by side; both always show the same spot
 const halves = [...document.querySelectorAll("#duo div")];
-$("duoSelected").onclick = () => {
-  halves.forEach((half, i) => { half.firstElementChild.src = pictureUrl(tickOrder[i]); });
-  $("duo").classList.remove("full");
+function openDuo(names, slide) {
+  halves.forEach((half, i) => { half.firstElementChild.src = pictureUrl(names[i]); });
+  showDuoAs(slide);
   $("duo").showModal();
+  if (slide) $("duoAt").focus();
+}
+// slide: before and after with a border to move
+function showDuoAs(slide) {
+  $("duo").classList.remove("full");
+  $("duo").classList.toggle("slide", slide);
+  $("duoWay").textContent = slide ? "Nebeneinander zeigen" : "Mit Schieberegler vergleichen";
+  moveBorder(50);
+}
+function moveBorder(at) {
+  $("duoAt").value = at;
+  $("duo").style.setProperty("--at", $("duoAt").value + "%");
+}
+$("duoSelected").onclick = () => openDuo(tickOrder, false);
+$("duoWay").onclick = () => showDuoAs(!$("duo").classList.contains("slide"));
+$("duoAt").oninput = () => moveBorder($("duoAt").value);
+$("duoSwap").onclick = () => {
+  const [a, b] = halves.map(half => half.firstElementChild);
+  [a.src, b.src] = [b.src, a.src];
+};
+halves[0].firstElementChild.onload = e => $("duo").style.setProperty("--shape", e.target.naturalWidth / e.target.naturalHeight);
+// The border also follows the mouse or finger on the picture
+$("duo").onpointerdown = $("duo").onpointermove = e => {
+  const half = halves.find(x => x === e.target);
+  if (!half || !e.buttons || !$("duo").classList.contains("slide")) return;
+  if (e.type === "pointerdown") half.setPointerCapture(e.pointerId);
+  const { left, width } = halves[0].getBoundingClientRect();
+  moveBorder((e.clientX - left) / width * 100);
 };
 halves.forEach((half, i) => {
   const other = halves[1 - i];
@@ -7987,6 +8029,11 @@ function inPane(pane) {
   return $("explorerSort").value ? found.reverse() : found;
 }
 const markedIn = pane => inPane(pane).filter(name => pane.marked.has(name));
+// Two of this pane, or one here and another one there; the older one first
+function twoMarked(pane) {
+  const here = markedIn(pane), two = here.length === 1 ? [...new Set([...here, ...markedIn(panes[1 - panes.indexOf(pane)])])] : here;
+  return two.length === 2 ? two.sort((a, b) => timeKey(a) < timeKey(b) ? -1 : timeKey(a) > timeKey(b) ? 1 : 0) : null;
+}
 const cached = (map, key, make) => map.get(key) ?? map.set(key, make(key)).get(key);
 function canTake(what, key) {
   if (!what.folder) return what.names.length > 0 && key !== what.from && (key !== "all" || what.from === "trash");
@@ -8050,6 +8097,7 @@ function showPanes() {
     part(".lock").title = top ? `Liegt im privaten Ordner „${readablePath(top)}“` : "Mit allen Unterordnern. Alt+P blendet Privates aus und wieder ein";
     part(".every").disabled = !shown.length;
     part(".bin").disabled = !pane.marked.size;
+    part(".versus").disabled = !twoMarked(pane);
     part(".bin").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
     part(".bin").title = inTrash ? "" : "Taste Entf";
     part(".move").textContent = pane === panes[0] ? `Nach rechts: ${placeName(other.key)} →` : `← Nach links: ${placeName(other.key)}`;
@@ -8279,6 +8327,7 @@ const explorerActions = {
   },
   bin: pane => take({ names: markedIn(pane), from: pane.key }, pane.key === "trash" ? "all" : "trash"),
   move: pane => take({ names: markedIn(pane), from: pane.key }, panes[1 - panes.indexOf(pane)].key),
+  versus: pane => openDuo(twoMarked(pane), true),
 };
 for (const pane of panes) {
   for (const [name, action] of Object.entries(explorerActions)) pane.box.querySelector("." + name).onclick = () => action(pane);
@@ -8355,6 +8404,7 @@ $("explorer").onkeydown = e => {
   if (e.altKey || e.metaKey || e.repeat && !arrow || e.target.matches("input, select")) return;
   if (e.ctrlKey && e.key.toLowerCase() === "z" && !e.shiftKey) $("explorerUndo").click();
   else if (e.ctrlKey && e.key.toLowerCase() === "a") button(".every");
+  else if (!e.ctrlKey && e.key.toLowerCase() === "v") button(".versus");
   else if (["F2", "F6", "F7"].includes(e.key)) button({ F2: ".rename", F6: ".move", F7: ".make" }[e.key]);
   else if (e.key === "Delete" && inTree) button(".remove");
   else if (e.key === "Delete") {

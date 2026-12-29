@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.64.0.0] - 2026-12-29
+### Explorer
+- Neu: Zwei markierte Bilder lassen sich **vergleichen** (Taste **V**). Sie liegen übereinander, links das ältere als **Vorher**, rechts das neuere als **Nachher**, und die Grenze lässt sich mit einem Schieberegler oder direkt im Bild verschieben. Die Bilder können auch in verschiedenen Spalten markiert sein.
+- Der Vergleich in **Meine Bilder** hat den Schieberegler auch, zusätzlich zur Ansicht nebeneinander.
+
 ## [0.63.1.0] - 2026-12-29
 ### Presets
 - **Ähnlichkeit zum Bild** steht im Fenster **Presets bearbeiten** jetzt sichtbar unter **Modell, LoRAs und Stil**, als Schieberegler wie im Formular. Vorher war es eine Zahl unter **Genaue Werte**.

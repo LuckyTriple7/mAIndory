@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.63.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.64.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -231,7 +231,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
   - Das **Modell** ist wählbar. Krea 2 nimmt dafür die LoRA **General Edit V2**, die gezielte Änderungen besser umsetzt. Fehlt sie, `Install.cmd` noch einmal starten (0,9 GB). FLUX 3 nimmt für **Natürliche Hautstruktur** eine eigene LoRA, wenn sie installiert ist. LoRAs aus der eigenen Liste und umgebaute Modelle bleiben bei Fotos gesperrt.
   - Je mehr sich auf einmal ändert, desto weniger ähnlich wird die Person. Nur für Fotos von Erwachsenen, die einverstanden sind. „Jünger“ bleibt immer erwachsen.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild oder auf den Doppelpfeil in **Meine Bilder** zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
-- **Zwei Bilder vergleichen:** In **Meine Bilder** zwei Bilder ankreuzen und auf **Vergleichen** klicken. Sie stehen groß nebeneinander. Ein Klick zeigt beide in voller Auflösung an derselben Stelle.
+- **Zwei Bilder vergleichen:** In **Meine Bilder** zwei Bilder ankreuzen und auf **Vergleichen** klicken. Sie stehen groß nebeneinander. Ein Klick zeigt beide in voller Auflösung an derselben Stelle. **Mit Schieberegler vergleichen** legt sie übereinander, die Grenze lässt sich unten oder direkt im Bild verschieben. Im **Explorer** geht es genauso: zwei Bilder markieren, auch je eins in jeder Spalte, und auf **Vergleichen** klicken oder **V** drücken. Links steht dann das ältere als **Vorher**, **Seiten tauschen** dreht das um.
 - **Zuschneiden, verkleinern (unter Tools):** Quadratisch, 9:16 fürs Handy, andere Formate oder ein frei gezogener Rahmen. Den Rahmen mit der Maus oder den Pfeiltasten verschieben. Für E-Mails reicht **Ganzes Bild** mit 1600 Pixeln und JPG.
 - **Format umwandeln (unter Tools):** Beliebige Bilder in JPG, PNG oder WebP umwandeln, auch mehrere auf einmal. Zum Weitergeben eigener Bilder geht es direkt mit **Als JPG speichern**, bei angehakten Bildern mit **Als JPG**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Hintergrund entfernen (unter Tools):** Person oder Gegenstand bleibt, der Rest wird durchsichtig. Heraus kommt ein PNG.
