@@ -136,6 +136,32 @@ def run(*command):
         return ""
 
 
+def limits():
+    """Seconds until standby, plugged in and on battery: the last two numbers, the words around them depend on the language."""
+    return [int(x, 16) for x in re.findall(r"0x[0-9a-f]{8}", run("powercfg", "/q", "SCHEME_CURRENT", "SUB_SLEEP", "STANDBYIDLE"))[-2:]]
+
+
+def before():
+    """Seconds until standby before the button switched it off."""
+    try:
+        return int((HOME / "helfer/standby.txt").read_text())
+    except (OSError, ValueError):
+        return 7200
+
+
+def rest(action):
+    """Switches the standby while plugged in off or on again. The one on battery stays, it saves the battery."""
+    global measured
+    with measuring:
+        now = limits()
+        if action == "awake" and now and now[0]:
+            (HOME / "helfer/standby.txt").write_text(str(now[0]))
+            run("powercfg", "/change", "standby-timeout-ac", "0")
+        elif action == "sleep" and now and not now[0]:
+            run("powercfg", "/change", "standby-timeout-ac", str(max(1, before() // 60)))
+        measured = float("-inf"), {}
+
+
 def computer():
     """How the computer is doing; bytes, percent, degrees and seconds. What it cannot tell is left out."""
     ram, power = psutil.virtual_memory(), psutil.sensors_battery()
@@ -149,10 +175,9 @@ def computer():
                 pass  # locked by BitLocker
     if power:
         found["battery"], found["plugged"] = power.percent, power.power_plugged
-    # The last two numbers are the seconds until standby, plugged in and on battery; the words around them depend on the language
-    limits = re.findall(r"0x[0-9a-f]{8}", run("powercfg", "/q", "SCHEME_CURRENT", "SUB_SLEEP", "STANDBYIDLE"))[-2:]
-    if len(limits) == 2:
-        found["standby"] = int(limits[bool(power) and not power.power_plugged], 16)
+    sleep = limits()
+    if len(sleep) == 2:
+        found["standby"], found["sleep"], found["before"] = sleep[bool(power) and not power.power_plugged], sleep[0], before()
     try:
         used, memory, total, heat = run("nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits").splitlines()[0].split(",")
         found["gpu"], found["vram"] = float(used), [float(memory) * 2**20, float(total) * 2**20]
@@ -209,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
         if origin is not None and origin not in (f"https://{self.headers.get('Host')}", f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
             return self.answer(403, b"{}")
         name = self.path.rpartition("/")[2]
+        if name in ("awake", "sleep"):
+            rest(name)
+            return self.tell({"info": info()})
         if name not in ("start", "stop"):
             return self.answer(404, b"{}")
         act(name)

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.69.0.0] - 2026-12-29
+### Helfer
+- Neu: Ein Knopf sorgt dafür, dass der Rechner am Netz nicht mehr von selbst einschläft. Ein zweiter Druck stellt die vorherige Zeit wieder ein. Im Akkubetrieb ändert sich nichts.
+### Oberfläche
+- Behoben: Unter der kurzen Adresse ohne Pfad stand bei gesperrtem mAIndory nur ein Hinweis, ohne Feld für das Passwort. Unter einer eigenen Adresse führt sie jetzt immer zu mAIndory.
+
 ## [0.68.0.0] - 2026-12-29
 ### Helfer
 - Neu: Die Seite des Helfers zeigt, seit wann mAIndory läuft und wie viele Bilder in Arbeit sind, dazu den Zustand des Rechners: Auslastung, Speicher, Temperatur der Grafikkarte, freier Platz, Strom und Akku, wann er einschläft und den letzten Neustart.

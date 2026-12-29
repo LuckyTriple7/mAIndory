@@ -1,8 +1,10 @@
 """The helper with the real start.ps1 and a stand-in for ComfyUI, in a folder and on ports of its own. Called by test.py."""
+import functools
 import http.client
 import json
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -66,6 +68,9 @@ def check():
     helfer.HOME, helfer.PORT, helfer.PAGE = folder, free_port(), free_port()
     server = helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    # Invisible, otherwise the text windows pop up and a key pressed in one of them ends it
+    popen = subprocess.Popen
+    subprocess.Popen = functools.partial(popen, startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE))
     try:
         try:
             helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
@@ -104,6 +109,24 @@ def check():
         info = json.loads(ask("GET", "/helfer/status?info")[1])["info"]
         assert 0 < info["ram"][0] < info["ram"][1] and info["disks"] and 0 <= info["cpu"] <= 100 and info["standby"] >= 0 and 0 < info["runs"] < info["up"] and info["orders"] == 3, info
         assert "info" not in json.loads(ask("GET", "/status")[1]), "the icon asks all the time and must not wake the graphics card"
+
+        # The standby button, with a stand-in for powercfg: the real one would change this PC
+        real, times = helfer.run, [5400, 1800]
+        def run(*command):
+            if command[0] != "powercfg":
+                return real(*command)
+            if command[1] == "/change":
+                assert command[2] == "standby-timeout-ac"
+                times[0] = int(command[3]) * 60
+            return "Maximum: 0xffffffff\n" + "".join(f"Index: 0x{x:08x}\n" for x in times)
+        helfer.run = run
+        try:
+            assert ask("POST", "/helfer/awake", Origin="https://example.com")[0] == 403 and times == [5400, 1800]
+            for action, wanted in ("awake", 0), ("awake", 0), ("sleep", 5400), ("sleep", 5400):  # twice: pressed in two windows
+                info = json.loads(ask("POST", "/helfer/" + action, Origin="http://" + here)[1])["info"]
+                assert times == [wanted, 1800] and (info["sleep"], info["before"]) == (wanted, 5400), (action, times, info)
+        finally:
+            helfer.run = real
         programs, windows = helfer.find()
         assert len(programs) == len(windows) == 1
         (folder / "gesperrt").touch()
@@ -123,6 +146,7 @@ def check():
         until("locked")
         assert len(helfer.find()[1]) == 1
     finally:
+        subprocess.Popen = popen
         helfer.end()
         server.shutdown()
         shutil.rmtree(folder, ignore_errors=True)

@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.68.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.69.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -399,6 +399,7 @@ Der Helfer ist ein kleines Programm neben mAIndory, nur für Windows. Damit läs
 - **mAIndory beenden** beendet das Programm sofort. Ein Bild, das gerade entsteht, geht verloren.
 - Dieselben Knöpfe gibt es im Browser unter `http://127.0.0.1:8189`. Auch diese Seite ist nur auf dem eigenen Rechner erreichbar.
 - Dort steht auch, wie es dem Rechner geht: Auslastung, Speicher, freier Platz, Strom und Akku, wann er einschläft und wann er zuletzt neu gestartet wurde. Nach „Schnellstart“ von Windows zählt Herunterfahren nicht als Neustart.
+- **Am Netz nicht mehr einschlafen** hält den Rechner erreichbar, solange er am Strom hängt. Ein zweiter Druck stellt die vorherige Zeit wieder ein. Zuklappen und der Energiesparmodus im Startmenü wirken weiterhin.
 - Die Seite lässt sich im Menü des Browsers als App installieren.
 - Der Helfer hat kein eigenes Passwort. Wer die Seite über einen eigenen Server von außen erreichbar macht, muss dort eine Anmeldung davorsetzen.
 

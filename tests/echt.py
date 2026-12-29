@@ -293,13 +293,15 @@ def main():
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
         assert all(b"mAIndory ist gesperrt" in good(f"/extensions/mAIndory/{x}.html") for x in ("index", "editor"))
-        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
+        assert b"mAIndory ist gesperrt" in good("/")
+        for path in ("/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
                      "/mAIndory/settings", "/api/mAIndory/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/mAIndory/../../view", "/mAIndory/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/api/prompt", {"prompt": make})[0] == ask("/api/mAIndory/password", {"old": "", "new": ""})[0] == ask("/api/mAIndory/vault", {"action": "decrypt"})[0] == 423
         assert ask("/api/mAIndory/unlock", {"password": "falsch"})[0] == 400 and ask("/api/queue")[0] == 423
         assert ask("/api/mAIndory/unlock", {"password": "geheim1"})[0] == 200 and good("/api/view?type=output&filename=" + old) == plain
-        assert b"mAIndory ist gesperrt" not in good("/extensions/mAIndory/index.html")
+        page = good("/extensions/mAIndory/index.html")
+        assert b"mAIndory ist gesperrt" not in page and good("/") != page == good("/", Host="maindory.example.com")  # ComfyUI itself only on this PC
         assert good("/extensions/mAIndory/szenen.json")["Hinweis"] and ask.headers["Cache-Control"] == "no-cache"
         # A list of the user is kept as it was written, and can be removed again
         assert ask("/api/userdata/eigene-szenen.json")[0] == 404 and good("/api/userdata/eigene-szenen.json?overwrite=true", '{ "ä":\n 1 }'.encode())

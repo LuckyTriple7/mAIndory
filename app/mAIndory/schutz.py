@@ -403,6 +403,9 @@ async def protect(request, handler):
     path = request.path.removeprefix("/api")
     if path == "/extensions/mAIndory/index.html":
         opened = time.monotonic()
+    # The bare address belongs to ComfyUI. Locked it could not ask for the password, and under an address of its own people expect mAIndory
+    if request.path == "/" and (tresor.locked or request.url.host not in ("127.0.0.1", "localhost")):
+        return web.Response(status=302, headers={"Location": "/extensions/mAIndory/index.html"})
     if tresor.locked and path != "/mAIndory/unlock":
         if path in ("/extensions/mAIndory/index.html", "/extensions/mAIndory/editor.html"):
             return web.FileResponse(os.path.join(os.path.dirname(__file__), "web", "gesperrt.html"))

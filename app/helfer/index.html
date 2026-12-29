@@ -42,13 +42,13 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 <a id="open" hidden>mAIndory öffnen</a>
 <button type="button" id="start" hidden>mAIndory starten</button>
 <button type="button" id="stop" hidden>mAIndory beenden</button>
-<section id="computer" hidden><h2 id="name"></h2><dl id="facts"></dl></section>
+<section id="computer" hidden><h2 id="name"></h2><dl id="facts"></dl><button type="button" id="sleep" hidden></button></section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 // On this PC mAIndory has a port of its own, behind a proxy it has the same address
 $("open").href = (location.port === "8189" ? `http://${location.hostname}:8188` : "") + "/extensions/mAIndory/index.html";
-let busy = false;
+let busy = false, sleep = 0;
 const number = (x, digits = 0) => x.toLocaleString("de", { maximumFractionDigits: digits }), gb = x => number(x / 2 ** 30, x < 100 * 2 ** 30 ? 1 : 0);
 function duration(seconds) {
   const minutes = Math.round(seconds / 60), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
@@ -61,6 +61,9 @@ function showInfo(x) {
   $("now").hidden = !now;
   $("name").textContent = `Laptop ${x.name}`;
   if (x.battery === undefined) $("name").textContent = `Rechner ${x.name}`;
+  sleep = x.sleep;
+  $("sleep").hidden = sleep === undefined;
+  $("sleep").textContent = sleep ? "Am Netz nicht mehr einschlafen" : `Am Netz wieder nach ${duration(x.before)} einschlafen`;
   const rows = [
     ["Prozessor", `${number(x.cpu)} %`, x.cpu],
     ["Arbeitsspeicher", `${gb(x.ram[0])} von ${gb(x.ram[1])} GB`, 100 * x.ram[0] / x.ram[1]],
@@ -112,6 +115,14 @@ async function press(name, text) {
 }
 $("start").onclick = () => press("start", "mAIndory startet ...");
 $("stop").onclick = () => { if (confirm("mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren.")) press("stop", "mAIndory wird beendet ..."); };
+$("sleep").onclick = async () => {
+  const old = sleep;
+  busy = $("sleep").disabled = true;
+  const found = await ask(old ? "awake" : "sleep", { method: "POST" });
+  busy = $("sleep").disabled = false;
+  show(found);
+  if (found.info && !sleep === !old) alert("Windows hat die Änderung nicht übernommen.");
+};
 async function look() {
   if (!busy) {
     const found = await ask("status?info");
