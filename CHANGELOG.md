@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.55.1.0] - 2026-12-29
+### Einstellungen
+- Der zweite Modellordner hat jetzt ein eigenes Feld. Es bleibt leer, solange nur der eingebaute Ordner benutzt wird, und dieser steht zum Vergleich darunter.
+
 ## [0.55.0.0] - 2026-12-29
 ### Meine Bilder
 - Neu: Die Ordner lassen sich mit der Maus an eine beliebige Stelle ziehen, auch Unterordner innerhalb ihrer Zeile. Die Reihenfolge bleibt gespeichert und gilt auch im Explorer und in den Auswahllisten.

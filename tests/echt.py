@@ -330,11 +330,13 @@ def main():
 
         # Settings
         values = good("/api/mAIndory/settings")
-        assert values == {"Bilder": str(bilder), "Modelle": str(base / "models"), "SkySend": "", "Branch": "main"}, values
+        assert values == {"Bilder": str(bilder), "Modelle": "", "SkySend": "", "Branch": "main", "own": str(base / "models")}, values
+        values.pop("own")
         for name, value in (("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
         text = ini.read_text(encoding="utf-8-sig")
+        assert f"Modelle={base / 'models'}\n" in text, "no second folder"
         assert f"Bilder={home / 'Neuer Ördner'}\n" in text and "Branch=dev" in text and "; Kommentar" in text and (home / "Neuer Ördner").is_dir() and text.count("Bilder=") == 1
         read = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", f"[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '{APP.parent / 'einstellungen.ps1'}'; Get-Setting '{ini}' 'Bilder'; "
                                f"Set-Setting '{ini}' @{{}}; Get-Entry '{ini}' 'Verschlüsselung'"], capture_output=True, encoding="utf-8", check=True).stdout.split("\n")
@@ -351,7 +353,7 @@ def main():
         start()
         assert good("/api/mAIndory/families")["second"] == "" and not any(good("/api/mAIndory/families")["places"].values())
         other = second / "Zweite Mödelle"
-        assert ask("/api/mAIndory/settings", {**values, "Modelle": str(other)})[0] == 200 and len(list(other.iterdir())) == 8 and (other / "loras").is_dir()
+        assert ask("/api/mAIndory/settings", {**values, "Modelle": str(other)})[0] == 200 and len(list(other.iterdir())) == 8 and (other / "loras").is_dir() and good("/api/mAIndory/settings")["Modelle"] == str(other)
         server.kill()
         server.wait()
         yaml, own = home / "modellordner.yaml", base / "models"

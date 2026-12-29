@@ -89,12 +89,18 @@ def wrong(values):
 
 @routes.get("/mAIndory/settings")
 async def get_settings(request):
-    return web.json_response({name: entry(name) for name in NAMES})
+    values, own = {name: entry(name) for name in NAMES}, folder_paths.models_dir
+    # The page asks for a second folder; without one mAIndory.ini names ComfyUI's own
+    if os.path.normcase(os.path.normpath(os.path.expandvars(values["Modelle"]))) == os.path.normcase(os.path.normpath(own)):
+        values["Modelle"] = ""
+    return web.json_response({**values, "own": own})
 
 
 @routes.post("/mAIndory/settings")
 async def post_settings(request):
     values = await request.json()
+    if isinstance(values, dict) and values.get("Modelle") == "":
+        values["Modelle"] = folder_paths.models_dir
     problem = await asyncio.to_thread(wrong, values)
     if problem:
         return web.json_response({"error": problem}, status=400)

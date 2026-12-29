@@ -194,7 +194,7 @@ class Maindory:
         vault, job = self.vault, self.vault["job"]
         if request.method == "GET":
             if what == "settings":
-                return reply(self.settings)
+                return reply({**self.settings, "own": "C:\\mAIndory\\ComfyUI\\models"})
             if "job" in query and job["running"]:
                 job["done"] += 1
                 if job["done"] >= job["total"]:

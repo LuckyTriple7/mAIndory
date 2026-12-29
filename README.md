@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.55.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.55.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -159,7 +159,7 @@ Verschlüsselung=aus
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und mAIndory neu starten.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\mAIndory` gehen auch.
-- Einen neuen Modellordner legt das Zahnrad samt allen Unterordnern an.
+- Im Zahnrad heißt der Modellordner **Zweiter Ordner für Modelle und LoRAs**. Bleibt das Feld leer, gilt nur `ComfyUI\models`. Einen neuen Ordner legt mAIndory beim Speichern samt allen Unterordnern an.
 - Vorhandene Dateien werden nicht von selbst verschoben. Modelle und LoRAs lassen sich in der [Übersicht](#benutzen) einzeln auslagern und zurückholen. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
 - `ComfyUI\models` wird immer mitbenutzt, Modelle dürfen auf beide Ordner verteilt sein.
 - Fehlt die Datei, legt mAIndory sie beim nächsten Start neu an. Nach dem Verschieben des Installationsordners die Pfade anpassen.

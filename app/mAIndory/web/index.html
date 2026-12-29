@@ -1183,9 +1183,9 @@ document.getElementById("splash").focus();
   <form id="iniForm">
     <label for="iniBilder">Ordner für fertige Bilder</label>
     <input id="iniBilder" required autocomplete="off" spellcheck="false">
-    <label for="iniModelle">Ordner mit Modellen und LoRAs</label>
-    <input id="iniModelle" required autocomplete="off" spellcheck="false" aria-describedby="iniModelleInfo">
-    <p id="iniModelleInfo">Ein anderer Ordner kommt als zweiter dazu, der eingebaute <b>ComfyUI\models</b> wird immer mitbenutzt. mAIndory legt den neuen mit allen Unterordnern an. Danach verschieben Pfeile unter „Modelle und LoRAs ansehen“ die Dateien zwischen beiden.</p>
+    <label for="iniModelle">Zweiter Ordner für Modelle und LoRAs (optional)</label>
+    <input id="iniModelle" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\KI\Modelle" aria-describedby="iniModelleInfo">
+    <p id="iniModelleInfo">Zum Auslagern, zum Beispiel auf eine andere Festplatte. Der Ordner wird beim Speichern mit allen Unterordnern angelegt. Nach dem Neustart steht unter „Modelle und LoRAs ansehen“ neben jeder Datei ein Pfeil: → lagert sie aus, ← holt sie zurück.<br>Der erste Ordner bleibt immer: <b id="iniOwn"></b></p>
     <label for="iniSkySend">SkySend-Server zum Teilen (optional)</label>
     <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
     <label for="iniBranch">Neue Versionen von mAIndory</label>
@@ -1379,7 +1379,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.55.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.55.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1566,6 +1566,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     const values = await ask("settings");
     for (const name of INI) $("ini" + name).value = values[name];
     $("iniBranch").value ||= "main"; // empty means the same
+    $("iniOwn").textContent = values.own ?? "ComfyUI\\models";
     await readVault();
   });
   if (vault?.missing) $("recoverCode").focus();
