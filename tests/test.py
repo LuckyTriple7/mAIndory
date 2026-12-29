@@ -2427,6 +2427,22 @@ def test_preset_editor():
         page.click("#setupForm .primary")
         k.wait_text("#setupEditInfo", "Gespeichert")
         assert saved() == {"Paar": first}, saved()
+        # A copy takes what the window shows, the original stays as it was saved
+        page.locator("#setupParts textarea").first.fill("Im Wald")
+        page.click("#setupCopy")
+        k.wait_text("#setupEditInfo", "Kopiert")
+        assert saved()["Paar"] == first and saved()["Paar (Kopie)"] == {**first, "prompt": saved()["Paar (Kopie)"]["prompt"]} and saved()["Paar (Kopie)"]["prompt"]["scene"] == "Im Wald", saved()
+        assert k.value("#setupName") == k.value("#setupPick") == "Paar (Kopie)" and page.evaluate("document.activeElement.id") == "setupName" and k.value("#setup") == "Paar"
+        page.check("#setupPrivate")
+        page.click("#setupCopy")
+        page.wait_for_function("document.querySelector('#setupPick').value === 'Paar (Kopie 2)'")
+        assert page.is_checked("#setupPrivate") and k.stored["/userdata/private-folders.json"]["setups"] == ["Paar (Kopie 2)"] and len(saved()) == 3
+        page.click("#setupDrop")
+        page.wait_for_function("document.querySelector('#setupPick').options.length === 2")
+        page.select_option("#setupPick", "Paar (Kopie)")
+        page.click("#setupDrop")
+        page.wait_for_function("document.querySelector('#setupPick').options.length === 1")
+        assert saved() == {"Paar": first} and k.value("#setupName") == "Paar"
         # One figure alone is refused, also in a closed part
         part = page.locator("#setupParts details").nth(2)
         part.locator("select").nth(1).select_option("")
@@ -4110,6 +4126,8 @@ def test_modelle_bewerten():
         page.click("#modelMark")
         page.wait_for_selector("#modelMark:text('★')")
         assert order()[0] == [KREA, "★"] and page.evaluate("document.querySelector('#model').selectedOptions[0].text") == text and "★ gut" in page.get_attribute("#modelMark", "title")
+        official = page.evaluate("Object.fromEntries([...document.querySelector('#model').options].map(o => [o.value, o.dataset.official]))")
+        assert official[KREA] == official[FLUX] == "✓" and official[REBUILT] == "", official
         # It survives a restart
         k.open()
         page.wait_for_selector("#modelMark:text('★')")

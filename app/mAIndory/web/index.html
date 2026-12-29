@@ -183,9 +183,13 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
   .marked { align-items: center; padding: 8px 8px 8px 16px; }
   .marked::picker-icon { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 1px 0 auto; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .marked::picker(select) { margin: 4px 0; padding: 4px; color: var(--text); background: var(--field); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px #0004; }
-  .marked option { gap: 8px; min-height: 32px; padding: 4px 8px; border-radius: 4px; }
-  .marked option:is(:hover, :focus):not(:disabled) { background: var(--raised); outline: none; }
-  .marked option::after { content: attr(data-mark); margin-left: auto; padding-left: 12px; font-size: 16px; }
+  .marked option { gap: 8px; min-height: 32px; padding: 4px 8px; border-radius: 4px; outline: none; }
+  .marked option:is(:hover, :focus):not(:disabled, :checked) { background: var(--raised); }
+  /* Two columns at the right: official or not, then the own mark. The chosen one gets a colour, as the usual tick would look like "official" */
+  .marked option::checkmark { display: none; }
+  .marked option:checked { background: color-mix(in srgb, var(--accent) 16%, var(--field)); font-weight: 600; }
+  .marked option::before { content: attr(data-official); order: 1; margin-left: auto; padding-left: 12px; color: light-dark(#1b7a3c, #7ddc9a); }
+  .marked option::after { content: attr(data-mark); order: 2; flex: none; width: 16px; text-align: center; font-size: 16px; }
 }
 [data-mark="★"]::after, .mark[data-mark="★"] { color: var(--accent) !important; }
 [data-mark="✕"]::after, .mark[data-mark="✕"] { color: light-dark(#b3261e, #ff8a80) !important; }
@@ -1158,7 +1162,7 @@ document.getElementById("splash").focus();
     <label class="check" id="setupPrivateBox"><input type="checkbox" id="setupPrivate" autocomplete="off"> Privat, Alt+P blendet Privates aus und wieder ein</label>
     <div id="setupParts"></div>
     <p id="setupEditInfo" role="status"></p>
-    <div id="setupActions"><button class="primary">Speichern</button><button id="setupUse">Speichern und laden</button><button type="button" id="setupDrop">Löschen</button><button type="button" id="setupClose">Schließen</button></div>
+    <div id="setupActions"><button class="primary">Speichern</button><button id="setupUse">Speichern und laden</button><button type="button" id="setupCopy" title="Legt ein neues Preset mit den Werten dieses Fensters an, das vorhandene bleibt, wie es gespeichert ist">Kopieren</button><button type="button" id="setupDrop">Löschen</button><button type="button" id="setupClose">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="widener" aria-labelledby="widenTitle">
@@ -1409,7 +1413,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.62.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.63.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2631,9 +2635,10 @@ function showNames() {
     o.dataset.label ??= o.text; // what the page calls it
     o.text = modelNames.all[o.value] || o.dataset.label;
     o.title = o.value;
-    const mark = modelMarks.all[o.value] ?? "";
-    o.dataset.mark = mark;
-    if (!CSS.supports("appearance", "base-select")) o.label = [o.text, mark].filter(Boolean).join("  ");
+    const mark = modelMarks.all[o.value] ?? "", official = MODELS[o.value] ? "✓" : "";
+    Object.assign(o.dataset, { mark, official });
+    if (official) o.title += " (✓ offiziell)";
+    if (!CSS.supports("appearance", "base-select")) o.label = [o.text, official, mark].filter(Boolean).join("  ");
   }
   const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
   $("model").append(...[...$("model").options].sort((a, b) => MARK_ORDER.indexOf(a.dataset.mark) - MARK_ORDER.indexOf(b.dataset.mark) || byName(a.text, b.text)));
@@ -3068,7 +3073,7 @@ function groupOf(file, family) {
 }
 const loraRow = name => loraRows().find(row => row.dataset.name === name);
 const browserFiles = () => [
-  ...[...$("model").options].map(o => ({ file: o.value, isModel: true, label: o.text.replace(" (umgebautes Modell)", ""), tags: tagsOf(o.value, modelTags), family: familyOf(o.value), note: MODELS[o.value] ? "Original" : "Umgebautes Modell" })),
+  ...[...$("model").options].map(o => ({ file: o.value, isModel: true, label: o.text.replace(" (umgebautes Modell)", ""), tags: tagsOf(o.value, modelTags), family: familyOf(o.value), note: MODELS[o.value] ? "✓ Offiziell" : "Umgebautes Modell" })),
   ...loraRows().map(row => ({ file: row.dataset.name, isModel: false, label: shownName(row.dataset.name), tags: tagsOf(row.dataset.name), family: row.dataset.family, note: row.dataset.family.startsWith("ganzes Modell") ? row.dataset.family : "" })),
 ].map(x => ({ ...x, group: groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
 const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
@@ -5641,6 +5646,24 @@ $("setupForm").onsubmit = async e => {
   $("setup").value = name;
   await $("setup").onchange();
 };
+// What the window shows becomes a preset of its own, the old one stays as it was saved
+$("setupCopy").onclick = async () => {
+  const next = readSetup(), old = $("setupPick").value, info = $("setupEditInfo"), secret = $("setupPrivate").checked;
+  if (!next) return;
+  await setups.load().catch(() => {}); // changeSetups reports it
+  const taken = new Set(Object.keys(setups.all).map(x => x.toLowerCase())), base = old.replace(/ \(Kopie(?: \d+)?\)$/, "").slice(0, 66).trim();
+  let name = `${base} (Kopie)`;
+  for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} (Kopie ${i})`;
+  try { if (secret) await setMark("setups", name, true); } // first, so a private one is never in the open
+  catch { info.textContent = "Das Preset konnte nicht kopiert werden. Läuft das Programm noch?"; return; }
+  const saved = await changeSetups(all => { all[name] = next; }, $("setup").value, `Kopiert. „${old}“ ist unverändert.`);
+  info.textContent = $("setupInfo").textContent;
+  if (!saved) return;
+  editSetup(editedSetup = name);
+  $("setupEdit").scrollTop = 0;
+  $("setupName").focus();
+  $("setupName").select();
+};
 $("setupDrop").onclick = async () => {
   const name = $("setupPick").value, shown = $("setup").value;
   if (!confirm(`Preset „${name}“ löschen?`)) return;
@@ -7093,7 +7116,7 @@ const GOALS = [
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
   ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen", "browserOpen"],
   ["Preset auswählen", "Formular", "vorlage laden speichern", "setup"],
-  ["Presets bearbeiten", "Fenster", "vorlage umbenennen löschen", "setupOpen"],
+  ["Presets bearbeiten", "Fenster", "vorlage umbenennen kopieren duplizieren löschen", "setupOpen"],
   ["Prompt verfeinern", "Formular", "sprachmodell ausschreiben verbessern", "refine"],
   ["Szenen, eine pro Zeile", "Formular", "szenenliste mehrere", "scenesFold"],
   ["Zufällig abwechseln", "Formular", "wildcards merkmale", "randomFold"],

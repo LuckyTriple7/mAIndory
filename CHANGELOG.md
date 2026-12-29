@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.63.0.0] - 2026-12-29
+### Presets
+- Neu: **Kopieren** im Fenster **Presets bearbeiten** legt aus dem gezeigten Preset ein neues an, zum Beispiel „Strand (Kopie)“. Der Name ist gleich zum Ändern markiert, das alte Preset bleibt unverändert.
+
+### Modelle
+- Offizielle Modelle haben in der Modellliste und in der Übersicht ein grünes ✓, zusätzlich zur eigenen Bewertung. Das gewählte Modell ist in der Liste jetzt farbig hinterlegt.
+
 ## [0.62.1.0] - 2026-12-29
 ### Modelle
 - **Krea 2 Turbo INT8** (`krea2_turbo_int8_convrot.safetensors`) wird als offizielles Modell erkannt und geht damit auch bei Fotos.
