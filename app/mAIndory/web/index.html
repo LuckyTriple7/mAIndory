@@ -194,6 +194,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 [data-mark="★"]::after, .mark[data-mark="★"] { color: var(--accent) !important; }
 [data-mark="✕"]::after, .mark[data-mark="✕"] { color: light-dark(#b3261e, #ff8a80) !important; }
 .mark { width: 24px; font-size: 16px; }
+.rated::after { content: attr(data-mark); margin-left: 8px; }
 #modelTags { margin: 8px 0 0; }
 #modelTags:empty { display: none; }
 #modelHead button, #modelHead a { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
@@ -1060,6 +1061,7 @@ document.getElementById("splash").focus();
     <section aria-label="LoRAs">
       <h3 id="browserPlace"></h3>
       <input type="search" id="browserLoraText" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)">
+      <div id="browserLoraMarks" class="choices" role="group" aria-label="LoRAs nach Bewertung filtern"></div>
       <div id="browserTags" class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div>
       <div id="browserLoras"></div>
     </section>
@@ -1434,7 +1436,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.65.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.66.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2497,7 +2499,7 @@ async function listLoras() {
     }
     if (sortOut()) $("model").onchange();
     showFamily();
-    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
     await samplersReady;
     for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
     showDefaults();
@@ -2563,7 +2565,7 @@ const setMark = (kind, name, on) => privacy.change(all => { all[kind] = [...(all
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAbouts = loraStore("lora-abouts.json"), modelAbouts = loraStore("model-abouts.json"); // a short text of the user, shown under the mouse
-const modelMarks = loraStore("model-marks.json"); // "★", "?" or "✕"
+const modelMarks = loraStore("model-marks.json"), loraMarks = loraStore("lora-marks.json"); // "★", "?" or "✕"
 const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => isOut("loras", lora) ? "Private LoRA" : loraNames.all[lora] || plainName(lora), shownModel = model => isOut("models", model) ? "Privates Modell" : modelNames.all[model] || plainName(model);
@@ -2624,24 +2626,26 @@ async function saveField(store, lora, value, field, info) {
     return false;
   }
 }
-// How good a model is, to tell them apart and to sort some out. It only is a note, nothing is moved or deleted
+// How good a model or LoRA is, to tell them apart and to sort some out. It only is a note, nothing is moved or deleted
 const RATINGS = { "★": "gut, behalten", "?": "noch testen", "✕": "aussortieren" }, MARK_ORDER = ["★", "?", "", "✕"];
-function markButton(file, label, button = document.createElement("button")) {
-  const mark = modelMarks.all[file] ?? "", title = `Bewertung: ${RATINGS[mark] ?? "keine"}. Ein Klick wechselt zwischen ★ gut, ? testen, ✕ aussortieren und keiner`;
-  Object.assign(button, { type: "button", className: "mark", textContent: mark || "☆", title, ariaLabel: `${label}: ${title}`, onclick: () => changeMark(file) });
+function markButton(file, isModel, label, button = document.createElement("button")) {
+  const mark = (isModel ? modelMarks : loraMarks).all[file] ?? "", title = `Bewertung: ${RATINGS[mark] ?? "keine"}. Ein Klick wechselt zwischen ★ gut, ? testen, ✕ aussortieren und keiner`;
+  Object.assign(button, { type: "button", className: "mark", textContent: mark || "☆", title, ariaLabel: `${label}: ${title}`, onclick: () => changeMark(file, isModel) });
   button.dataset.mark = mark;
   return button;
 }
-async function changeMark(file) {
+async function changeMark(file, isModel) {
   const steps = ["", ...Object.keys(RATINGS)];
   try {
     // Read when it is its turn, so quick clicks each count
-    await modelMarks.change(all => {
+    await (isModel ? modelMarks : loraMarks).change(all => {
       const next = steps[(steps.indexOf(all[file] ?? "") + 1) % steps.length];
       if (next) all[file] = next;
       else delete all[file];
     });
-    showNames();
+    // The LoRAs are only sorted again later, or the next one would slip under the mouse
+    if (isModel) showNames();
+    else markButton(file, false, shownName(file), loraRow(file).querySelector(".mark"));
     if ($("browser").open) showBrowser();
   } catch {
     const said = "Die Bewertung konnte nicht gespeichert werden. Läuft das Programm noch?";
@@ -2670,7 +2674,8 @@ function showNames() {
   const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
   $("model").append(...[...$("model").options].sort((a, b) => MARK_ORDER.indexOf(a.dataset.mark) - MARK_ORDER.indexOf(b.dataset.mark) || byName(a.text, b.text)));
   $("model").value = model; // moving an option can deselect it
-  $("loras").append(...loraRows().sort((a, b) => byName(shownName(a.dataset.name), shownName(b.dataset.name))));
+  const rank = row => MARK_ORDER.indexOf(loraMarks.all[row.dataset.name] ?? "");
+  $("loras").append(...loraRows().sort((a, b) => rank(a) - rank(b) || byName(shownName(a.dataset.name), shownName(b.dataset.name))));
   if ($("tagEditor").open) showEditorTitle();
   showCompare();
   showFaceModels();
@@ -2740,7 +2745,7 @@ function sourceLink(address, name) {
 const showModelLink = () => {
   const { value, text } = $("model").selectedOptions[0];
   $("modelLink").replaceChildren(sourceLink(modelLinks.all[value], text));
-  markButton(value, text, $("modelMark"));
+  markButton(value, true, text, $("modelMark"));
 };
 const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
 const allTags = (store = loraTags) => [...new Set(Object.entries(store.all).filter(([name]) => !isOut(store === modelTags ? "models" : "loras", name)).flatMap(([, tags]) => tags))].sort((a, b) => a.localeCompare(b, "de"));
@@ -2822,7 +2827,7 @@ const tagSigns = tags => tags.map(x => Object.assign(document.createElement("spa
 function showTags() {
   for (const row of loraRows()) {
     const name = row.dataset.name;
-    row.querySelector(".tags").replaceChildren(...lockSign("loras", name), ...tagSigns(tagsOf(name)), wordButton(row), editButton(name, false, shownName(name)), sourceLink(loraLinks.all[name], shownName(name)));
+    row.querySelector(".tags").replaceChildren(markButton(name, false, shownName(name)), ...lockSign("loras", name), ...tagSigns(tagsOf(name)), wordButton(row), editButton(name, false, shownName(name)), sourceLink(loraLinks.all[name], shownName(name)));
   }
   showWordSearch();
   showPair();
@@ -3115,7 +3120,17 @@ function modelFor(row) {
   const able = [...$("model").options].map(o => o.disabled ? "" : o.value).filter(x => x && familyOf(x) === row.dataset.family), group = groupOf(row.dataset.name, row.dataset.family);
   return able.find(x => groupOf(x, familyOf(x)) === group) ?? able[0];
 }
-let browserMark = "", markedFiles = []; // the files that had this mark when it was chosen: they stay, or a click would push the next one under the mouse
+// files: those that had the mark when it was chosen. They stay, or a click would push the next one under the mouse
+const modelMarked = { mark: "", files: [] }, loraMarked = { mark: "", files: [] }, hasMark = (filter, x) => !filter.mark || filter.files.includes(x.file);
+function markChips(box, files, marks, filter) {
+  const count = mark => files.filter(x => marks.all[x.file] === mark).length, used = Object.keys(RATINGS).filter(mark => mark === filter.mark || count(mark));
+  tagButtons(box, used, mark => mark === filter.mark, mark => {
+    filter.mark = mark === filter.mark ? "" : mark;
+    filter.files = Object.keys(marks.all).filter(x => marks.all[x] === filter.mark);
+    showBrowser();
+  }, mark => `${mark} ${RATINGS[mark]} (${count(mark)})`);
+  box.hidden = !used.length;
+}
 let browserPlace = "", coverPictures = []; // browserPlace: LoRAs that belong to no model here, "" for those of the chosen model
 const browserTags = new Set();
 const PLACE_HINTS = {
@@ -3131,15 +3146,9 @@ function showBrowser() {
     return x => words.every(word => [x.file, x.label, x.isModel ? x.group : "", ...x.tags].join("\n").toLowerCase().includes(word));
   };
   const groupsOf = (list, first) => [...new Set(list.map(x => x.group))].sort((a, b) => (b === first) - (a === first) || a.localeCompare(b, "de"));
-  const marks = Object.keys(RATINGS).filter(x => x === browserMark || models.some(y => modelMarks.all[y.file] === x));
-  tagButtons($("browserMarks"), marks, x => x === browserMark, x => {
-    browserMark = x === browserMark ? "" : x;
-    markedFiles = models.map(y => y.file).filter(y => modelMarks.all[y] === browserMark);
-    showBrowser();
-  }, x => `${x} ${RATINGS[x]} (${models.filter(y => modelMarks.all[y.file] === x).length})`);
-  $("browserMarks").hidden = !marks.length;
+  markChips($("browserMarks"), models, modelMarks, modelMarked);
   // By name only, so a card stays in its place while its mark changes
-  const found = models.filter(search("browserModelText")).filter(x => !browserMark || markedFiles.includes(x.file)).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
+  const found = models.filter(search("browserModelText")).filter(x => hasMark(modelMarked, x)).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
   $("browserModels").replaceChildren(...groupsOf(found).flatMap(name => [element("h4", name), ...found.filter(x => x.group === name).map(fileCard)]));
   if (!found.length) $("browserModels").append(element("p", "Nichts gefunden."));
 
@@ -3153,7 +3162,8 @@ function showBrowser() {
   $("browserPlace").textContent = `${browserPlace || `LoRAs für ${model?.label ?? "dieses Modell"}`} (${here.length})`;
   $("browserTags").hidden = !tags.length;
   tagButtons($("browserTags"), tags, tag => browserTags.has(tag), tag => { if (!browserTags.delete(tag)) browserTags.add(tag); showBrowser(); });
-  const matches = search("browserLoraText"), chosen = new Set(chosenLoras().map(x => x.name)), wanted = x => matches(x) && (!browserTags.size || x.tags.some(tag => browserTags.has(tag)));
+  markChips($("browserLoraMarks"), here, loraMarks, loraMarked);
+  const matches = search("browserLoraText"), chosen = new Set(chosenLoras().map(x => x.name)), wanted = x => matches(x) && hasMark(loraMarked, x) && (!browserTags.size || x.tags.some(tag => browserTags.has(tag)));
   const cards = list => {
     const grid = Object.assign(document.createElement("div"), { className: "cards" });
     grid.append(...[...list].sort((a, b) => chosen.has(b.file) - chosen.has(a.file)).map(fileCard));
@@ -3179,7 +3189,7 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), ...isModel ? [markButton(file, label)] : [], editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), markButton(file, isModel, label), editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
@@ -3313,7 +3323,7 @@ function baseSearch(element) {
   return [go, info];
 }
 $("browserOpen").onclick = async () => {
-  $("browserModelText").value = $("browserLoraText").value = browserPlace = browserMark = "";
+  $("browserModelText").value = $("browserLoraText").value = browserPlace = modelMarked.mark = loraMarked.mark = "";
   browserTags.clear();
   $("browser").showModal();
   showBrowser();
@@ -3327,6 +3337,7 @@ $("browserOpen").onclick = async () => {
   } catch { /* the overview also works without pictures */ }
 };
 $("browserModelText").oninput = $("browserLoraText").oninput = showBrowser;
+$("browser").addEventListener("close", showNames); // sorts by the new marks
 $("browserClose").onclick = () => { $("browser").close(); jumpTo("scene"); };
 $("tagEditor").onclose = () => { if ($("browser").open) showBrowser(); };
 
@@ -4272,7 +4283,9 @@ function showPicks(dialog) {
     line.dataset.find = [name, shownName(name), ...tagsOf(name)].join(" ").toLowerCase();
     label.className = "check";
     label.title = loraAbouts.all[name] ?? "";
-    words.append(shownName(name), ...info ? [Object.assign(document.createElement("small"), { textContent: info })] : []);
+    const rated = Object.assign(document.createElement("span"), { className: "rated" });
+    rated.dataset.mark = loraMarks.all[name] ?? "";
+    words.append(shownName(name), ...rated.dataset.mark ? [rated] : [], ...info ? [Object.assign(document.createElement("small"), { textContent: info })] : []);
     label.append(tick, words);
     line.append(label, strength);
     return line;
@@ -7149,7 +7162,7 @@ const GOALS = [
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+9"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
-  ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen", "browserOpen"],
+  ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen bewerten stern aussortieren", "browserOpen"],
   ["Preset auswählen", "Formular", "vorlage laden speichern", "setup"],
   ["Presets bearbeiten", "Fenster", "vorlage umbenennen kopieren duplizieren löschen", "setupOpen"],
   ["Prompt verfeinern", "Formular", "sprachmodell ausschreiben verbessern", "refine"],

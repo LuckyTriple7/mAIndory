@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.66.0.0] - 2026-12-29
+### LoRAs
+- Neu: Auch LoRAs lassen sich mit ★, ? und ✕ bewerten, im Formular und in der Übersicht. Gute stehen oben, aussortierte unten, und in der Übersicht lässt sich danach filtern. In **Charaktere** und **Szenen** steht das Zeichen hinter dem Namen.
+
 ## [0.65.0.0] - 2026-12-29
 ### LoRAs und Modelle
 - Neu: Beim Stift lässt sich eine **kurze Beschreibung** eintragen. Sie erscheint beim Zeigen mit der Maus auf den Namen: im Formular, in der Übersicht und in den LoRA-Listen von **Charaktere** und **Szenen**. Bei LoRAs steht dort nicht mehr der Dateiname, er steht weiter oben im Fenster hinter dem Stift.

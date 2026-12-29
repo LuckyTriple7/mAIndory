@@ -220,7 +220,7 @@ def test_buehne():
 def test_rufname():
     with maindory() as k:
         row = k.page.locator('.lora[data-name="stil.safetensors"]')
-        row.locator(".tags button").click()
+        row.locator(".tags .edit").click()
         k.page.fill("#nameNew", "Kim (neu)")
         k.page.fill("#wordNew", " k1m$& neu ")
         k.page.click("#tagClose")
@@ -4268,6 +4268,42 @@ def test_modelle_bewerten():
         mine.click()
         page.wait_for_function("name => document.querySelector(`#browserModels .card[data-name='${name}'] .mark`).textContent === '?'", arg=KREA)
         assert cards() == before and k.value("#model") == KREA
+
+
+def test_loras_bewerten():
+    """LoRAs have the same marks. Nothing moves while clicking, the order follows later."""
+    with maindory() as k:
+        page, first, second = k.page, "stil.safetensors", "zweite.safetensors"
+        order = lambda: page.evaluate("loraRows().map(x => x.dataset.name).filter(x => x === 'stil.safetensors' || x === 'zweite.safetensors')")
+        sign = lambda name, mark, where=".lora": page.wait_for_function("([where, name, mark]) => document.querySelector(`${where}[data-name='${name}'] .mark`).textContent === mark", arg=[where, name, mark])
+        sign(first, "☆")
+        button = page.locator(f".lora[data-name='{first}'] .mark")
+        for _ in range(3): button.click()
+        sign(first, "✕")
+        page.locator(f".lora[data-name='{second}'] .mark").click()
+        sign(second, "★")
+        assert k.stored["/userdata/lora-marks.json"] == {first: "✕", second: "★"} and order() == [first, second] and "/userdata/model-marks.json" not in k.stored
+        k.open()
+        sign(first, "✕")
+        assert order() == [second, first]
+
+        page.click("#browserOpen")
+        cards = lambda: page.evaluate("[...document.querySelectorAll('#browserLoras .card')].map(x => x.dataset.name)")
+        assert cards() == [second, first] and page.is_hidden("#browserMarks")
+        page.click("#browserLoraMarks button:text('✕ aussortieren (1)')")
+        assert cards() == [first]
+        page.click("#browserLoras .mark")
+        sign(first, "☆", "#browserLoras .card")
+        assert cards() == [first] and k.stored["/userdata/lora-marks.json"] == {second: "★"}
+        page.locator("#browserLoras .mark").click()
+        sign(first, "★", "#browserLoras .card")
+        page.click("#browserLoraMarks button:text('✕')")
+        assert cards() == [second, first]
+        page.click("#browserClose")
+        page.wait_for_function("loraRows()[0].dataset.name === 'stil.safetensors'")
+        sign(first, "★")
+        page.click("#makerOpen")
+        assert page.locator(f"#makerTop .pickRow[data-name='{first}'] .rated").get_attribute("data-mark") == "★"
 
 
 def test_formular_bild_waehlen():
