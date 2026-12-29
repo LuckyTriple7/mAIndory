@@ -116,6 +116,14 @@ def main():
         old = run(make)
         plain = (bilder / old).read_bytes()
         assert plain.startswith(b"\x89PNG") and good("/api/view?type=output&filename=" + old) == plain
+        (bilder / "Training" / "x").mkdir(parents=True)
+        (bilder / "Training" / "x" / "001.txt").write_bytes(b"12345")
+        (base / "models" / "loras" / "a.txt").write_bytes(b"123")
+        room, box = good("/api/mAIndory/space"), good("/api/mAIndory/system")
+        assert (room["groups"]["pictures"], room["groups"]["training"], room["groups"]["loras"], room["groups"]["models"]) == ([len(plain), 1], [5, 1], [3, 1], [0, 0]), room
+        assert room["groups"]["program"][1] < 1000 and len(room["drives"]) == 1 and 0 < room["drives"][0]["free"] < room["drives"][0]["total"], room
+        assert box["cpu"] and box["cores"][1] and box["system"].startswith("Windows 1") and box["torch"] and all(len(x) == 3 for x in box["gpus"]), box
+        shutil.rmtree(bilder / "Training")
         state = good("/api/mAIndory/vault")
         assert (state["on"], state["encrypted"], state["total"], state["missing"]) == (False, 0, 1, False), state
         assert vault(action="on")[0] == 400, "without a key"
@@ -282,7 +290,7 @@ def main():
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
         assert all(b"mAIndory ist gesperrt" in good(f"/extensions/mAIndory/{x}.html") for x in ("index", "editor"))
-        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault",
+        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space",
                      "/mAIndory/settings", "/api/mAIndory/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/mAIndory/../../view", "/mAIndory/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/api/prompt", {"prompt": make})[0] == ask("/api/mAIndory/password", {"old": "", "new": ""})[0] == ask("/api/mAIndory/vault", {"action": "decrypt"})[0] == 423

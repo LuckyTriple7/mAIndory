@@ -53,6 +53,7 @@ class Maindory:
         self.jobs, self.pictures, self.stored, self.uploads, self.errors = [], {}, {}, {}, []
         self.deleted, self.posts = [], []
         self.file_status = 200  # answer when a model or LoRA is deleted
+        self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.failure = None  # what the next job reports instead of a picture
         self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
@@ -90,6 +91,11 @@ class Maindory:
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
         if path == "/mAIndory/load":
             return reply({"cpu": 5, "cpu_temp": 40, "ram": [1, 2]})
+        if path == "/mAIndory/system":
+            return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
+        if path == "/mAIndory/space":
+            names = ("loras", "models", "encoders", "others", "training", "pictures", "uploads", "program")
+            return reply({"groups": {x: [2**29 * i, i] for i, x in enumerate(names)}, "drives": [{"name": "D:\\", "free": 2**30, "total": 2**31}]}, self.space_status)
         if path == "/mAIndory/version":
             return reply({"comfy": "0.50.0", "branch": "dev"})
         if path == "/mAIndory/share":

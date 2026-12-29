@@ -137,7 +137,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
-#help, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+#help, #system, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 #hints::backdrop { background: #0009; }
 #hints { width: min(600px, calc(100% - 32px)); }
 #hints p { margin: 0 0 16px; font-size: 13px; color: var(--second); }
@@ -579,16 +579,18 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #settingsClose { margin-top: 32px; }
 #keyHint, #dataHint { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 16px; padding: 12px; background: var(--raised); border-radius: 8px; }
 #keyHint button { background: var(--field); }
-#help { outline: none; } /* gets the focus itself, so it opens at the top */
+#help, #system { outline: none; } /* get the focus themselves, so they open at the top */
 #logo { display: block; width: 100%; height: auto; margin: 16px 0; padding: 16px; border-radius: 12px; background: #fff; } /* white in both themes, the dark letters need it */
-#help p { margin: 4px 0 0; color: var(--second); }
-#help h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+#help p, #system p { margin: 4px 0 0; color: var(--second); }
+#help h3, #system h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
 #help a { margin-right: 16px; color: var(--text); }
-#helpClose { margin-top: 24px; }
-#updateCheck { margin-top: 12px; }
-#keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
-#keys dt { font-weight: 500; }
-#keys dd { margin: 0; color: var(--second); }
+#helpClose, #systemClose { margin-top: 24px; }
+#updateCheck, #systemOpen { margin: 12px 8px 0 0; }
+#keys, #system dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+#keys dt, #system dt { font-weight: 500; }
+#keys dd, #system dd { margin: 0; color: var(--second); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#system #spaceList { grid-template-columns: minmax(0, 1fr) max-content max-content; }
+#spaceList dd { text-align: right; }
 .facts { margin: 0; }
 .facts dd button { display: block; min-height: 32px; margin-top: 8px; padding: 4px 12px; font-size: 13px; }
 .facts dt { font-size: 13px; color: var(--second); }
@@ -1344,8 +1346,8 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.50.0.0</span><span id="comfyVersion"></span></p>
-  <button type="button" id="updateCheck">Nach neuer Version suchen</button>
+  <p>mAIndory <span id="version">0.51.0.0</span><span id="comfyVersion"></span></p>
+  <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
@@ -1382,6 +1384,17 @@ document.getElementById("splash").focus();
   </dl>
   <p id="helpLinks"><a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
   <button type="button" id="helpClose">Schließen</button>
+</dialog>
+<dialog id="system" tabindex="-1" aria-labelledby="systemTitle">
+  <h2 id="systemTitle">Systeminfo</h2>
+  <h3>Computer</h3>
+  <dl id="systemList"></dl>
+  <h3>Speicherplatz</h3>
+  <dl id="spaceList"></dl>
+  <p id="spaceInfo" role="status"></p>
+  <h3>Laufwerke</h3>
+  <dl id="driveList"></dl>
+  <button type="button" id="systemClose">Schließen</button>
 </dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
   <h2 id="trainTitle">Als Trainingsbilder speichern</h2>
@@ -1651,6 +1664,32 @@ $("updateCheck").onclick = async () => {
   $("updateCheck").disabled = false;
 };
 $("helpClose").onclick = () => $("help").close();
+const inGb = bytes => (bytes / 2 ** 30).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); // counted as Windows does
+const SPACE = { pictures: "Meine Bilder, auch im Papierkorb", training: "Trainingsbilder", models: "Modelle", loras: "LoRAs", encoders: "Textencoder und VAE", others: "Weitere Modelle", uploads: "Hochgeladenes und Zwischenbilder", program: "Programm (ComfyUI, Python)" };
+$("systemOpen").onclick = async () => {
+  const fill = (id, rows) => $(id).replaceChildren(...rows.filter(([, value]) => value).flatMap(row => row.map((text, i) => Object.assign(document.createElement(i ? "dd" : "dt"), { textContent: text }))));
+  const size = bytes => bytes < 2 ** 30 ? `${Math.ceil(bytes / 2 ** 20)} MB` : `${inGb(bytes)} GB`, files = n => `${n.toLocaleString("de-DE")} ${n === 1 ? "Datei" : "Dateien"}`;
+  for (const id of ["systemList", "spaceList", "driveList"]) $(id).replaceChildren();
+  $("spaceInfo").textContent = "Wird gezählt …";
+  $("system").showModal();
+  $("system").focus();
+  try {
+    const counted = api("/api/mAIndory/space");
+    counted.catch(() => {}); // reported below, also if the first answer fails
+    const x = await api("/api/mAIndory/system"), [cores, threads] = x.cores;
+    fill("systemList", [
+      ...(x.gpus.length ? x.gpus.flatMap(([name, memory, driver]) => [["Grafikkarte", name], ["Grafikspeicher", Number(memory) ? size(memory * 2 ** 20) : ""], ["Grafiktreiber", driver]]) : [["Grafikkarte", "Keine NVIDIA-Karte gefunden"]]),
+      ["Prozessor", x.cpu], ["Kerne", cores ? `${cores}, mit ${threads} Threads` : ""], ["Arbeitsspeicher", size(x.ram)], ["System", x.system],
+      ["mAIndory", $("version").textContent], ["ComfyUI", x.comfy], ["Python", x.python], ["PyTorch", x.torch + (x.cuda ? `, CUDA ${x.cuda}` : "")]]);
+    const { groups, drives } = await counted, sum = i => Object.values(groups).reduce((all, group) => all + group[i], 0);
+    fill("spaceList", [...Object.entries(SPACE).map(([id, name]) => [name, size(groups[id][0]), files(groups[id][1])]), ["Zusammen", size(sum(0)), files(sum(1))]]);
+    fill("driveList", drives.map(({ name, free, total }) => [name, `${size(free)} frei von ${size(total)}`]));
+    $("spaceInfo").textContent = "";
+  } catch {
+    $("spaceInfo").textContent = "Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken.";
+  }
+};
+$("systemClose").onclick = () => $("system").close();
 showTheme();
 
 // Scales a shape to the chosen megapixels, with sides divisible by 16.
@@ -4872,13 +4911,13 @@ const plainName = name => name.replace(/\.safetensors$/i, "");
 async function showLoad() {
   if (!document.hidden) {
     try {
-      const x = await api("/api/mAIndory/load"), gb = bytes => (bytes / 2 ** 30).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const x = await api("/api/mAIndory/load");
       const rows = [["CPU", x.cpu, x.cpu_temp], ["GPU", x.gpu, x.gpu_temp], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
       $("load").replaceChildren(...rows.map(([name, value, heat]) => {
         const label = document.createElement("span"), meter = document.createElement("meter"), memory = Array.isArray(value);
         meter.max = memory ? value[1] : 100;
         meter.value = memory ? value[0] : value;
-        label.append(`${name} ${memory ? `${gb(value[0])} von ${gb(value[1])} GB` : Math.round(value) + " %"}${heat ? ` · ${Math.round(heat)} °C` : ""}`, meter);
+        label.append(`${name} ${memory ? `${inGb(value[0])} von ${inGb(value[1])} GB` : Math.round(value) + " %"}${heat ? ` · ${Math.round(heat)} °C` : ""}`, meter);
         if (heat && name === "CPU") label.title = "Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.";
         meter.ariaLabel = name;
         return label;

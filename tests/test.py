@@ -4437,6 +4437,28 @@ def test_passwort():
         assert page.is_hidden("#keyHint") and page.is_hidden("#recoverForm")
 
 
+def test_systeminfo():
+    with maindory() as k:
+        page = k.page
+        page.click("#helpOpen")
+        page.click("#systemOpen")
+        k.wait_text("#driveList", "1,0 GB frei von 2,0 GB")
+        rows = page.locator("#systemList").inner_text().split("\n")
+        for text in ("Testkarte", "8,0 GB", "621.47", "Testprozessor", "8, mit 16 Threads", "32,0 GB", "2.14.1, CUDA 13.0"):
+            assert text in rows, (text, rows)
+        room = page.locator("#spaceList").inner_text().split("\n")
+        assert room[:3] == ["Meine Bilder, auch im Papierkorb", "2,5 GB", "5 Dateien"] and room[-3:] == ["Zusammen", "14,0 GB", "28 Dateien"], room
+        assert room[room.index("Modelle") + 1:][:2] == ["512 MB", "1 Datei"] and k.text("#spaceInfo") == ""
+        page.click("#systemClose")
+        assert page.is_visible("#help")
+        # Without an NVIDIA card, and while the old program is still running
+        k.gpus, k.space_status = [], 404
+        page.click("#systemOpen")
+        k.wait_text("#spaceInfo", "einmal neu")
+        assert "Keine NVIDIA-Karte" in k.text("#systemList") and "Testprozessor" in k.text("#systemList")
+        k.errors.clear()  # the browser itself reports the 404
+
+
 def test_tresor():
     from tresor_test import check
     check()

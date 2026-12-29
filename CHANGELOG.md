@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.51.0.0] - 2026-12-29
+### Hilfe
+- Neu: **Systeminfo** zeigt Grafikkarte, Grafikspeicher, Treiber, Prozessor, Arbeitsspeicher und die Versionen von Windows, ComfyUI, Python und PyTorch. Darunter steht, wie viel Speicherplatz Bilder, Trainingsbilder, Modelle, LoRAs und das Programm belegen und wie viel auf den Laufwerken frei ist.
+
 ## [0.50.0.0] - 2026-12-29
 ### Bild erweitern
 - Neu: **Ganze Figur von Kopf bis Fuß** macht aus einem Porträt ein Ganzkörperbild. mAIndory sucht den Kopf, setzt das Porträt passend verkleinert oben ein und malt den Körper darunter. Der Text wird dafür angepasst und lässt sich ändern.

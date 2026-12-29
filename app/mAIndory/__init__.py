@@ -5,6 +5,7 @@ import glob
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -18,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import folder_paths
 import psutil
+import torch
 from comfyui_version import __version__ as COMFY
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
@@ -90,18 +92,26 @@ def board_temperature():
     return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
 
 
+def nvidia(*wanted):
+    """The wanted values of each graphics card as texts; nothing without an NVIDIA card or an answer."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=" + ",".join(wanted), "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=5, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [[x.strip() for x in line.split(",")] for line in out.splitlines()]
+
+
 def load():
     """Usage of the whole computer, not only of this program; memory in bytes."""
     ram = psutil.virtual_memory()
     found = {"ram": [ram.total - ram.available, ram.total]}
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-        *numbers, heat = out.splitlines()[0].split(",")
+        *numbers, heat = nvidia("utilization.gpu", "memory.used", "memory.total", "temperature.gpu")[0]
         gpu, used, total = (float(x) for x in numbers)
         found.update(gpu=gpu, vram=[used * 2**20, total * 2**20])
         found["gpu_temp"] = float(heat)  # last: some cards answer "[N/A]"
-    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+    except (ValueError, IndexError):
         pass  # no NVIDIA card or no answer: the page leaves these two out
     return found
 
@@ -507,6 +517,87 @@ psutil.cpu_percent()  # the first call only starts the measurement
 async def get_load(request):
     # psutil measures per thread since that thread's last call, so not in the changing worker threads
     return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
+
+
+def processor():
+    if os.name == "nt":
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    with open("/proc/cpuinfo", encoding="utf-8") as file:
+        return next((line.split(":", 1)[1].strip() for line in file if line.startswith("model name")), "")
+
+
+def hardware():
+    try:
+        cpu = processor()
+    except OSError:
+        cpu = ""
+    try:
+        system = f"Windows {platform.release()}, Version {platform.version()}" if os.name == "nt" else f"{platform.freedesktop_os_release()['PRETTY_NAME']}, Kernel {platform.release()}"
+    except (OSError, KeyError):
+        system = platform.platform()
+    return {"gpus": nvidia("name", "memory.total", "driver_version"), "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
+            "system": system, "comfy": COMFY, "python": platform.python_version(), "torch": torch.__version__.split("+")[0], "cuda": torch.version.cuda}
+
+
+def measure(folders, seen):
+    """Bytes and number of the files below these folders, without the folders already seen."""
+    size, count, waiting = 0, 0, list(folders)
+    while waiting:
+        folder = os.path.realpath(waiting.pop())
+        if folder in seen:
+            continue
+        seen.add(folder)
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            continue  # missing or locked
+        for entry in entries:
+            try:
+                if entry.is_dir():
+                    waiting.append(entry.path)
+                else:
+                    size, count = size + entry.stat().st_size, count + 1
+            except OSError:
+                pass  # gone in the meantime, or a link to nowhere
+    return [size, count]
+
+
+def space():
+    """What the folders of mAIndory take up, and how full their drives are."""
+    def paths(*names):
+        return [path for name in names for path in folder_paths.get_folder_paths(name)]
+    pictures, home = folder_paths.get_output_directory(), os.path.dirname(folder_paths.base_path)
+    # Each folder counts once, for the first group that has it, so the narrow ones come first
+    groups = {
+        "loras": paths("loras"),
+        "models": paths("checkpoints", "diffusion_models"),
+        "encoders": paths("text_encoders", "vae"),
+        "others": [folder_paths.models_dir, *paths(*(x for x in folder_paths.folder_names_and_paths if x != "custom_nodes"))],
+        "training": [os.path.join(pictures, "Training")],
+        "pictures": [pictures],
+        "uploads": [folder_paths.get_input_directory(), folder_paths.get_temp_directory()],
+        "program": [folder_paths.base_path, *([sys.prefix] if sys.prefix.startswith(home + os.sep) else [])],  # a Python from elsewhere belongs to the computer
+    }
+    seen, drives = set(), {}
+    for folder in (x for group in groups.values() for x in group):
+        if os.path.isdir(folder) and (device := os.stat(folder).st_dev) not in drives:
+            usage, place = shutil.disk_usage(folder), os.path.realpath(folder)
+            while not os.path.ismount(place):
+                place = os.path.dirname(place)
+            drives[device] = {"name": place, "free": usage.free, "total": usage.total}
+    return {"groups": {name: measure(folders, seen) for name, folders in groups.items()}, "drives": list(drives.values())}
+
+
+@PromptServer.instance.routes.get("/mAIndory/system")
+async def get_system(request):
+    return web.json_response(await asyncio.to_thread(hardware))
+
+
+@PromptServer.instance.routes.get("/mAIndory/space")
+async def get_space(request):
+    return web.json_response(await asyncio.to_thread(space))
 
 
 # When the graphics memory runs out, ComfyUI's only working thread can die while its server lives on: the job then
