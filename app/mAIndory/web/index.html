@@ -378,7 +378,7 @@ dialog::backdrop { background: #0009; }
 .pane .target { outline: 3px dashed var(--accent); outline-offset: -3px; }
 .paneList.target { background: var(--raised); }
 #dragLabel { position: fixed; top: -100px; left: 0; padding: 8px 12px; font-weight: 600; background: var(--accent); color: var(--on); border-radius: 8px; }
-#tagEditor { width: min(480px, 96vw); }
+#tagEditor { width: min(680px, 96vw); }
 #browser { width: min(1700px, 96vw); max-width: none; height: 92vh; }
 #browser[open] { display: flex; flex-direction: column; gap: 16px; }
 #browserHead { display: flex; gap: 8px 24px; align-items: center; }
@@ -415,7 +415,7 @@ dialog::backdrop { background: #0009; }
 .card .name ~ :hover { color: var(--text); }
 .card .tags { margin: 4px 0 0; }
 #tagEditor h2 { overflow-wrap: anywhere; }
-#nameForm, #wordForm, #triggerForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
+#nameForm, #aboutForm, #wordForm, #triggerForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
 #wordForm[hidden], #triggerForm[hidden], #adviceForm[hidden] { display: none; }
 #triggerNew { min-height: 88px; }
 #triggerForm button { align-self: start; }
@@ -424,7 +424,7 @@ dialog::backdrop { background: #0009; }
 #adviceFields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 #adviceTools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #adviceInfo { overflow-wrap: anywhere; }
-#tagForm label, #nameForm label, #nameInfo, #wordForm label, #wordHelp, #wordInfo, #triggerForm label, #triggerHelp, #triggerInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
+#tagForm label, #nameForm label, #nameInfo, #aboutForm label, #aboutInfo, #wordForm label, #wordHelp, #wordInfo, #triggerForm label, #triggerHelp, #triggerInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
 #sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
 #openSource { color: inherit; }
 #hash { user-select: all; overflow-wrap: anywhere; }
@@ -473,7 +473,7 @@ dialog::backdrop { background: #0009; }
 #zoomBar[hidden] { display: none; }
 #zoomInfo { color: #fff; }
 #zoom.full #zoomed { max-width: none; max-height: none; cursor: zoom-out; }
-#duo { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
+#duo { user-select: none; width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
 #duo[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 #duo div { display: grid; min-height: 0; overflow: auto; }
 #duo img { max-width: 100%; max-height: 100vh; margin: auto; cursor: zoom-in; }
@@ -489,7 +489,8 @@ dialog::backdrop { background: #0009; }
 #duoLine b + b { left: auto; right: 8px; }
 #duoBar { position: absolute; bottom: 16px; left: 50%; display: flex; width: max-content; gap: 8px; margin: 0; transform: translateX(-50%); }
 #duoAt { width: min(480px, 40vw); padding: 0; border: 0; background: none; accent-color: var(--accent); }
-#duo:not(.slide) :is(#duoLine, #duoAt) { display: none; }
+#duo:not(.slide) :is(#duoLine, #duoAt, #duoGlide) { display: none; }
+#duoGlide[aria-pressed=true] { background: var(--accent); color: var(--on); }
 #zoomClose, #duoClose { position: absolute; top: 16px; right: 32px; }
 #link, #bigLink, #bigView { cursor: zoom-in; }
 #sharer { width: min(600px, 96vw); }
@@ -1075,6 +1076,12 @@ document.getElementById("splash").focus();
     <button class="primary">Speichern</button>
     <p id="nameInfo" role="status"></p>
   </form>
+  <form id="aboutForm">
+    <label for="aboutNew">Kurze Beschreibung (optional), erscheint beim Zeigen mit der Maus</label>
+    <input id="aboutNew" maxlength="200" autocomplete="off" placeholder="z. B. Filmlook mit warmen Farben, am besten mit Stärke 0,7">
+    <button class="primary">Speichern</button>
+    <p id="aboutInfo" role="status"></p>
+  </form>
   <form id="wordForm">
     <label for="wordNew">Rufname aus dem Training (optional)</label>
     <input id="wordNew" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="wordHelp" placeholder="z. B. kinolook7 man">
@@ -1129,7 +1136,7 @@ document.getElementById("splash").focus();
   <div><img alt="Erstes Bild"></div>
   <div><img alt="Zweites Bild"></div>
   <span id="duoLine"><b>Vorher</b><b>Nachher</b></span>
-  <p id="duoBar"><input type="range" id="duoAt" min="0" max="100" step="0.5" autocomplete="off" aria-label="Grenze zwischen den Bildern"><button type="button" id="duoSwap">Seiten tauschen</button><button type="button" id="duoWay"></button></p>
+  <p id="duoBar"><input type="range" id="duoAt" min="0" max="100" step="0.5" autocomplete="off" aria-label="Grenze zwischen den Bildern"><button type="button" id="duoGlide" title="Die Grenze wandert langsam hin und her, bis du sie selbst verschiebst">Automatisch bewegen</button><button type="button" id="duoSwap">Seiten tauschen</button><button type="button" id="duoWay"></button></p>
   <button type="button" id="duoClose">Schließen</button>
 </dialog>
 <dialog id="zoom" aria-label="Bild in groß">
@@ -1427,7 +1434,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.64.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.65.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2490,7 +2497,7 @@ async function listLoras() {
     }
     if (sortOut()) $("model").onchange();
     showFamily();
-    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
     await samplersReady;
     for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
     showDefaults();
@@ -2555,6 +2562,7 @@ const lockSign = (kind, name) => isMarked(kind, name) ? [Object.assign(document.
 const setMark = (kind, name, on) => privacy.change(all => { all[kind] = [...(all[kind] ?? []).filter(x => x !== name), ...on ? [name] : []]; }).then(() => otherWindows.postMessage(""));
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
+const loraAbouts = loraStore("lora-abouts.json"), modelAbouts = loraStore("model-abouts.json"); // a short text of the user, shown under the mouse
 const modelMarks = loraStore("model-marks.json"); // "★", "?" or "✕"
 const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
@@ -2578,6 +2586,10 @@ function saveName() {
   $("nameInfo").textContent = "";
   return saveField(editsModel ? modelNames : loraNames, taggedLora, [plainName(taggedLora), $("nameNew").placeholder].includes(name) ? "" : name, "nameNew", "nameInfo");
 }
+const saveAbout = () => {
+  $("aboutInfo").textContent = "";
+  return saveField(editsModel ? modelAbouts : loraAbouts, taggedLora, $("aboutNew").value.trim().replace(/\s+/g, " "), "aboutNew", "aboutInfo");
+};
 const saveWord = () => {
   $("wordInfo").textContent = "";
   return editsModel || saveField(loraWords, taggedLora, $("wordNew").value.trim().replace(/\s+/g, " "), "wordNew", "wordInfo");
@@ -2642,7 +2654,7 @@ function showNames() {
   for (const row of loraRows()) {
     const label = row.querySelector("label"), name = shownName(row.dataset.name);
     label.lastChild.textContent = name;
-    label.title = row.dataset.name;
+    label.title = loraAbouts.all[row.dataset.name] ?? "";
     row.querySelector("[type=number]").ariaLabel = "Stärke von " + name;
   }
   for (const o of $("model").options) {
@@ -2652,6 +2664,7 @@ function showNames() {
     const mark = modelMarks.all[o.value] ?? "", official = MODELS[o.value] ? "✓" : "";
     Object.assign(o.dataset, { mark, official });
     if (official) o.title += " (✓ offiziell)";
+    if (modelAbouts.all[o.value]) o.title = modelAbouts.all[o.value];
     if (!CSS.supports("appearance", "base-select")) o.label = [o.text, official, mark].filter(Boolean).join("  ");
   }
   const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
@@ -2682,6 +2695,8 @@ function openEditor(file, isModel) {
   showEditorTitle();
   $("nameNew").placeholder = isModel ? modelOption(file).dataset.label : plainName(file);
   $("nameNew").value = (isModel ? modelNames : loraNames).all[file] ?? "";
+  $("aboutNew").value = (isModel ? modelAbouts : loraAbouts).all[file] ?? "";
+  $("aboutInfo").textContent = "";
   $("wordForm").hidden = $("triggerForm").hidden = isModel;
   $("wordNew").value = loraWords.all[file] ?? "";
   $("triggerNew").value = (loraTriggers.all[file] ?? []).join("\n");
@@ -2964,10 +2979,11 @@ $("findSource").onclick = async () => {
   if (await saveLink()) info.textContent = `Gefunden und gespeichert: „${found.title}“`;
 };
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
+$("aboutForm").onsubmit = e => { e.preventDefault(); saveAbout(); };
 $("wordForm").onsubmit = e => { e.preventDefault(); saveWord(); };
 $("triggerForm").onsubmit = e => { e.preventDefault(); saveTriggers(); };
 // Also saves what was typed but not saved yet
-$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveTriggers()) & (await saveLink()) & (await saveAdvice())) $("tagEditor").close(); };
+$("tagClose").onclick = async () => { if ((await saveName()) & (await saveAbout()) & (await saveWord()) & (await saveTriggers()) & (await saveLink()) & (await saveAdvice())) $("tagEditor").close(); };
 const modelAdvice = loraStore("model-advice.json"), adviceField = id => $("advice" + id[0].toUpperCase() + id.slice(1)); // model file: { steps, cfg, sampler, scheduler }
 const adviceText = x => [x.steps && x.steps + " Schritte", x.cfg && "CFG " + x.cfg, x.sampler, x.scheduler].filter(Boolean).join(", ");
 const typedAdvice = () => Object.fromEntries(EXACT.map(id => [id, adviceField(id).value]).filter(([id, x]) => x && !(id === "cfg" && $("adviceCfgBox").hidden)));
@@ -3163,7 +3179,7 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), ...isModel ? [markButton(file, label)] : [], editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), ...isModel ? [markButton(file, label)] : [], editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
@@ -4255,6 +4271,7 @@ function showPicks(dialog) {
     line.dataset.name = name;
     line.dataset.find = [name, shownName(name), ...tagsOf(name)].join(" ").toLowerCase();
     label.className = "check";
+    label.title = loraAbouts.all[name] ?? "";
     words.append(shownName(name), ...info ? [Object.assign(document.createElement("small"), { textContent: info })] : []);
     label.append(tick, words);
     line.append(label, strength);
@@ -7295,13 +7312,36 @@ function showDuoAs(slide) {
   $("duoWay").textContent = slide ? "Nebeneinander zeigen" : "Mit Schieberegler vergleichen";
   moveBorder(50);
 }
-function moveBorder(at) {
+function moveBorder(at, byItself = false) {
+  if (!byItself) stopGlide();
+  at = Math.min(100, Math.max(0, at));
   $("duoAt").value = at;
-  $("duo").style.setProperty("--at", $("duoAt").value + "%");
+  $("duo").style.setProperty("--at", at + "%");
 }
+// Slowly to the right and back again, until the user moves the border, stops it or closes the window
+let gliding = 0;
+function stopGlide() {
+  cancelAnimationFrame(gliding);
+  gliding = 0;
+  $("duoGlide").ariaPressed = "false";
+}
+$("duoGlide").onclick = () => {
+  if (gliding) return stopGlide();
+  let at = Number($("duoAt").value), way = 1, last = performance.now();
+  const step = now => {
+    at += way * Math.min(100, now - last) / 60; // 6 seconds from side to side; no leap after the page was out of sight
+    last = now;
+    if (at >= 100 || at <= 0) { way = at >= 100 ? -1 : 1; at = Math.min(100, Math.max(0, at)); }
+    moveBorder(at, true);
+    gliding = requestAnimationFrame(step);
+  };
+  $("duoGlide").ariaPressed = "true";
+  gliding = requestAnimationFrame(step);
+};
+$("duo").onclose = stopGlide;
 $("duoSelected").onclick = () => openDuo(tickOrder, false);
 $("duoWay").onclick = () => showDuoAs(!$("duo").classList.contains("slide"));
-$("duoAt").oninput = () => moveBorder($("duoAt").value);
+$("duoAt").oninput = () => moveBorder(Number($("duoAt").value));
 $("duoSwap").onclick = () => {
   const [a, b] = halves.map(half => half.firstElementChild);
   [a.src, b.src] = [b.src, a.src];

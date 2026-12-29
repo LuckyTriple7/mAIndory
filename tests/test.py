@@ -441,6 +441,7 @@ def test_zwei_figuren():
         both, = k.create()
         assert both["unet"]["inputs"]["unet_name"] == FLUX and "edit2" in both, "the single pictures are kept, any model may join them"
         page.click("#pairAgain")
+        page.wait_for_selector("#pairAgain", state="hidden") # saved
         k.create(jobs=3)
         page.select_option("#model", SDXL)
         page.click("#go")
@@ -1140,10 +1141,22 @@ def test_explorer_vergleichen():
         page.mouse.down()
         page.mouse.move(a["x"] + a["width"] * .25, 300, steps=3)
         assert at() == ["25", "inset(0px 0px 0px 25%)"], at()
+        assert page.evaluate("getSelection().type") != "Range", "marked pictures turn blue"
         page.mouse.move(0, 300)
         page.mouse.up()
         page.mouse.move(a["x"] + a["width"] * .6, 300)
         assert at()[0] == "0", "only while the button is held"
+        # By itself to the right and back, until the border is moved by hand
+        spot = lambda: page.evaluate("parseFloat($('duo').style.getPropertyValue('--at'))")
+        page.evaluate("moveBorder(97)")
+        page.click("#duoGlide")
+        page.wait_for_function("Number($('duoAt').value) === 100")
+        page.wait_for_function("Number($('duoAt').value) < 98")
+        assert page.get_attribute("#duoGlide", "aria-pressed") == "true"
+        page.mouse.click(a["x"] + a["width"] * .5, 300)
+        here = spot()
+        page.wait_for_timeout(200)
+        assert abs(here - 50) < 1 and spot() == here and page.get_attribute("#duoGlide", "aria-pressed") == "false"
         page.click("#duoSwap")
         assert shown() == [new, old]
         page.click("#duoWay")
@@ -1152,9 +1165,10 @@ def test_explorer_vergleichen():
         assert a["x"] + a["width"] <= b["x"]
         page.click("#duoWay")
         assert at()[0] == "50" and page.is_visible("#duoAt")
+        page.click("#duoGlide")
         page.keyboard.press("Escape")
         page.wait_for_selector("#duo", state="hidden")
-        assert page.is_visible("#explorer")
+        assert page.is_visible("#explorer") and page.evaluate("gliding") == 0
         # One in each pane, with the key; the same one twice does not count
         tile(left, old).click()
         row = right.locator('[data-place="all"]')
@@ -4176,6 +4190,45 @@ def test_krea_raw():
             assert (tool["sample"]["inputs"]["steps"], tool["sample"]["inputs"]["cfg"]) == (20, 3) and "general_edit" in tool["lora"]["inputs"]["lora_name"] and tool["negative"]["class_type"] == "Krea2EditGroundedEncode"
     finally:
         del nachbau.FAMILIES[raw]
+
+
+def test_kurze_beschreibung():
+    """A short text for a LoRA or model shows up under the mouse, in place of the file name."""
+    with maindory() as k:
+        page, lora = k.page, "stil.safetensors"
+        row = page.locator(f".lora[data-name='{lora}']")
+        page.wait_for_function("!document.querySelector('.lora label').title")
+        row.locator(".tags button").last.click()
+        page.wait_for_selector("#tagEditor[open]")
+        assert lora in k.text("#fileInfo") and page.locator("#tagEditor").bounding_box()["width"] == 680
+        page.fill("#aboutNew", "  Warme   Farben ")
+        page.click("#aboutForm button")
+        k.wait_text("#aboutInfo", "Gespeichert")
+        assert k.stored["/userdata/lora-abouts.json"] == {lora: "Warme Farben"} and row.locator("label").get_attribute("title") == "Warme Farben"
+        page.click("#tagClose")
+        # "Fertig" saves, too, and models have a text of their own
+        page.click("#modelName")
+        assert k.value("#aboutNew") == "" and k.text("#aboutInfo") == ""
+        page.fill("#aboutNew", "Für Porträts")
+        page.click("#tagClose")
+        page.wait_for_selector("#tagEditor", state="hidden")
+        assert k.stored["/userdata/model-abouts.json"] == {KREA: "Für Porträts"}
+        k.open()
+        page.wait_for_function("document.querySelector('#model').selectedOptions[0].title === 'Für Porträts'")
+        page.click("#browserOpen")
+        name = lambda file: page.locator(f"#browser .card[data-name='{file}'] .name").get_attribute("title")
+        assert [name(x) for x in (lora, KREA, FLUX)] == ["Warme Farben", "Für Porträts", FLUX]
+        page.click("#browserClose")
+        page.click("#makerOpen")
+        assert page.locator(f"#makerTop .pickRow[data-name='{lora}'] label").get_attribute("title") == "Warme Farben"
+        page.keyboard.press("Escape")
+        # Emptied, it is gone
+        row.locator(".tags button").last.click()
+        assert k.value("#aboutNew") == "Warme Farben"
+        page.fill("#aboutNew", "")
+        page.click("#tagClose")
+        page.wait_for_selector("#tagEditor", state="hidden")
+        assert k.stored["/userdata/lora-abouts.json"] == {} and row.locator("label").get_attribute("title") == ""
 
 
 def test_modelle_bewerten():

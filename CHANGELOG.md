@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.65.0.0] - 2026-12-29
+### LoRAs und Modelle
+- Neu: Beim Stift lässt sich eine **kurze Beschreibung** eintragen. Sie erscheint beim Zeigen mit der Maus auf den Namen: im Formular, in der Übersicht und in den LoRA-Listen von **Charaktere** und **Szenen**. Bei LoRAs steht dort nicht mehr der Dateiname, er steht weiter oben im Fenster hinter dem Stift.
+- Dieses Fenster ist breiter.
+### Vergleichen
+- Neu: **Automatisch bewegen** lässt die Grenze langsam von links nach rechts und zurück wandern, bis du sie selbst verschiebst.
+- Behoben: Beim Verschieben mit der Maus wurden die Bilder blau.
+
 ## [0.64.0.0] - 2026-12-29
 ### Explorer
 - Neu: Zwei markierte Bilder lassen sich **vergleichen** (Taste **V**). Sie liegen übereinander, links das ältere als **Vorher**, rechts das neuere als **Nachher**, und die Grenze lässt sich mit einem Schieberegler oder direkt im Bild verschieben. Die Bilder können auch in verschiedenen Spalten markiert sein.
