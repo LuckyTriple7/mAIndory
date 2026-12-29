@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.57.0.0] - 2026-12-29
+### Formular
+- Neu: Ist beim Auswählen eines Bildes unter **Foto oder Bild bearbeiten** noch eine Charakter-LoRA angekreuzt, weist ein Fenster darauf hin und wählt sie auf Wunsch ab. Andere LoRAs bleiben an.
+
 ## [0.56.1.0] - 2026-12-29
 ### LoRAs
 - Neu: Sind LoRAs angekreuzt, steht neben der Überschrift ein ✕. Es wählt alle auf einmal ab, auch bei zugeklappter Liste.

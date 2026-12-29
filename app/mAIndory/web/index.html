@@ -1382,7 +1382,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.56.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.57.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4894,7 +4894,14 @@ $("photo").onchange = async e => {
   $("origin").hidden = false;
   const x = e && await fileSettings(file, await storedGraph(file));
   if (x && file === $("photo").files[0] && !document.querySelector("dialog[open]")) await offerSettings(x, true);
+  if (e && file === $("photo").files[0]) dropFigures(); // last, as the settings can bring one along
 };
+// A LoRA of a person pulls the face away from the one in the picture
+function dropFigures() {
+  const names = locked ? [] : chosenLoras().map(x => x.name).filter(isFigure), one = names.length === 1;
+  if (!names.length || !confirm(`${names.map(x => `„${shownName(x)}“`).join(" und ")} ${one ? "ist" : "sind"} noch angekreuzt. Mit einem ausgewählten Bild funktionieren Charakter-LoRAs nicht gut, weil sie das Gesicht verändern können.\n\nOK wählt ${one ? "die LoRA" : "diese LoRAs"} ab, mit „Abbrechen“ bleibt alles, wie es ist.`)) return;
+  for (const row of loraRows()) if (names.includes(row.dataset.name)) setLora(row, false);
+}
 
 function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));

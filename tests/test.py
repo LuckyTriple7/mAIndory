@@ -3890,6 +3890,40 @@ def test_loras_abwaehlen():
         assert model_chain(k.create("Ein Ritter")[0]) == []
 
 
+def test_charakter_lora_mit_bild():
+    """A picture to edit asks about LoRAs of persons, and only about them."""
+    with maindory() as k:
+        page = k.page
+        k.create("Ein Mann")
+        name = list(k.pictures)[0]
+        k.stored["/userdata/lora-tags.json"] = {"zweite.safetensors": ["Character"]}
+        k.open()
+        page.evaluate("window.confirm = text => { (window.asked ??= []).push(text); return window.answer; }")
+
+        def choose(field, picture, answer):
+            page.evaluate("x => { window.asked = []; window.answer = x; }", answer)
+            page.click(f"#{field}Pick")
+            page.click(f"#pickerList [aria-label='{picture}']")
+        on = lambda: page.evaluate("chosenLoras().map(x => x.name)")
+        tick(k, "stil.safetensors")
+        tick(k, "zweite.safetensors")
+        choose("pose", name, True)
+        page.wait_for_selector("#poseShown", state="visible")
+        assert not page.evaluate("asked.length") and len(on()) == 2, "only the pose is read, the LoRA gives the person"
+        choose("photo", name, False)
+        take(k, False)
+        page.wait_for_function("asked.length === 1")
+        assert "zweite" in page.evaluate("asked[0]") and "stil" not in page.evaluate("asked[0]") and len(on()) == 2
+        choose("photo", name, True)
+        take(k, False)
+        page.wait_for_function("asked.length === 1")
+        assert on() == ["stil.safetensors"]
+        choose("photo", name, True)
+        take(k, False)
+        page.wait_for_timeout(300)
+        assert not page.evaluate("asked.length"), "nothing left to ask"
+
+
 def test_formular_bild_waehlen():
     """The fields of the form take own pictures too, with the same locks as for files from the disk."""
     with maindory() as k:
