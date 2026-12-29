@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.48.0.0] - 2026-12-29
+### Zwei Figuren in einem Bild
+- Neu: **Haltung der Puppen** fest vorgeben. Bisher stand sie nur als Satz im Prompt, und das Modell hielt sich nicht immer daran. Jetzt entsteht zuerst ein Bild nach Strichmännchen, die aus den Puppen gezeichnet werden, danach kommen die zwei Figuren mit ihren LoRAs hinein. Das dauert länger und lässt sich abschalten. Die Arme bestimmt weiter der Text.
+- Behoben: Mit eingeschalteter Verschlüsselung blieb das Bild, aus dem die Bühne die Positionen übernimmt, unverschlüsselt im Eingabeordner liegen.
+
 ## [0.47.0.0] - 2026-12-28
 ### Zwei Figuren in einem Bild
 - Neu: Die Bühne übernimmt die Positionen aus einem Bild mit zwei Personen, aus **Meine Bilder** oder vom Computer. Gelesen werden nur die Körperpunkte, Gesicht und Kleidung nicht. Wer vorne ist, wird geschätzt.

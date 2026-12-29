@@ -26,7 +26,7 @@ INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
 NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
-UPLOADS = ("eingabe.png", "eingabe2.png", "maske.png", "haltung.png", "werkzeug.png")  # what this page sends; each overwrites the one before
+UPLOADS = ("eingabe.png", "eingabe2.png", "maske.png", "haltung.png", "anordnung.png", "puppen.png", "werkzeug.png")  # what this page sends; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
 WINDOWS = os.name == "nt"
 is_reserved = getattr(os.path, "isreserved", lambda name: False)  # names like "con", which only Windows refuses

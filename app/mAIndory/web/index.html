@@ -829,6 +829,11 @@ document.getElementById("splash").focus();
         </div>
         <label for="stageFar">Entfernung: links näher, rechts weiter weg</label>
         <input type="range" id="stageFar" min="0.4" max="1.6" step="0.05" value="1" autocomplete="off">
+        <div id="stageHoldBox" hidden>
+          <label for="stageHold">Haltung der Puppen</label>
+          <select id="stageHold" autocomplete="off" aria-describedby="stageHoldInfo"><option value="">Nur beschreiben, geht schneller</option><option value="0.75" selected>Fest vorgeben</option><option value="0.6">Sehr fest vorgeben</option></select>
+          <p id="stageHoldInfo">Fest: Zuerst entsteht ein Bild genau nach den Puppen, danach kommen deine zwei Figuren hinein. Das dauert länger. Sehen sie sich nicht mehr ähnlich genug, nimm eine Stufe weniger. Die Arme bestimmt dein Text.</p>
+        </div>
         <label for="stageSaved">Gespeicherte Anordnungen</label>
         <div id="stageKept"><select id="stageSaved" autocomplete="off"></select><button type="button" id="stageSave">Speichern</button><button type="button" id="stageDelete" hidden>Löschen</button></div>
         <p id="stageSaid" role="status"></p>
@@ -1321,7 +1326,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.47.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.48.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1685,7 +1690,7 @@ async function madeFromText(file, depth = 0) {
   if (!SAMPLERS.some(has)) return false;
   if (only(TEXT_ONLY)) return true;
   if (only(POSE) && has("SDPoseDrawKeypoints") && onlyPosture(g)) return true;
-  if (only(EDIT) && checked) return true;
+  if ((only(EDIT) || only(POSE)) && checked) return true; // POSE: stick figures drawn from the dolls carry the note
   if (photos.length !== 1) return false;
   const source = only(PART) && sourceOf(g);
   return !!source && depth < 50 && inventedPicture(source, depth + 1).catch(() => false);
@@ -1756,9 +1761,19 @@ function turnBy(m, down, right) { // around the axes of the screen, so the side 
 // Body parts from one point to another with their thickness, for a height of 1
 const DOLL = [[[0, .43, 0], [0, .41, 0], .07], [[0, .35, 0], [0, .3, 0], .03], [[-.09, .28, 0], [.09, .28, 0], .045], [[0, .25, 0], [0, .04, 0], .08],
   ...[-1, 1].flatMap(i => [[[.12 * i, .28, 0], [.16 * i, .13, 0], .03], [[.16 * i, .13, 0], [.17 * i, -.01, .04], .025], [[.05 * i, .02, 0], [.065 * i, -.22, .01], .045], [[.065 * i, -.22, .01], [.07 * i, -.45, 0], .034], [[.07 * i, -.46, 0], [.08 * i, -.47, .08], .025]])];
-function dollParts({ x, y, d, m }, width, height) {
-  const size = .95 * height / d, at = point => { const [a, b, z] = turned(m, point), near = 3 / (3 - z); return [x * width + a * size * near, y * height - b * size * near, z]; };
+const onStage = ({ x, y, d, m }, width, height) => point => { const size = .95 * height / d, [a, b, z] = turned(m, point), near = 3 / (3 - z); return [x * width + a * size * near, y * height - b * size * near, z]; };
+function dollParts(place, width, height) {
+  const size = .95 * height / place.d, at = onStage(place, width, height);
   return DOLL.map(([from, to, r], i) => ({ from: at(from), to: at(to), r: r * size, head: !i }));
+}
+// The same doll as OpenPose points. Without arms: hanging down they would contradict a text that says what the hands do
+const STICKS = { 0: [0, .41, .07], 1: [0, .3, 0], 2: [-.11, .28, 0], 5: [.11, .28, 0], 8: [-.05, .02, 0], 9: [-.065, -.22, .01], 10: [-.07, -.45, 0], 11: [.05, .02, 0], 12: [.065, -.22, .01], 13: [.07, -.45, 0],
+  14: [-.028, .435, .06], 15: [.028, .435, .06], 16: [-.065, .42, 0], 17: [.065, .42, 0] };
+const LIMBS = [[1, 2], [1, 5], [2, 3], [3, 4], [5, 6], [6, 7], [1, 8], [8, 9], [9, 10], [1, 11], [11, 12], [12, 13], [1, 0], [0, 14], [14, 16], [0, 15], [15, 17]]; // the place in the list is the color
+function stickPoints(place, width, height) {
+  const at = onStage(place, width, height);
+  return Object.fromEntries(Object.entries(STICKS).filter(([i, [x, y, z]]) => (i > 0 && i < 14) || turned(place.m, [x, y - .42, z])[2] > -.02) // the far side of the head is not seen
+    .map(([i, point]) => [i, at(point)]).filter(([, [x, y]]) => x >= 0 && y >= 0 && x < width && y < height));
 }
 // The area of each figure in percent as [left, top, right, bottom], with some room for clothes and gestures
 const stageAreas = (places, width, height) => places.map(place => {
@@ -1929,6 +1944,14 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   }
   if (second) g.photo2 = n("LoadImage", { image: second.name });
   if (photo && !photo.invented) return g;
+  // The stick figures lead the picture. Encoded here and not by the text node, which would bring them to 1 megapixel: they have to be as large as the new picture
+  const posed = (key, sticks, text) => ({
+    source: n("VAEEncode", { pixels: [sticks, 0], vae: ["vae", 0] }),
+    [key]: n("TextEncodeQwenImageEditPlus", { clip: ["clip", 0], prompt: text, image1: [sticks, 0] }),
+    edit: n("ReferenceLatent", { conditioning: [key, 0], latent: ["source", 0] }),
+    method: n("FluxKontextMultiReferenceLatentMethod", { conditioning: ["edit", 0], reference_latents_method: "index_timestep_zero" }),
+    poseLora: n("LoraLoaderModelOnly", { model: ["unet", 0], lora_name: POSE_LORA, strength_model: 1 }),
+  });
   if (exact.pose && family === "krea2" && !photo) {
     Object.assign(g, {
       poseModel: n("CheckpointLoaderSimple", { ckpt_name: POSE_MODEL }),
@@ -1937,12 +1960,7 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
       found: n("RTDETR_detect", { model: ["people", 0], image: ["posePhoto", 0], threshold: 0.5, class_name: "person", max_detections: 6 }),
       joints: n("SDPoseKeypointExtractor", { model: ["poseModel", 0], vae: ["poseModel", 2], image: ["posePhoto", 0], batch_size: 1, bboxes: ["found", 0] }),
       bones: n("SDPoseDrawKeypoints", { keypoints: ["joints", 0], draw_body: true, draw_hands: true, draw_face: false, draw_feet: false, stick_width: 4, face_point_size: 3, score_threshold: 0.3, draw_head: true }),
-      // Encoded here and not by the text node, which would bring it to 1 megapixel: it has to be as large as the new picture
-      source: n("VAEEncode", { pixels: ["bones", 0], vae: ["vae", 0] }),
-      prompt: n("TextEncodeQwenImageEditPlus", { clip: ["clip", 0], prompt: scene, image1: ["bones", 0] }),
-      edit: n("ReferenceLatent", { conditioning: ["prompt", 0], latent: ["source", 0] }),
-      method: n("FluxKontextMultiReferenceLatentMethod", { conditioning: ["edit", 0], reference_latents_method: "index_timestep_zero" }),
-      poseLora: n("LoraLoaderModelOnly", { model: ["unet", 0], lora_name: POSE_LORA, strength_model: 1 }),
+      ...posed("prompt", "bones", scene),
     });
     user.positive = user.negative = ["method", 0];
     user.model = ["poseLora", 0];
@@ -1958,6 +1976,17 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
       const areas = stageAreas(places, width, height).map(([l, t, r, b]) => [l, t, r - l, b - t].join(", "));
       g.prompt.inputs.boxes = (front ? areas.reverse() : areas).join("; "); // the front one comes first
       g.prompt._meta = { scene, places }; // to take it apart again
+    }
+    if (exact.sticks) {
+      // The extension refuses reference pictures. So two unnamed people take the posture first, and the second pass repaints them as the figures
+      const looks = exact.duo.flatMap(({ text }, i) => text ? `The person ${spotOf(places, i)[0]}: ${text}` : []), { seed, steps } = g.sample.inputs;
+      Object.assign(g, {
+        dolls: { ...n("LoadImage", { image: exact.sticks }), _meta: { title: INVENTED } },
+        ...posed("posture", "dolls", [g.prompt.inputs.base_prompt, ...looks].join(". ")),
+        // Another seed, the same noise twice would show. Only the posture counts, so fewer steps do
+        layout: n("KSampler", { ...g.sample.inputs, model: ["poseLora", 0], positive: ["method", 0], negative: ["method", 0], seed: String(BigInt.asUintN(64, BigInt(seed) + 1n)), steps: Math.max(6, Math.ceil(steps / 2)) }),
+      });
+      Object.assign(g.sample.inputs, { latent_image: ["layout", 0], denoise: exact.hold });
     }
     Object.assign(user, { model: ["prompt", 0], positive: ["prompt", 1], negative: ["prompt", 4] });
     user = g.prompt.inputs;
@@ -2007,6 +2036,31 @@ async function uploadPose(file, size) {
   form.append("overwrite", "true");
   return (await api("/api/upload/image", { method: "POST", body: form })).name;
 }
+// The dolls as a picture of stick figures, drawn like the pose LoRA knows them from SDPoseDrawKeypoints
+async function uploadDolls(places, { width, height }) {
+  const c = Object.assign(document.createElement("canvas"), { width, height }), pen = c.getContext("2d"), form = new FormData(), front = frontOf(places);
+  pen.fillRect(0, 0, width, height);
+  for (const place of [places[1 - front], places[front]]) {
+    const points = stickPoints(place, width, height);
+    LIMBS.forEach(([from, to], i) => {
+      const [a, b] = [points[from], points[to]];
+      if (!a || !b) return;
+      pen.fillStyle = `hsl(${i * 20} 100% 50%)`;
+      pen.beginPath();
+      pen.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2, 4, Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 7);
+      pen.fill();
+    });
+    for (const [i, [x, y]] of Object.entries(points)) {
+      pen.fillStyle = `hsl(${i * 20} 100% 50%)`;
+      pen.beginPath();
+      pen.arc(x, y, 4, 0, 7);
+      pen.fill();
+    }
+  }
+  form.append("image", await new Promise(r => c.toBlob(r, "image/png")), "puppen.png");
+  form.append("overwrite", "true");
+  return (await api("/api/upload/image", { method: "POST", body: form })).name;
+}
 // The name of the original lets one picture be made again later
 const checkedSource = file => ({ title: INVENTED, source: file.name, crop: crops.get(file) });
 async function create(file, scene, strong, mode, mp, balance, loras, model, exact, job) {
@@ -2014,6 +2068,7 @@ async function create(file, scene, strong, mode, mp, balance, loras, model, exac
     const picture = await toImage(exact.pose), size = exact.size ?? fit(picture.width, picture.height, mp);
     exact = { ...exact, size, pose: await uploadPose(exact.pose, size) };
   }
+  if (exact.hold && exact.places) exact = { ...exact, sticks: await uploadDolls(exact.places, exact.size) };
   const photo = file ? await upload(file, mp) : null;
   if (photo && exact.second) photo.second = await upload(exact.second, mp, "eingabe2.png");
   const g = graph(scene, photo, strong, mode, mp, balance, loras, model, exact);
@@ -2105,7 +2160,7 @@ connect();
 setInterval(connect, 5000);
 
 const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
-  poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", find: "Wird auf dem Bild gesucht", big: "Bild wird vergrößert", back: "Gesicht wird eingesetzt", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
+  poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", posture: "Prompt wird ausgewertet", layout: "Haltung wird angelegt", sample: "Modell wird auf die Grafikkarte geladen", find: "Wird auf dem Bild gesucht", big: "Bild wird vergrößert", back: "Gesicht wird eingesetzt", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
 // What is being done, and with which file if one is being loaded; before its first step the sampler brings the model to the graphics card
 function phaseOf(node, graph) {
   const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
@@ -2122,14 +2177,14 @@ function showProgress(job, box = $("progress")) {
     detail.textContent = `Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte mAIndory neu.`;
     return;
   }
-  if (!["sample", "big"].includes(p?.node) || !p.value) {
+  if (!["sample", "big", "layout"].includes(p?.node) || !p.value) {
     if (p?.node === "decode" || p?.node === "save") bar.value = 1;
     else bar.removeAttribute("value"); // moves without a known end
     detail.textContent = p?.node ? phaseOf(p.node, job.graph) : job.adopted ? "Läuft seit vor dem Neuladen" : "Wartet auf den Start";
     return;
   }
   bar.value = p.value / p.max;
-  const parts = [`Schritt ${p.value} von ${p.max}`];
+  const parts = [`${p.node === "layout" ? "Haltung anlegen, " : ""}Schritt ${p.value} von ${p.max}`];
   // Measured between steps, so loading the model does not distort it
   if (p.value > p.first.value) {
     const each = (p.at - p.first.at) / 1000 / (p.value - p.first.value), left = Math.round(each * (p.max - p.value) - (Date.now() - p.at) / 1000);
@@ -3215,13 +3270,15 @@ $("stage").onkeydown = e => {
 };
 [...$("stageWho").children].slice(0, 2).forEach((button, i) => { button.onclick = () => { chosenDoll = i; drawStage(); }; });
 $("stageSwap").onclick = () => { places = [places[1], places[0]]; drawStage(); };
+if (localStorage.stageHold !== undefined) $("stageHold").value = localStorage.stageHold;
+$("stageHold").onchange = () => { localStorage.stageHold = $("stageHold").value; };
 $("stageReset").onclick = () => { places = START; drawStage(); };
 $("stageFar").oninput = () => moveDoll(() => ({ d: Number($("stageFar").value) }));
 $("form").addEventListener("reset", () => { places = START; chosenDoll = 0; });
 for (const id of ["format", "width", "height"]) $(id).addEventListener("input", () => setTimeout(drawStage)); // the shape of the picture
 new ResizeObserver(() => drawStage()).observe($("stageBox"));
 // Both figures of a picture back into the form
-function setDuo(duo, at, notes) {
+function setDuo(duo, at, hold, notes) {
   duo.forEach(({ name, strength, text }, i) => {
     $(PAIR[i]).value = name;
     if (!$(PAIR[i]).value) notes.push(`Die Figur „${shownName(name)}“ steht hier nicht zur Auswahl. Wähle sie unter „Zwei Figuren in einem Bild“ neu.`);
@@ -3229,6 +3286,7 @@ function setDuo(duo, at, notes) {
     $(PAIR[i] + "Text").value = text;
   });
   places = at ?? START;
+  if (at) $("stageHold").value = hold ?? "";
   setTimeout(drawStage); // after the size is back too
   pairWay = "loras";
   $("pairFold").open = true;
@@ -4669,6 +4727,7 @@ $("second").onchange = async () => {
 };
 
 Promise.all([installed("CheckpointLoaderSimple", "ckpt_name"), installed("UNETLoader", "unet_name"), installed("LoraLoaderModelOnly", "lora_name")]).then(([poses, people, loras]) => {
+  $("stageHoldBox").hidden = !loras.includes(POSE_LORA);
   $("stageFrom").hidden = !poses.includes(POSE_MODEL) || !people.includes(PEOPLE_MODEL);
   $("poseBox").hidden = $("toPose").hidden = !poses.includes(POSE_MODEL) || !people.includes(PEOPLE_MODEL) || !loras.includes(POSE_LORA);
 });
@@ -4771,13 +4830,13 @@ function settingsOf(g) {
   });
   return {
     sample, prompt: (text?.text ?? text?.prompt ?? (taken && [taken.scene, taken.pose].filter(Boolean).join(". ")) ?? text?.base_prompt)?.replace(TOGETHER, "").replace(/\. The person on the (?:left|right) stands in the foreground, close to the camera\.[^.]*$/, ""), // the last one only in pictures of 0.44.0.0
-    places: taken?.places,
+    places: taken?.places, hold: g.layout && sample.denoise,
     negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
     loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
-    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints"), part: !!find("SetLatentNoiseMask") || !!canvas, wide: !!canvas && ["left", "top", "right", "bottom"].some(x => canvas[x]), two: !!g.photo2,
+    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints") && !g.dolls, part: !!find("SetLatentNoiseMask") || !!canvas, wide: !!canvas && ["left", "top", "right", "bottom"].some(x => canvas[x]), two: !!g.photo2,
     strong: (find("Krea2EditModelPatch") ?? sample).ref_boost === 3, local: !!find("Krea2EfficientEdit"), vary: !!find("RBG_Smart_Seed_Variance"),
-    size: g[sample.latent_image?.[0] ?? "latent"]?.inputs,
+    size: g[g.layout ? "latent" : sample.latent_image?.[0] ?? "latent"]?.inputs,
   };
 }
 const plainName = name => name.replace(/\.safetensors$/i, "");
@@ -4905,7 +4964,7 @@ async function reuse(x, parts) {
   }
   if (["steps", "sampler", "scheduler"].some(takes)) $("trial").value = "";
   if (takes("duo")) {
-    if (x.duo) setDuo(x.duo, x.places, notes);
+    if (x.duo) setDuo(x.duo, x.places, x.hold, notes);
     else if (!x.two) $("pairOne").value = $("pairTwo").value = ""; // otherwise two figures would come out
   }
   applySettings(x, notes);
@@ -5723,7 +5782,7 @@ async function sourceFiles(g) {
 }
 // The stored order once more with a new seed. Only for graphs that inventedPicture() has let through
 const runOf = g => { const { title, run } = g.save?._meta ?? {}, x = settingsOf(g); return run ?? x.model + x.prompt?.replace(title, ""); };
-const canRemake = g => SAMPLERS.includes(g.sample?.class_type) && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2"].includes(key)) && !settingsOf(g)?.part;
+const canRemake = g => SAMPLERS.includes(g.sample?.class_type) && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2", "dolls"].includes(key)) && !settingsOf(g)?.part;
 async function remake(g, row) {
   const name = row.dataset.name;
   const button = row.querySelector(".side button"), info = row.querySelector(".side p"), text = row.querySelector("textarea").value.trim();
@@ -5755,7 +5814,8 @@ function remakeOrder({ g, name, text, files }, { after, begin, done, failed } = 
         next[key].inputs.image = sent.name;
         next[key]._meta = checkedSource(file);
       }
-      for (const key of ["sample", "vary"]) if (next[key]) next[key].inputs.seed = seed;
+      if (next.dolls) next.dolls.inputs.image = await uploadDolls(next.prompt._meta.places, size); // another picture may have replaced it
+      for (const key of ["sample", "vary", "layout"]) if (next[key]) next[key].inputs.seed = seed;
       next.save.inputs.filename_prefix = "bild_" + timestamp();
       const url = await run(next, job);
       done?.(new URL(url, location).searchParams.get("filename"), next);
@@ -8038,6 +8098,7 @@ $("form").onsubmit = async e => {
   exact.run = String(Date.now());
   exact.duo = duoOf();
   exact.places = exact.duo && movedPlaces();
+  exact.hold = !$("stageHoldBox").hidden && Number($("stageHold").value);
   exact.local = !$("localBox").hidden && $("local").checked;
   exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
@@ -8266,7 +8327,7 @@ async function makePictures(order) {
   $("stop").hidden = count === 1 || !!german && !english;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
   onPreview = blob => {
-    if (progress[job.id]?.node !== "sample") return;
+    if (!["sample", "layout"].includes(progress[job.id]?.node)) return;
     URL.revokeObjectURL($("live").src);
     $("live").src = URL.createObjectURL(blob);
     if (picked) return;
