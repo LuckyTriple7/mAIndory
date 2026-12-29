@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.49.0.0] - 2026-12-29
+### Presets
+- Neu: **Bearbeiten** öffnet ein Fenster, in dem sich jedes Preset ansehen, ändern, umbenennen und löschen lässt, ohne es vorher zu laden.
+- Neu: Presets merken sich auch **Zwei Figuren in einem Bild**: beide Figuren mit Stärke, Kleidung und Aussehen, die Anordnung auf der Bühne und die Haltung der Puppen. Ältere Presets lassen die Figuren im Formular unverändert.
+
 ## [0.48.0.0] - 2026-12-29
 ### Zwei Figuren in einem Bild
 - Neu: **Haltung der Puppen** fest vorgeben. Bisher stand sie nur als Satz im Prompt, und das Modell hielt sich nicht immer daran. Jetzt entsteht zuerst ein Bild nach Strichmännchen, die aus den Puppen gezeichnet werden, danach kommen die zwei Figuren mit ihren LoRAs hinein. Das dauert länger und lässt sich abschalten. Die Arme bestimmt weiter der Text.

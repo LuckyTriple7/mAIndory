@@ -2053,6 +2053,59 @@ def test_eigene_vorlagen():
         assert k.stored["/userdata/setups.json"] == {} and page.is_hidden("#setupDelete")
 
 
+def test_preset_editor():
+    """Presets keep the two figures and can be changed in a window without loading them."""
+    with maindory() as k:
+        page, saved = k.page, lambda: k.stored["/userdata/setups.json"]
+        assert page.is_hidden("#setupOpen")
+        page.click("#pairFold > summary")
+        page.select_option("#pairOne", "stil.safetensors")
+        page.select_option("#pairTwo", "zweite.safetensors")
+        page.evaluate("chosenDoll = 0, moveDoll(() => ({ x: .4, d: .8 })), document.querySelector('#pairOneText').value = 'roter Mantel', window.prompt = () => 'Paar', window.confirm = () => true")
+        page.fill("#pairOneStrength", "0.9")
+        page.fill("#scene", "Am Strand")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "Gespeichert")
+        first = saved()["Paar"]
+        assert [x["name"] for x in first["duo"]["figures"]] == ["stil.safetensors", "zweite.safetensors"] and first["duo"]["figures"][0]["strength"] == .9 and first["duo"]["places"][0]["x"] == .4
+        # Saved without a change it stays the same
+        page.click("#setupOpen")
+        page.click("#setupForm .primary")
+        k.wait_text("#setupEditInfo", "Gespeichert")
+        assert saved() == {"Paar": first}, saved()
+        # One figure alone is refused, also in a closed part
+        part = page.locator("#setupParts details").nth(2)
+        part.locator("select").nth(1).select_option("")
+        part.locator("summary").click()
+        page.click("#setupForm .primary")
+        assert part.get_attribute("open") is not None and saved() == {"Paar": first}
+        part.locator("select").nth(1).select_option("zweite.safetensors")
+        # Changed, renamed and loaded
+        page.fill("#setupName", "Zwei am See")
+        page.locator("#setupParts textarea").first.fill("Am See")
+        page.get_by_role("button", name="LoRA hinzufügen").click()
+        page.click("#setupUse")
+        k.wait_text("#setupInfo", "mit Prompt")
+        now = saved()["Zwei am See"]
+        assert list(saved()) == ["Zwei am See"] and now["prompt"]["scene"] == "Am See" and len(now["loras"]) == 1 and k.value("#scene") == "Am See" and k.value("#setup") == "Zwei am See"
+        # A fresh page gets the figures back
+        k.open()
+        page.wait_for_function("document.querySelector('#setup').options.length === 2")
+        page.select_option("#setup", "Zwei am See")
+        k.wait_text("#setupInfo", "Geladen")
+        assert [k.value(x) for x in ("#pairOne", "#pairTwo", "#pairOneStrength", "#pairOneText")] == ["stil.safetensors", "zweite.safetensors", "0.9", "roter Mantel"] and page.evaluate("places[0].x") == .4
+        # Unsaved changes are not lost by accident
+        page.evaluate("window.confirm = () => false")
+        page.click("#setupOpen")
+        page.fill("#setupName", "Anders")
+        page.click("#setupClose")
+        assert page.is_visible("#setupEdit")
+        page.evaluate("window.confirm = () => true")
+        page.click("#setupDrop")
+        page.wait_for_function("!document.querySelector('#setupEdit').open")
+        assert saved() == {} and page.is_hidden("#setupOpen")
+
+
 def test_nebeneinander():
     """Two ticked pictures large side by side; enlarged, both show the same spot."""
     with maindory() as k:

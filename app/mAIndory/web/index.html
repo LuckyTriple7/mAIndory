@@ -133,7 +133,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -536,13 +536,19 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #catalogInfo, #sceneInfo { font-size: 13px; color: var(--second); }
 #catalogActions, #sceneActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #sceneEdit { width: min(560px, calc(100% - 32px)); }
+#setupEdit { width: min(760px, 96vw); max-height: 96vh; }
+#setupParts details { margin-top: 16px; }
+#setupParts .takeRow button { flex: none; }
+#setupParts .takeRow ~ .takeRow textarea { min-height: 72px; }
+#setupForm > label { margin-top: 16px; }
+#setupActions { flex-wrap: wrap; position: sticky; bottom: -24px; padding: 12px 0; background: var(--page); }
 #picker { width: min(900px, calc(100% - 32px)); }
 #pickerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 60vh; margin: 16px 0; padding: 4px; overflow-y: auto; }
 #pickerList button { padding: 0; background: var(--stage); }
 #pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
 #pickerList button[aria-pressed=true]::after { content: "✓"; position: absolute; top: 8px; right: 8px; width: 24px; border-radius: 12px; font-size: 14px; line-height: 24px; background: var(--accent); color: var(--on); }
 #pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
-#paintActions, #widenActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
+#paintActions, #setupActions, #widenActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -653,7 +659,7 @@ document.getElementById("splash").focus();
 <main id="bench">
 <form id="form">
   <label for="setup">Preset</label>
-  <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
+  <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, die zwei Figuren, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupOpen" title="Presets ansehen, ändern, umbenennen und löschen" hidden>Bearbeiten</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
   <p id="setupInfo" role="status"></p>
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
@@ -1094,6 +1100,18 @@ document.getElementById("splash").focus();
     <div id="takeActions"><button class="primary" id="takeGo">Übernehmen</button><button type="button" id="takeNone">Nichts übernehmen</button><button type="button" id="takeAll"></button></div>
   </form>
 </dialog>
+<dialog id="setupEdit" aria-labelledby="setupEditTitle">
+  <h2 id="setupEditTitle">Presets bearbeiten</h2>
+  <label for="setupPick">Preset</label>
+  <select id="setupPick" autocomplete="off"></select>
+  <form id="setupForm" novalidate>
+    <label for="setupName">Name</label>
+    <input id="setupName" required maxlength="80" autocomplete="off">
+    <div id="setupParts"></div>
+    <p id="setupEditInfo" role="status"></p>
+    <div id="setupActions"><button class="primary">Speichern</button><button id="setupUse">Speichern und laden</button><button type="button" id="setupDrop">Löschen</button><button type="button" id="setupClose">Schließen</button></div>
+  </form>
+</dialog>
 <dialog id="widener" aria-labelledby="widenTitle">
   <h2 id="widenTitle">Bild erweitern</h2>
   <p>Wähle, an welchen Seiten etwas dazukommt. Das Original bleibt erhalten, es entsteht ein neues Bild.</p>
@@ -1326,7 +1344,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.48.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.49.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4990,6 +5008,16 @@ async function reuse(x, parts) {
   showNotes("Einstellungen übernommen." + (takes("seed") ? " Für eine neue Variante den Haken bei „Startwert behalten“ entfernen." : ""), ...notes);
 }
 
+// A field like the one in the form, with its limits and choices. missing: what a choice counts as that does not exist here
+function copy(id, value, missing = "") {
+  const f = $(id).cloneNode(true);
+  for (const key of ["id", "aria-describedby", "placeholder"]) f.removeAttribute(key);
+  f.disabled = false;
+  if (f.tagName === "SELECT" && ![...f.options].some(o => o.value === String(value))) f.prepend(new Option(`Gibt es hier nicht: ${value}`, missing));
+  f.value = value;
+  if (f.tagName === "SELECT" && f.selectedIndex < 0) f.value = "";
+  return f;
+}
 // Shows what a picture or a pasted text brings along. Whatever is ticked goes into the form, also corrected. toEdit: the picture itself is the one to edit. Returns whether anything was taken
 let takeDone = () => {};
 async function offerSettings(x, toEdit = false, pasted = false) {
@@ -5013,16 +5041,6 @@ async function offerSettings(x, toEdit = false, pasted = false) {
     return rows.at(-1);
   };
   const said = text => Object.assign(document.createElement("span"), { textContent: text });
-  // A field like the one in the form, with its limits and choices
-  const copy = (id, value) => {
-    const f = $(id).cloneNode(true);
-    for (const key of ["id", "aria-describedby", "placeholder"]) f.removeAttribute(key);
-    f.disabled = false;
-    if (f.tagName === "SELECT" && ![...f.options].some(o => o.value === String(value))) f.prepend(option(`Gibt es hier nicht: ${value}`, ""));
-    f.value = value;
-    if (f.tagName === "SELECT" && f.selectedIndex < 0) f.value = "";
-    return f;
-  };
 
   if (x.prompt) add("prompt", "Prompt", [copy("scene", x.prompt)], (y, [text]) => { y.prompt = text; });
   // What is missing here may only have another name: the most alike files come first, and the choice is remembered
@@ -5125,12 +5143,14 @@ function showSetups(name = "") {
   $("setup").replaceChildren(new Option("Kein Preset", ""), ...Object.keys(setups.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
   $("setup").value = shownSetup = Object.hasOwn(setups.all, name) ? name : "";
   $("setupDelete").hidden = !$("setup").value;
+  $("setupOpen").hidden = !Object.keys(setups.all).length;
 }
-async function changeSetups(edit, name, done) {
+async function changeSetups(edit, name, done) { // returns whether it worked
   try {
     await setups.change(edit);
     showSetups(name);
     $("setupInfo").textContent = done;
+    return true;
   } catch { $("setupInfo").textContent = "Das Preset konnte nicht gespeichert werden. Läuft das Programm noch?"; }
 }
 $("setup").onchange = async () => {
@@ -5142,6 +5162,10 @@ $("setup").onchange = async () => {
   if (!x) return;
   $("setupPrompt").checked = !!x.prompt; // so saving it again keeps it that way
   await Promise.all([lorasReady, samplersReady]);
+  if (x.duo) {
+    setDuo(x.duo.figures, x.duo.places, x.duo.hold, notes);
+    pairWay = x.duo.way;
+  } else if (x.duo === null) $("pairOne").value = $("pairTwo").value = ""; // older ones know nothing of figures and leave them
   applySettings(x, notes);
   for (const id of SETUP_FIELDS) $(id).value = x.form[id];
   showDefaults();
@@ -5168,6 +5192,7 @@ $("setupSave").onclick = async () => {
   const x = { model: $("model").value, strong: $("like").value === "strong", local: $("local").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
     sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
+    duo: pairOf() && { figures: PAIR.map(id => ({ name: $(id).value, strength: Number($(id + "Strength").value), text: $(id + "Text").value.trim() })), places: movedPlaces(), hold: $("stageHold").value, way: $("pairWay").value },
     seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked } : null };
   await setups.load().catch(() => {}); // changeSetups reports it
   name = Object.keys(setups.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
@@ -5178,6 +5203,139 @@ $("setupDelete").onclick = async () => {
   const name = $("setup").value;
   if (confirm(`Preset „${name}“ löschen? Die Felder bleiben, wie sie sind.`)) await changeSetups(all => { delete all[name]; }, "", "Gelöscht.");
 };
+// The same fields once more in a window, so a preset can be changed without loading it
+let readSetup = null, setupDirty = false;
+const leaveSetup = () => !setupDirty || confirm("Die Änderungen an diesem Preset sind noch nicht gespeichert. Verwerfen?");
+function editSetup(name) {
+  const x = setups.all[name], { prompt: texts, form, sample } = x, figures = x.duo?.figures ?? [], option = (text, value) => new Option(text, value);
+  const row = (label, ...fields) => {
+    const line = document.createElement("div"), area = document.createElement("div");
+    line.className = "takeRow";
+    for (const f of fields) f.ariaLabel ||= label;
+    area.append(...fields);
+    line.append(Object.assign(document.createElement("span"), { textContent: label }), area);
+    return line;
+  };
+  const part = (title, open, ...lines) => {
+    const box = Object.assign(document.createElement("details"), { open });
+    box.append(Object.assign(document.createElement("summary"), { textContent: title }), ...lines);
+    return box;
+  };
+  const choose = (options, value) => { const f = document.createElement("select"); f.append(...options); f.value = value; return f; };
+  const yes = on => choose([option("Ja", "1"), option("Nein", "")], on ? "1" : "");
+  const same = (id, value) => copy(id, value, String(value)); // a choice that is gone here stays in the preset
+
+  const text = Object.fromEntries(PROMPT_FIELDS.map(id => [id, Object.assign(copy(id, texts?.[id] ?? ""), { required: false })])), english = yes(texts?.english);
+  const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = copy("like", x.strong ? "strong" : "normal"), vary = yes(x.vary);
+  const balance = choose([...x.balance ? [option(`Rebalance wie gespeichert, Gesamtregler ${x.balance.multiplier}`, "kept")] : [], option("Standard, ohne Rebalance", ""), ...rebalanced() ? [option("Rebalance wie gerade im Formular", "form")] : []], x.balance ? "kept" : "");
+  const loras = document.createElement("div"), fillLoras = () => {
+    const files = loraRows().filter(y => ["unbekannt", family()].includes(y.dataset.family)).map(y => y.dataset.name);
+    for (const f of loras.querySelectorAll("select")) {
+      const now = f.value;
+      f.replaceChildren(...!now || files.includes(now) ? [] : [option(`${loraRows().some(y => y.dataset.name === now) ? "Passt nicht zum Modell" : "Nicht installiert"}: ${shownName(now)}`, now)], ...files.map(y => option(shownName(y), y)));
+      f.value = now || files[0] || "";
+    }
+  };
+  const addLora = ({ name, strength }) => {
+    const line = row("LoRA", choose([option(name, name)], name), Object.assign(document.createElement("input"), { type: "number", value: strength, min: -5, max: 5, step: "any", required: true, ariaLabel: "Stärke" }),
+      Object.assign(document.createElement("button"), { type: "button", textContent: "Entfernen", onclick() { line.remove(); setupDirty = true; } }));
+    loras.append(line);
+  };
+  x.loras.forEach(addLora);
+  const more = Object.assign(document.createElement("button"), { type: "button", textContent: "LoRA hinzufügen", onclick() { addLora({ name: "", strength: 1 }); fillLoras(); setupDirty = true; } });
+
+  const pair = PAIR.map((id, i) => {
+    const file = same(id, figures[i]?.name ?? ""), strength = Object.assign(copy(id + "Strength", figures[i]?.strength ?? 1), { ariaLabel: "Stärke" });
+    file.onchange = () => { strength.value = pageSettings.all.pairStrength?.[file.value] ?? 1; };
+    return { file, strength, text: copy(id + "Text", figures[i]?.text ?? "") };
+  });
+  const kept = x.duo?.places, at = kept && Object.keys(stages.all).find(y => JSON.stringify(stages.all[y]) === JSON.stringify(kept));
+  const stand = choose([option("Jede Figur bekommt eine Hälfte", ""), ...kept && !at ? [option("Wie gespeichert", "kept")] : [], ...movedPlaces() ? [option("Wie gerade auf der Bühne", "now")] : [], ...Object.keys(stages.all).map(y => option(`Anordnung „${y}“`, "=" + y))], at ? "=" + at : kept ? "kept" : "");
+  const hold = same("stageHold", x.duo?.hold ?? $("stageHold").value), way = copy("pairWay", x.duo?.way ?? "loras");
+  way.options[0].disabled = false;
+
+  const values = Object.fromEntries(SETUP_FIELDS.map(id => [id, same(id, form[id])])), seed = copy("seed", x.seed), steps = copy("steps", sample.steps), cfg = copy("cfg", sample.cfg), sampler = same("sampler", sample.sampler_name), scheduler = same("scheduler", sample.scheduler);
+  const cfgRows = [row("Nicht zu sehen", negative), row("CFG", cfg)], fit = () => { fillLoras(); for (const line of cfgRows) line.hidden = !FAMILIES[family()]?.cfg; };
+  model.onchange = fit;
+  $("setupParts").replaceChildren(
+    part("Prompt und Szenen (leer: der Prompt im Formular bleibt)", true, row("Prompt", text.scene), row("Szenen, eine pro Zeile", text.scenes), row("Zufällig abwechseln", text.random), row("Ins Englische übersetzen", english)),
+    part("Modell, LoRAs und Stil", true, row("Modell", model), loras, more, row("Stil", values.style)),
+    part("Zwei Figuren in einem Bild", figures.length > 0, ...pair.flatMap((y, i) => [row(`${i ? "Zweite" : "Erste"} Figur`, y.file, y.strength), row("Kleidung und Aussehen", y.text)]), row("Anordnung", stand), row("Haltung der Puppen", hold), row("So entsteht das Bild", way)),
+    part("Bildformat und Anzahl", true, row("Bildformat", values.format), row("Bildgröße", values.size), row("Anzahl", values.count)),
+    part("Genaue Werte", false, row("Startwert, leer = Zufall", seed), row("Schritte", steps), cfgRows[1], row("Rechenverfahren", sampler), row("Scheduler", scheduler), row("Breite und Höhe", Object.assign(values.width, { ariaLabel: "Breite" }), Object.assign(values.height, { ariaLabel: "Höhe" })),
+      row("Mehr Abwechslung", vary), row("Ähnlichkeit zum Bild", like), cfgRows[0], row("Variante", balance)));
+  fit();
+  $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
+  $("setupPick").value = $("setupName").value = name;
+  setupDirty = false;
+  readSetup = () => {
+    const [one, two] = pair.map(y => y.file.value);
+    pair[1].file.setCustomValidity(!one !== !two ? "Wähle beide Figuren aus, oder stell beide auf „Keine“." : one && one === two ? "Wähle zwei verschiedene Figuren." : "");
+    const wrong = [...$("setupForm").elements].find(f => f.willValidate && !f.closest("[hidden]") && !f.checkValidity());
+    if (wrong) {
+      if (wrong.closest("details")) wrong.closest("details").open = true; // otherwise the message has no place
+      wrong.reportValidity();
+      return null;
+    }
+    const prompts = Object.fromEntries(PROMPT_FIELDS.map(id => [id, text[id].value.trim()]));
+    return { ...x, model: model.value, strong: like.value === "strong", vary: !!vary.value, negative: negative.value.trim(),
+      loras: [...loras.children].map(line => ({ name: line.querySelector("select").value, strength: Number(line.querySelector("input").value) })).filter((y, i, all) => y.name && all.findIndex(z => z.name === y.name) === i),
+      balance: balance.value === "form" ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : balance.value ? x.balance : null,
+      sample: { cfg: cfg.value, steps: steps.value, sampler_name: sampler.value, scheduler: scheduler.value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, values[id].value])), seed: seed.value,
+      duo: one ? { figures: pair.map(y => ({ name: y.file.value, strength: Number(y.strength.value), text: y.text.value.trim() })), places: stand.value === "kept" ? kept : stand.value === "now" ? movedPlaces() : stages.all[stand.value.slice(1)], hold: hold.value, way: way.value } : x.duo && null,
+      prompt: Object.values(prompts).some(Boolean) ? { ...prompts, english: !!english.value } : null };
+  };
+}
+$("setupOpen").onclick = async () => {
+  await Promise.all([lorasReady, samplersReady, setups.load().catch(() => {}), stages.load().catch(() => {})]);
+  showSetups($("setup").value);
+  const names = [...$("setup").options].slice(1).map(o => o.value);
+  if (!names.length) return; // deleted in another window
+  $("setupEditInfo").textContent = "";
+  editSetup($("setup").value || names[0]);
+  $("setupEdit").showModal();
+  $("setupEdit").scrollTop = 0;
+};
+let editedSetup = "";
+$("setupPick").onfocus = () => { editedSetup = $("setupPick").value; };
+$("setupPick").onchange = () => {
+  const name = $("setupPick").value;
+  if (!leaveSetup()) { $("setupPick").value = editedSetup; return; }
+  $("setupEditInfo").textContent = "";
+  editSetup(editedSetup = name);
+};
+$("setupForm").oninput = () => { setupDirty = true; };
+$("setupForm").onsubmit = async e => {
+  e.preventDefault();
+  const old = $("setupPick").value, load = e.submitter === $("setupUse"), info = $("setupEditInfo"), next = readSetup();
+  if (!next) return;
+  let name = $("setupName").value.trim().replace(/\s+/g, " ");
+  if (!name) { info.textContent = "Gib dem Preset einen Namen."; return; }
+  const other = Object.keys(setups.all).find(y => y !== old && y.toLowerCase() === name.toLowerCase());
+  if (other && !confirm(`„${other}“ gibt es schon. Überschreiben?`)) return;
+  name = other ?? name;
+  const shown = $("setup").value, loaded = [old, name].includes(shown);
+  const saved = await changeSetups(all => { delete all[old]; all[name] = next; }, loaded ? name : shown, loaded && !load ? "Gespeichert. Im Formular stehen noch die Werte von vorher." : "Gespeichert.");
+  info.textContent = $("setupInfo").textContent;
+  if (!saved) return;
+  editSetup(editedSetup = name);
+  if (!load) return;
+  $("setupEdit").close();
+  $("setup").value = name;
+  await $("setup").onchange();
+};
+$("setupDrop").onclick = async () => {
+  const name = $("setupPick").value, shown = $("setup").value;
+  if (!confirm(`Preset „${name}“ löschen?`)) return;
+  const gone = await changeSetups(all => { delete all[name]; }, shown === name ? "" : shown, "Gelöscht.");
+  $("setupEditInfo").textContent = $("setupInfo").textContent;
+  if (!gone) return;
+  const next = $("setup").options[1]?.value;
+  if (next) editSetup(editedSetup = next);
+  else $("setupEdit").close();
+};
+$("setupEdit").oncancel = e => { if (e.target === $("setupEdit") && !leaveSetup()) e.preventDefault(); };
+$("setupClose").onclick = () => { if (leaveSetup()) $("setupEdit").close(); };
 setups.load().then(() => showSetups()).catch(() => {}); // saving reports it
 
 let pictures = [], current = 0, shownPerson = null, shownSettings = null, shownCut = null;
