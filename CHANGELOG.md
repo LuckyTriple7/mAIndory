@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.60.0.0] - 2026-12-29
+### Modelle
+- Neu: **Krea 2 Raw** (`krea2_raw_int8_convrot.safetensors`) lässt sich zum Vergleichen benutzen, nur für Bilder aus Text. Es beginnt mit 52 Schritten und CFG 3,5, auch **Was soll nicht zu sehen sein?** wirkt damit. LoRAs für Krea 2 passen dazu.
+
 ## [0.59.1.0] - 2026-12-29
 ### Aussehen
 - Knöpfe, Häkchen, Regler und Markierungen sind jetzt violett wie das Logo statt grün, auch im Editor und auf der Passwortseite.

@@ -752,7 +752,7 @@ document.getElementById("splash").focus();
   </div>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
-  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
+  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="krea2_raw_int8_convrot.safetensors">Krea 2 Raw (nur aus Text, sehr langsam, 14 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
   <div id="modelTags" class="tags"></div>
   <p id="modelFilterInfo" role="status" hidden></p>
   <p id="modelInfo" role="status" hidden></p>
@@ -1395,7 +1395,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.59.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.60.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1754,6 +1754,8 @@ function fit(w, h, mp) {
 const INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
 const FAMILIES = {
   krea2: { steps: 8, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "krea2", vae: "qwen_image_vae.safetensors", latent: "EmptySD3LatentImage" },
+  // Not distilled, for training and comparing. A family of its own, as posture, pairs, Rebalance and the edit LoRAs are set up for Turbo. Values of the ComfyUI docs
+  krea2raw: { steps: 52, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "krea2", vae: "qwen_image_vae.safetensors", latent: "EmptySD3LatentImage", cfg: 3.5 },
   flux3: { steps: 16, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "flux3", vae: "flux2_vae.safetensors", latent: "EmptyFlux2LatentImage" },
   flux2klein: { steps: 4, sampler: "euler", clip: "qwen_3_4b_fp8_mixed.safetensors", type: "flux2", vae: "flux2_vae.safetensors", latent: "EmptyFlux2LatentImage" },
   zimage: { steps: 8, sampler: "res_multistep", clip: "qwen_3_4b_fp8_mixed.safetensors", type: "lumina2", vae: "z_image_ae.safetensors", latent: "EmptySD3LatentImage", shift: 3 },
@@ -1767,12 +1769,13 @@ const FAMILIES = {
 const FLUX = ["flux3", "flux2klein"]; // both edit pictures in the same way
 // Loaded by the page itself where they are needed, so they are not in the list
 const PHOTO_LORA = /krea2_(identity|general)_edit|krea2_anypaint/i, FILL_LORA = "krea2_anypaint_rank32.safetensors", GENERAL_EDIT = "krea2_general_edit_v2_r128.safetensors";
-const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima"];
-const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2",
+const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima", "krea2raw"];
+const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2", "krea2_raw_int8_convrot.safetensors": "krea2raw",
   "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "anima-turbo-v1.2.safetensors": "anima", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
 // Models found in the folder that are not in the list above: rebuilt by others, so like LoRAs not for real people
 const extraModels = {};
 const familyOf = model => MODELS[model] ?? extraModels[model];
+const kindOf = family => family === "krea2raw" ? "krea2" : family; // whose LoRAs and way of writing it takes
 
 // LoRAs and Rebalance can lift the model's restraint, so they must never be applied to a real person.
 // ComfyUI stores the node graph in its PNGs: only a graph made of these text-to-image nodes proves an invented person.
@@ -2002,7 +2005,7 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
     user = g.shift.inputs;
   }
   if (!photo || FLUX.includes(family)) g.prompt = n("CLIPTextEncode", { clip: ["clip", 0], text: scene });
-  if (family === "chroma") {
+  if (family === "chroma" || family === "krea2raw") {
     g.negative = n("CLIPTextEncode", { clip: ["clip", 0], text: exact.negative });
     Object.assign(g.sample.inputs, { negative: ["negative", 0], cfg: exact.cfg });
   }
@@ -2999,8 +3002,8 @@ document.addEventListener("focusout", anyStep);
 document.addEventListener("keydown", e => { if (e.key === "Enter") anyStep(e); });
 
 const loraRows = () => [...document.querySelectorAll(".lora")];
-const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
-const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", anima: "Anima", qwen21: "Qwen Image 2.1" })[family] ?? family;
+const fits = row => ["unbekannt", kindOf(familyOf($("model").value))].includes(row.dataset.family);
+const readable = family => ({ krea2: "Krea 2", krea2raw: "Krea 2 Raw", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", anima: "Anima", qwen21: "Qwen Image 2.1" })[family] ?? family;
 
 // Overview: the models on the left, on the right the LoRAs of the chosen one. The file itself does not tell
 // SDXL and what others built on it apart, so there Civitai's answer counts, else the file name
@@ -3021,7 +3024,7 @@ const browserFiles = () => [
 ].map(x => ({ ...x, group: groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
 const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
 // Older pictures can name a LoRA made for another model: it did nothing there. Unknown and deleted files count as fitting
-const worked = (lora, model) => !familyOf(model) || ["unbekannt", "unlesbar", familyOf(model), undefined].includes(loraRow(lora)?.dataset.family);
+const worked = (lora, model) => !familyOf(model) || ["unbekannt", "unlesbar", kindOf(familyOf(model)), undefined].includes(loraRow(lora)?.dataset.family);
 // The model a LoRA needs: the chosen one if it fits, else the first of its group or family that is not locked
 function modelFor(row) {
   if (fits(row)) return $("model").value;
@@ -3052,7 +3055,7 @@ function showBrowser() {
   $("browserMore").hidden = !places.length;
   tagButtons($("browserPlaces"), places, x => x === browserPlace, x => { browserPlace = x === browserPlace ? "" : x; showBrowser(); $("browserLoras").scrollTop = 0; }, x => `${x} (${loras.filter(y => y.group === x).length})`);
 
-  const here = loras.filter(x => browserPlace ? x.group === browserPlace : x.family === model?.family), tags = [...new Set(here.flatMap(x => x.tags))].sort((a, b) => a.localeCompare(b, "de"));
+  const here = loras.filter(x => browserPlace ? x.group === browserPlace : x.family === kindOf(model?.family)), tags = [...new Set(here.flatMap(x => x.tags))].sort((a, b) => a.localeCompare(b, "de"));
   for (const tag of browserTags) if (!tags.includes(tag)) browserTags.delete(tag);
   $("browserPlace").textContent = `${browserPlace || `LoRAs für ${model?.label ?? "dieses Modell"}`} (${here.length})`;
   $("browserTags").hidden = !tags.length;
@@ -3742,7 +3745,7 @@ function readLine(line) {
 }
 // Krea 2 takes (rust:1.2) for ordinary words
 function withoutWeights(text) {
-  if (familyOf($("model").value) !== "krea2") return text;
+  if (kindOf(familyOf($("model").value)) !== "krea2") return text;
   for (let before; before !== text;) {
     before = text;
     text = text.replace(/\(([^()<>]*[^()<>\s\d][^()<>]*):\s*\d*\.?\d+\s*\)/g, "$1");
@@ -4600,7 +4603,7 @@ $("makerModel").onchange = () => {
 };
 function showMakerInfo(notes = []) {
   const figures = (locked ? [] : chosenLoras()).filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
-  $("makerInfo").textContent = [figures.length && `Das Gesicht kommt von ${figures.join(" und ")}, alle Charaktere sehen sich also ähnlich.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`, ...notes].filter(Boolean).join(" ");
+  $("makerInfo").textContent = [figures.length && `Das Gesicht kommt von ${figures.join(" und ")}, alle Charaktere sehen sich also ähnlich.`, kindOf(familyOf($("model").value)) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`, ...notes].filter(Boolean).join(" ");
 }
 function keepSeed(seed) {
   makerSeed = seed;
@@ -4791,6 +4794,7 @@ for (const id of EXACT) {
 const SURE = "schnell und zuverlässig", SHARP = "oft etwas schärfer", LIVELY = "mehr Details, weniger vorhersehbar";
 const GOOD_SAMPLERS = { // the first one is the default
   krea2: [["euler", SURE], ["er_sde", LIVELY], ["res_multistep dpmpp_2m", SHARP]],
+  krea2raw: [["euler", SURE]],
   balanced: [["er_sde", LIVELY], ["euler", "ruhiger"], ["res_multistep dpmpp_2m", SHARP]],
   flux3: [["euler", SURE], ["er_sde", LIVELY], ["res_multistep dpmpp_2m", SHARP]],
   flux2klein: [["euler", SURE]],
@@ -5298,7 +5302,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   });
   const fillLoras = () => {
     for (const { fields: [file], box, wanted, asked } of loras) {
-      const files = loraRows().filter(row => ["unbekannt", family()].includes(row.dataset.family)).map(row => row.dataset.name), now = file.value || wanted, there = files.includes(now);
+      const files = loraRows().filter(row => ["unbekannt", kindOf(family())].includes(row.dataset.family)).map(row => row.dataset.name), now = file.value || wanted, there = files.includes(now);
       file.replaceChildren(...there ? [] : [option(whyNoLora(now), "")], ...(there ? x => x : x => alike(asked, x))(files.map(y => option(shownName(y), y))));
       file.value = there ? now : "";
       box.checked = there && !box.disabled;
@@ -5463,7 +5467,7 @@ function editSetup(name) {
   const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = Object.assign(copy("like", likeOf(x.strong)), { type: "number" }), vary = yes(x.vary);
   const balance = choose([...x.balance ? [option(`Rebalance wie gespeichert, Gesamtregler ${x.balance.multiplier}`, "kept")] : [], option("Standard, ohne Rebalance", ""), ...rebalanced() ? [option("Rebalance wie gerade im Formular", "form")] : []], x.balance ? "kept" : "");
   const loras = document.createElement("div"), fillLoras = () => {
-    const files = loraRows().filter(y => ["unbekannt", family()].includes(y.dataset.family)).map(y => y.dataset.name);
+    const files = loraRows().filter(y => ["unbekannt", kindOf(family())].includes(y.dataset.family)).map(y => y.dataset.name);
     for (const f of loras.querySelectorAll("select")) {
       const now = f.value;
       f.replaceChildren(...!now || files.includes(now) ? [] : [option(whyNoLora(now), now)], ...files.map(y => option(shownName(y), y)));

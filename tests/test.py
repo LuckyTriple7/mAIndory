@@ -19,6 +19,7 @@ from urllib.parse import unquote
 
 from PIL import Image
 
+import nachbau
 from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, OPTIONS, POSE_LORA, QWEN, REBUILT, SDXL, SITE, ZIMAGE, file, maindory, png
 
 ROOT = APP.parents[1]
@@ -4020,6 +4021,38 @@ def test_aehnlichkeit():
         for name, value in (("Alt", "3"), ("Neu", "2.75")):
             page.select_option("#setup", name)
             page.wait_for_function("x => document.querySelector('#like').value === x", arg=value)
+
+
+def test_krea_raw():
+    """The undistilled Krea 2 gets its own steps, CFG and negative prompt, takes the LoRAs of Krea 2 and makes pictures from text only."""
+    raw = "krea2_raw_int8_convrot.safetensors"
+    nachbau.FAMILIES[raw] = "krea2"
+    try:
+        with maindory() as k:
+            page = k.page
+            turbo, = k.create("Ein Ritter")
+            assert turbo["sample"]["inputs"]["cfg"] == 1
+            page.select_option("#model", raw)
+            assert (k.value("#steps"), k.value("#cfg")) == ("52", "3.5") and page.is_visible("#negbox") and page.is_hidden("#photobox")
+            assert page.is_disabled("#pose") and page.is_hidden("#variant") and page.is_hidden("#varyBox")
+            tick(k, "stil.safetensors")
+            page.evaluate("document.querySelector('#exact').open = true")
+            page.fill("#negative", "Regen")
+            g, = k.create("Ein Ritter")
+            x = g["sample"]["inputs"]
+            assert g["unet"]["inputs"]["unet_name"] == raw and g["clip"]["inputs"]["type"] == "krea2" and model_chain(g) == ["stil.safetensors"]
+            assert (x["steps"], x["cfg"], x["positive"], x["negative"]) == (52, 3.5, ["prompt", 0], ["negative", 0]), x
+            assert g["negative"]["inputs"]["text"] == "Regen" and page.evaluate("withoutWeights('(rot:1.2)')") == "rot"
+            assert "ohne Wirkung" not in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+            page.click("#browserOpen")
+            assert page.locator("#browserLoras .card[data-name='stil.safetensors']").count() == 1
+            page.click("#browserClose")
+            page.select_option("#model", KREA)
+            assert k.value("#steps") == "8" and page.evaluate("chosenLoras().length") == 1
+            again, = k.create("Ein Ritter")
+            assert again["sample"]["inputs"]["cfg"] == 1 and "negative" not in again
+    finally:
+        del nachbau.FAMILIES[raw]
 
 
 def test_formular_bild_waehlen():
