@@ -2616,13 +2616,38 @@ def test_bereich_gruendlich():
         k.gallery(wide)
         assert f"erweitert aus {name}" in k.text("#facts") and page.is_visible("#widen")
         page.click("#close")
+        # A portrait becomes a whole figure: smaller, at the top, with the head in the middle
+        k.pictures["portraet.png"] = png(1024, 1024, k.jobs[0])
+        k.found = png(1024, 1024, spot=(400, 40, 240, 512))
+        k.gallery("portraet.png")
+        page.click("#widen")
+        page.wait_for_selector("#widener[open]")
+        page.select_option("#widenBy", "figure")
+        asked_for = k.value("#widenText")
+        assert asked_for.startswith("Full body photo from head to feet. Ein Mann im Park. Standing") and "jeans" in asked_for and page.is_hidden("#widenSides") and page.is_enabled("#widenGo")
+        page.select_option("#widenBy", "0.25")
+        assert k.value("#widenText") == "Ein Mann im Park" and page.is_visible("#widenSides")
+        read = "figureText('Upper body photo of a man, wearing a T-shirt and Trousers, gray background')"
+        assert page.evaluate(read).startswith("Full body photo from head to feet of a man, wearing") and "sneakers" not in page.evaluate(read)
+        page.select_option("#widenBy", "figure")
+        before = len(k.jobs)
+        page.click("#widenGo")
+        k.wait_text("#caption", "Ganze Figur")
+        g, (small, canvas) = k.jobs[-1], [k.jobs[-1][x]["inputs"] for x in ("small", "canvas")]
+        assert len(k.jobs) == before + 2 and canvas["source"] == ["small", 0] and small["width"] == small["height"] and asked(g)
+        assert canvas["left"] + small["width"] + canvas["right"] == 1184 and canvas["top"] + small["height"] + canvas["bottom"] == 1776
+        assert 7 < 1776 / (512 * small["height"] / 1024) < 9 and abs(canvas["left"] + 520 * small["width"] / 1024 - 592) < 16, (small, canvas)
+        assert page.evaluate("figurePlace({ x: 300, y: 20, width: 100, height: 120 }, { width: 700, height: 1000 }).sides.bottom") < 178, "nearly everything is there already"
+        k.gallery(list(k.pictures)[-1])
+        assert "erweitert aus portraet.png" in k.text("#facts")
+        page.click("#close")
         # Too large for the graphics card
         k.pictures[wide] = png(2048, 1536, g)
         k.gallery(wide)
         page.click("#widen")
         page.wait_for_selector("#widener[open]")
-        page.check("#widenSides [value=left]")
         page.select_option("#widenBy", "0.5")
+        page.check("#widenSides [value=left]")
         assert page.is_disabled("#widenGo") and "zu groß" in k.text("#widenInfo")
         page.click("#widenClose")
 

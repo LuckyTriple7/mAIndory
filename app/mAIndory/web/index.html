@@ -1117,6 +1117,8 @@ document.getElementById("splash").focus();
   <p>Wähle, an welchen Seiten etwas dazukommt. Das Original bleibt erhalten, es entsteht ein neues Bild.</p>
   <div id="widenBox"><img id="widenImage" alt="Bild mit dem neuen Rand"></div>
   <form id="widenForm">
+    <label for="widenBy">Wie viel kommt dazu?</label>
+    <select id="widenBy"><option value="0.125">Ein Achtel des Bildes an jeder Seite</option><option value="0.25" selected>Ein Viertel des Bildes an jeder Seite</option><option value="0.5">Die Hälfte des Bildes an jeder Seite</option><option value="figure">Ganze Figur von Kopf bis Fuß</option></select>
     <fieldset id="widenSides">
       <legend>Seiten</legend>
       <label class="check"><input type="checkbox" value="left"> Links</label>
@@ -1124,8 +1126,6 @@ document.getElementById("splash").focus();
       <label class="check"><input type="checkbox" value="top"> Oben</label>
       <label class="check"><input type="checkbox" value="bottom"> Unten</label>
     </fieldset>
-    <label for="widenBy">Wie viel kommt an jeder Seite dazu?</label>
-    <select id="widenBy"><option value="0.125">Ein Achtel des Bildes</option><option value="0.25" selected>Ein Viertel des Bildes</option><option value="0.5">Die Hälfte des Bildes</option></select>
     <label for="widenText">Was ist auf dem ganzen neuen Bild zu sehen?</label>
     <textarea id="widenText" required></textarea>
     <p id="widenInfo" role="status"></p>
@@ -1344,7 +1344,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.49.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.50.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1692,7 +1692,7 @@ const INVENTED = "Vorlage nur aus Text entstanden";
 // The last four put a changed face back into its picture, which carries the same note
 const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
-const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask"]);
+const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask", "ImageScale"]);
 // Krea2EfficientEdit samples by itself, with fields of the same names
 const SAMPLERS = ["KSampler", "Krea2EfficientEdit"];
 // Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
@@ -6104,7 +6104,7 @@ async function changeable() {
   info.textContent = known ? "Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."
     : `Das Modell „${shownModel(x.model)}“ ist nicht mehr installiert.`;
   // On the whole picture the LoRAs of two figures would mix
-  if (info.hidden) return { name, cut, x: { ...x, loras: x.loras.filter(l => !l.half) } };
+  if (info.hidden) return { name, cut, x: { ...x, loras: x.loras.filter(l => !l.half).map(l => ({ ...l, name: findLora(l.name)?.dataset.name ?? l.name })) } }; // the file may have moved or have got another name
 }
 const missingLoras = x => {
   const missing = x.loras.filter(l => !loraRows().some(row => row.dataset.name === l.name));
@@ -6144,7 +6144,32 @@ function widenSides() {
   const { naturalWidth, naturalHeight } = $("widenImage"), by = Number($("widenBy").value);
   return Object.fromEntries([...$("widenSides").querySelectorAll("input:checked")].map(x => [x.value, Math.round((["left", "right"].includes(x.value) ? naturalWidth : naturalHeight) * by / 16) * 16]));
 }
+// From a portrait to the whole figure: the picture gets smaller, or the body would need a canvas four times as high
+const FIGURE = fit(2, 3, 2), wholeFigure = () => $("widenBy").value === "figure";
+function figurePlace(head, { width, height }) {
+  const by = Math.min(FIGURE.height * .122 / head.height, FIGURE.width / width, FIGURE.height / height), even = x => Math.floor(x * by / 16) * 16, small = { width: even(width), height: even(height) };
+  const at = (x, room) => Math.min(Math.max(0, Math.round(x / 16) * 16), room), left = at(FIGURE.width / 2 - (head.x + head.width / 2) * by, FIGURE.width - small.width), top = at(FIGURE.height * .06 - head.y * by, FIGURE.height - small.height);
+  return { small, sides: { left, top, right: FIGURE.width - small.width - left, bottom: FIGURE.height - small.height - top } };
+}
+// The old text asks for a portrait and says nothing about the legs
+function figureText(text) {
+  const shot = /\b(?:head[- ]and[- ]shoulders|upper[- ]body|half[- ]body|close[- ]?up)(?: (?:photo|portrait|shot|picture))?(?: from the hips up)?/i, whole = "Full body photo from head to feet";
+  const dressed = /\b(?:jeans|trousers|pants|chinos|shorts|leggings|trunks|skirt|dress|suit|swimsuit|bikini|briefs|barefoot|jeanshose|hose|rock|kleid|anzug|barfuß)(?![a-zäöüß])/i.test(text);
+  return `${(shot.test(text) ? text.replace(shot, whole) : `${whole}. ${text}`).trim().replace(/[.,\s]+$/, "")}. Standing upright, both arms relaxed at the sides${dressed ? "" : ", wearing blue jeans and white sneakers below"}. The complete legs and both feet are inside the picture, with free space below.`;
+}
 function showWiden() {
+  const figure = wholeFigure(), before = widened.x.prompt ?? "", asked = figureText(before);
+  if ($("widenText").value === (figure ? before : asked)) $("widenText").value = figure ? asked : before; // only while nobody has changed it
+  $("widenSides").hidden = figure;
+  if (figure) {
+    $("widenImage").style.width = "";
+    $("widenImage").style.maxHeight = "30vh";
+    $("widenBox").style.padding = "";
+    $("widenGo").disabled = false;
+    $("widenInfo").textContent = `Dein Bild wird kleiner und kommt oben hinein, der Körper wird darunter gemalt. Das neue Bild hat ${FIGURE.width} × ${FIGURE.height} Pixel. Kleidung und Schuhe kannst du oben ändern.${missingLoras(widened.x)}`;
+    return;
+  }
+  $("widenImage").style.maxHeight = "";
   const { left = 0, right = 0, top = 0, bottom = 0 } = widenSides(), { naturalWidth, naturalHeight } = $("widenImage"), width = naturalWidth + left + right, height = naturalHeight + top + bottom;
   const scale = Math.min(440 / width, innerHeight * .3 / height, 1), any = left + right + top + bottom > 0, large = width * height > WIDEST;
   $("widenImage").style.width = naturalWidth * scale + "px";
@@ -6173,10 +6198,10 @@ $("widen").onclick = async () => {
 $("widenForm").onsubmit = e => {
   e.preventDefault();
   if ($("go").disabled) { $("widenInfo").textContent = "Gerade wird noch ein Prompt verfeinert. Versuche es gleich noch einmal."; return; }
-  const text = $("widenText").value.trim(), sides = widenSides();
+  const text = $("widenText").value.trim(), figure = wholeFigure(), sides = figure ? {} : widenSides();
   if (!text) { $("widenInfo").textContent = "Beschreibe, was auf dem neuen Bild zu sehen ist."; return; }
   $("widener").close();
-  enqueuePaint({ ...widened, text, denoise: 1, size: { width: $("widenImage").naturalWidth, height: $("widenImage").naturalHeight }, fill: true, sides });
+  enqueuePaint({ ...widened, text, denoise: 1, size: { width: $("widenImage").naturalWidth, height: $("widenImage").naturalHeight }, fill: true, sides, figure });
 };
 function drawStrokes(canvas, color) {
   const c = canvas.getContext("2d");
@@ -6217,7 +6242,10 @@ $("paintClear").onclick = () => { strokes = []; redraw(); };
 $("paintClose").onclick = () => $("painter").close();
 
 const FIND_MODEL = "sam3.1_multiplex_fp16.safetensors";
-installed("CheckpointLoaderSimple", "ckpt_name").then(names => { $("findForm").hidden = !names.includes(FIND_MODEL); });
+installed("CheckpointLoaderSimple", "ckpt_name").then(names => {
+  $("findForm").hidden = !names.includes(FIND_MODEL);
+  if ($("findForm").hidden) $("widenBy").querySelector("[value=figure]").remove();
+});
 // It only understands English words. ":20" marks up to 20 of a kind, otherwise only one hand would be found
 const findGraph = (name, text, grow, place = " [output]", threshold = 0.75) => ({
   checkpoint: n("CheckpointLoaderSimple", { ckpt_name: FIND_MODEL }),
@@ -6271,10 +6299,14 @@ async function maskFile() {
   return new Promise(r => mask.toBlob(r, "image/png"));
 }
 // The model sees the whole picture and continues it into the marked part or beyond the given sides
-function fillGraph(name, maskName, sides, prompt, g) {
+function fillGraph(name, maskName, sides, prompt, g, small) {
   const s = g.sample.inputs;
   g.photo = n("LoadImage", { image: `${name} [output]` });
   g.canvas = n("Krea2AnyPaintPrepare", { source: ["photo", 0], left: 0, top: 0, right: 0, bottom: 0, ...sides, reference_max_edge: 384, boundary_redraw_px: 32 });
+  if (small) {
+    g.small = n("ImageScale", { image: ["photo", 0], upscale_method: "lanczos", ...small, crop: "center" });
+    g.canvas.inputs.source = ["small", 0];
+  }
   g.prompt = n("Krea2AnyPaintEncode", { clip: ["clip", 0], prompt, vae: ["vae", 0], semantic_reference: ["canvas", 0], known_image: ["canvas", 1], keep_mask: ["canvas", 3], vlm_reference: true });
   g.fillLora = n("LoraLoaderModelOnly", { model: s.model, lora_name: FILL_LORA, strength_model: 1 });
   g.fill = n("Krea2AnyPaintModelPatch", { model: ["fillLora", 0], kv_cache: true });
@@ -6312,21 +6344,30 @@ $("paintForm").onsubmit = async e => {
   $("painter").close();
   enqueuePaint({ name: painted, x: paintedSettings, text, denoise: fill ? 1 : Number($("paintStrength").value), size, mask, fill });
 };
-function enqueuePaint({ name, x, text, denoise, size, mask, fill, sides }) {
+function enqueuePaint({ name, x, text, denoise, size, mask, fill, sides, figure }) {
   const loras = x.loras.filter(l => loraRows().some(row => row.dataset.name === l.name));
   const balance = x.balance && { multiplier: x.balance.multiplier, per_layer_weights: x.balance.per_layer_weights };
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  enqueue(newOrder("paint", { name, x, text, denoise, seed: String(Math.floor(Math.random() * 2 ** 48)), size, mask, loras, balance, english: $("english").checked, fill, sides }));
+  enqueue(newOrder("paint", { name, x, text, denoise, seed: String(Math.floor(Math.random() * 2 ** 48)), size, mask, loras, balance, english: $("english").checked, fill, sides, figure }));
 }
-function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, english, fill, sides }) {
+function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, english, fill, sides, figure }) {
   return {
     label: (sides ? "Bild erweitern: " : "Bereich ändern: ") + text, count: 1, german: english ? [text, x.negative ?? ""] : null,
     async picture(i, job, texts) {
       if (!await inventedPicture(name)) throw new Error("Das Original ist nicht mehr da oder nicht aus Text entstanden.");
       const maskName = mask ? await sendPicture(mask, "maske.png") : "", prompt = texts?.[0] ?? text;
+      let small;
+      if (figure) {
+        job.step = "Kopf wird gesucht";
+        const head = await findHead(name, { naturalWidth: size.width, naturalHeight: size.height }, job);
+        job.step = "";
+        if (!head) throw new Error("Auf dem Bild wurde kein Kopf gefunden.");
+        ({ small, sides } = figurePlace(head, size));
+        if (sides.bottom < FIGURE.height * .1) throw new Error("Auf dem Bild ist schon fast die ganze Figur zu sehen. Nimm „Bild erweitern“ mit der Seite „Unten“.");
+      }
       const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
         { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
-      return { url: await run(fill ? fillGraph(name, maskName, sides, prompt, whole) : partGraph(name, maskName, denoise, whole), job), seed, note: sides ? "Bild erweitert" : "Bereich geändert", english: texts ? prompt : "" };
+      return { url: await run(fill ? fillGraph(name, maskName, sides, prompt, whole, small) : partGraph(name, maskName, denoise, whole), job), seed, note: figure ? "Ganze Figur" : sides ? "Bild erweitert" : "Bereich geändert", english: texts ? prompt : "" };
     },
   };
 }

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.50.0.0] - 2026-12-29
+### Bild erweitern
+- Neu: **Ganze Figur von Kopf bis Fuß** macht aus einem Porträt ein Ganzkörperbild. mAIndory sucht den Kopf, setzt das Porträt passend verkleinert oben ein und malt den Körper darunter. Der Text wird dafür angepasst und lässt sich ändern.
+- Behoben: LoRAs, die verschoben oder für einen anderen Namen verknüpft wurden, fehlen beim Erweitern und beim Ändern eines Bereichs nicht mehr.
+
 ## [0.49.1.0] - 2026-12-29
 ### Datenschutz
 - Behoben: Mit eingeschalteter Verschlüsselung blieb beim **Verschönern** eines Fotos ein Zwischenbild (`werkzeug2.png`) unverschlüsselt im Eingabeordner liegen.
