@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.58.0.0] - 2026-12-29
+### Bedienung
+- Neu: **Schnellsuche** mit der Lupe oben rechts oder **Strg+K**. Sie springt zu jedem Bereich des Formulars, zu den Tools und zu einzelnen Einstellungen und öffnet die Fenster.
+
 ## [0.57.0.0] - 2026-12-29
 ### Formular
 - Neu: Ist beim Auswählen eines Bildes unter **Foto oder Bild bearbeiten** noch eine Charakter-LoRA angekreuzt, weist ein Fenster darauf hin und wählt sie auf Wunsch ab. Andere LoRAs bleiben an.

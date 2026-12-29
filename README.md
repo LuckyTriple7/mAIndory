@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.57.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.58.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -251,10 +251,13 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Alle Bilder exportieren:** Im Explorer oben auf **Alle exportieren …** klicken und einen Ordner wählen, zum Beispiel auf einer externen Festplatte. mAIndory legt dort die Ordner aus **Meine Bilder** als echte Windows-Ordner an und kopiert alle Bilder hinein, unverschlüsselt und mit Prompt in der Datei. Bilder ohne Ordner liegen direkt im gewählten Ordner, der Papierkorb bleibt draußen. Beim nächsten Mal in denselben Ordner kommen nur neue und geänderte Bilder dazu. Überschrieben oder gelöscht wird dort nichts: Ein geändertes Bild bekommt eine Nummer, ein inzwischen verschobenes liegt danach in beiden Ordnern. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon. Zurück kommen die Bilder mit **Bilder hinzufügen**. Favoriten, Presets und Einstellungen gehören nicht dazu.
 - **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder** wählen. mAIndory legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
 
-Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit der Tastatur geht es auch:
+Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Die Lupe daneben oder **Strg+K** öffnet die **Schnellsuche**: ein paar Buchstaben tippen, mit den Pfeiltasten auswählen, mit Enter hinspringen. Sie kennt alle Bereiche des Formulars, die Tools, die Fenster und die Einstellungen, auch unter anderen Namen, zum Beispiel „Seed“ für **Genaue Werte**. Was gerade ausgeblendet oder gesperrt ist, steht nicht darin.
+
+Mit der Tastatur geht es auch:
 
 | Taste | Wirkung |
 |---|---|
+| **Strg+K** | Schnellsuche |
 | **Alt+1** | nach oben zum Prompt |
 | **Alt+2** | Modell |
 | **Alt+3** | Bildformat |

@@ -3924,6 +3924,65 @@ def test_charakter_lora_mit_bild():
         assert not page.evaluate("asked.length"), "nothing left to ask"
 
 
+def test_schnellsuche():
+    """Every entry leads somewhere, only what is reachable is offered, and nothing gets started."""
+    with maindory() as k:
+        page = k.page
+        titles = lambda: page.locator("#finderList span").all_text_contents()
+
+        def find(text):
+            if not page.is_visible("#finder"):
+                page.keyboard.press("Control+k")
+            page.fill("#finderText", text)
+            return titles()
+        focus = lambda: page.evaluate("document.activeElement.id || document.activeElement.parentElement.id")
+        page.fill("#scene", "Ein Ritter")
+        page.keyboard.press("Control+k")
+        assert focus() == "finderText" and titles()[:4] == ["Prompt", "Modell", "Bildformat", "LoRAs"], titles()
+        page.keyboard.press("Control+k")
+        assert page.is_hidden("#finder") and focus() == "scene", "the same keys close it"
+        page.click("#finderOpen")
+        assert find("seed")[0] == "Genaue Werte"
+        page.fill("#finderText", "gibtesnicht")
+        page.keyboard.press("Enter")
+        assert titles() == [] and "Nichts gefunden" in k.text("#finderInfo")
+        page.fill("#finderText", "lora")
+        assert titles()[0] == "LoRAs"
+        page.keyboard.press("ArrowDown")
+        second = page.locator("#finderList [aria-selected=true] span").text_content()
+        assert second == titles()[1] != "LoRAs"
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("Enter")
+        assert page.is_hidden("#finder") and focus() == "loraFold"
+
+        # Folds open, tools and settings are found inside
+        find("wildcards")
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.querySelector('#randomFold').open") and focus() == "randomFold"
+        find("selfie")
+        page.keyboard.press("Enter")
+        assert page.is_visible("#faceStrength")
+        find("laufwerk")
+        page.click("#finderList [role=option]:has-text('Zweiter Ordner')")
+        page.wait_for_function("document.activeElement.id === 'iniModelle'")
+        page.keyboard.press("Control+k")
+        assert page.is_hidden("#finder"), "not above another window"
+        page.click("#settingsClose")
+
+        # All of them, and no job comes from it
+        jobs = len(k.jobs)
+        for title in find(""):
+            find(title)
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(60)
+            assert page.is_hidden("#finder"), title
+            page.evaluate("document.querySelectorAll('dialog[open]').forEach(x => x.close())")
+        assert len(k.jobs) == jobs
+        assert not k.page.evaluate("GOALS.filter(x => !(x[1] === 'Tools' && x[3] in TOOLS || document.getElementById(x[3]))).map(x => x[0])")
+        assert is_locked(k, png())
+        assert not {"LoRAs", "Variante", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
+
+
 def test_formular_bild_waehlen():
     """The fields of the form take own pictures too, with the same locks as for files from the disk."""
     with maindory() as k:
