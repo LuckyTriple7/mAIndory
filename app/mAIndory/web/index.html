@@ -31,7 +31,9 @@ html { scroll-padding-top: 64px; }
 #jump span { flex: none; width: 1px; margin: 8px; background: var(--edge); }
 /* Room to jump there before the pictures are loaded */
 section:has(> #gallery[open]) { min-height: calc(100vh - 64px); }
-h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; }
+/* Violet as in the logo, pink while private things are out of sight */
+h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; color: light-dark(#6d3bc7, #b794f4); }
+.discreet h1 { color: light-dark(#cf1f78, #ff8ac0); }
 #tools { display: flex; flex: none; gap: 8px; }
 #tools button { min-height: 28px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 #tools button:hover { color: var(--text); }
@@ -315,6 +317,7 @@ dialog::backdrop { background: #0009; }
 .tree [aria-expanded=true] > .twist { transform: rotate(90deg); }
 .tree .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tree .shut { flex: none; line-height: 0; }
+.tags .shut { padding: 1px 4px; line-height: 0; }
 .tree .number { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
 .paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 100%), 1fr)); gap: 8px; align-content: start; background: var(--stage); }
 .paneList:empty::before { content: attr(data-empty); grid-column: 1 / -1; padding: 12px; font-size: 13px; color: var(--second); }
@@ -1011,6 +1014,8 @@ document.getElementById("splash").focus();
 <dialog id="tagEditor" aria-labelledby="tagLora">
   <h2 id="tagLora"></h2>
   <p id="fileInfo"></p>
+  <label class="check" id="filePrivateBox"><input type="checkbox" id="filePrivate" autocomplete="off"> Privat, Alt+P blendet Privates aus und wieder ein</label>
+  <p id="filePrivateInfo" role="status"></p>
   <form id="nameForm">
     <label for="nameNew">Eigener Name, leer = ursprünglicher Name</label>
     <input id="nameNew" maxlength="60" autocomplete="off">
@@ -1113,6 +1118,7 @@ document.getElementById("splash").focus();
   <form id="setupForm" novalidate>
     <label for="setupName">Name</label>
     <input id="setupName" required maxlength="80" autocomplete="off">
+    <label class="check" id="setupPrivateBox"><input type="checkbox" id="setupPrivate" autocomplete="off"> Privat, Alt+P blendet Privates aus und wieder ein</label>
     <div id="setupParts"></div>
     <p id="setupEditInfo" role="status"></p>
     <div id="setupActions"><button class="primary">Speichern</button><button id="setupUse">Speichern und laden</button><button type="button" id="setupDrop">Löschen</button><button type="button" id="setupClose">Schließen</button></div>
@@ -1185,7 +1191,7 @@ document.getElementById("splash").focus();
   <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
   <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
   <p id="closeInfo" role="status"></p>
-  <div id="privateBox" hidden><h3>Ordner</h3><p>Private Ordner sind ausgeblendet. Verschieben, umbenennen und löschen lassen sich Ordner mit privaten Unterordnern erst wieder, wenn sie eingeblendet sind.</p></div>
+  <div id="privateBox" hidden><h3>Privates</h3><p>Private Ordner, LoRAs, Modelle und Presets sind ausgeblendet. Verschieben, umbenennen und löschen lassen sich Ordner mit privaten Unterordnern erst wieder, wenn sie eingeblendet sind.</p></div>
   <h3 id="vaultTitle">Bilder verschlüsseln</h3>
   <div id="vaultBox">
     <p>Verschlüsselte Bilder kann nur mAIndory an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
@@ -1360,7 +1366,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.52.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.53.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2246,7 +2252,7 @@ function phaseOf(node, graph) {
   const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
   if (lora) return `LoRA wird geladen: ${shownName(lora)}`;
   const phase = PHASES[node] ?? "Wird vorbereitet", file = phase.includes("geladen") && Object.entries(inputs).find(([key]) => key.endsWith("_name"))?.[1];
-  return file ? `${phase}: ${modelOption(file)?.text ?? plainName(file)}` : phase;
+  return file ? `${phase}: ${modelOption(file)?.text ?? shownModel(file)}` : phase;
 }
 function showProgress(job, box = $("progress")) {
   box.hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
@@ -2358,6 +2364,7 @@ async function listLoras() {
   try {
     // Missing until the program has been restarted after the update that added it
     const { loras: made, models } = await api("/api/mAIndory/families").catch(() => ({ loras: {}, models: null }));
+    await knowPrivate();
     for (const [name, [family, isLora]] of Object.entries(models ?? {})) {
       if (isLora || !FAMILIES[family] || familyOf(name)) continue;
       extraModels[name] = family;
@@ -2366,6 +2373,7 @@ async function listLoras() {
     }
     if (models) {
       // The built-in list also names files that are not installed on every computer
+      away.models = away.models.filter(o => o.value in models);
       const missing = [...$("model").options].filter(o => !(o.value in models)), before = $("model").value;
       if (missing.length < $("model").options.length) missing.forEach(o => o.remove());
       else showNotes("Es ist noch kein Bildmodell installiert. Starte den Installer noch einmal.");
@@ -2384,6 +2392,7 @@ async function listLoras() {
     // These only work together with a photo and are added automatically there
     const files = Array.isArray(type) ? type : extra.options, names = files.filter(x => !PHOTO_LORA.test(x) && x !== POSE_LORA);
     hasFill &&= files.includes(FILL_LORA);
+    away.loras = []; // made anew here
     for (const name of names) {
       const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), strength = document.createElement("input");
       row.className = "lora";
@@ -2403,6 +2412,7 @@ async function listLoras() {
       row.append(label, strength, tags);
       $("loras").append(row);
     }
+    if (sortOut()) $("model").onchange();
     showFamily();
     await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load()]); // the editor reports it, the LoRAs work without tags
     await samplersReady;
@@ -2412,6 +2422,28 @@ async function listLoras() {
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
   }
+}
+// Private files are taken out of the form as if they were not installed; every other list is made from these two. Returns whether another model is chosen now
+const away = { loras: [], models: [], chosen: "", instead: "" };
+function sortOut() {
+  const select = $("model"), chosen = select.value, all = [...away.models, ...select.options], usual = all.find(o => o.defaultSelected); // the one put away comes first
+  select.append(...away.models);
+  $("loras").append(...away.loras);
+  away.loras = loraRows().filter(row => isOut("loras", row.dataset.name));
+  away.models = all.filter(o => isOut("models", o.value));
+  if (away.models.length === all.length) away.models.shift(); // nothing works without a model
+  for (const x of [...away.loras, ...away.models]) x.remove();
+  const left = [...select.options], first = left.includes(usual) ? usual : left[0];
+  for (const o of left) o.defaultSelected = o === first;
+  const has = name => left.some(o => o.value === name);
+  if (!has(chosen)) { // one of the same kind keeps the LoRAs
+    away.chosen = chosen;
+    select.value = away.instead = (left.find(o => !o.disabled && familyOf(o.value) === familyOf(chosen)) ?? (first?.disabled ? left.find(o => !o.disabled) : null) ?? first)?.value;
+  } else if (chosen === away.instead && has(away.chosen)) {
+    select.value = away.chosen;
+    away.chosen = away.instead = "";
+  } else select.value = chosen;
+  return select.value !== chosen;
 }
 let taggedLora = "";
 const STAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
@@ -2440,11 +2472,16 @@ function loraStore(file) {
   };
   return store;
 }
+// What Alt+P hides, also after a restart: { folders, loras, models, setups: lists of names, hidden: true }. Only this page leaves it out, the files stay where they are
+const privacy = loraStore("private-folders.json"), marksOf = kind => privacy.all[kind] ?? [], isMarked = (kind, name) => marksOf(kind).includes(name), isOut = (kind, name) => !!privacy.all.hidden && isMarked(kind, name);
+const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="privat"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const lockSign = (kind, name) => isMarked(kind, name) ? [Object.assign(document.createElement("span"), { className: "shut", innerHTML: LOCK })] : [];
+const setMark = (kind, name, on) => privacy.change(all => { all[kind] = [...(all[kind] ?? []).filter(x => x !== name), ...on ? [name] : []]; }).then(() => otherWindows.postMessage(""));
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
-const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
+const shownName = lora => isOut("loras", lora) ? "Private LoRA" : loraNames.all[lora] || plainName(lora), shownModel = model => isOut("models", model) ? "Privates Modell" : modelNames.all[model] || plainName(model);
 // The complete address, or "" if it is not a web address; anything else, like javascript:, must not become a link
 function webAddress(text) {
   try {
@@ -2545,6 +2582,9 @@ function openEditor(file, isModel) {
   $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
   $("tagNew").value = $("nameInfo").textContent = $("wordInfo").textContent = $("triggerInfo").textContent = $("linkInfo").textContent = "";
   $("fileInfo").textContent = "Datei: " + file;
+  $("filePrivateBox").hidden = !!privacy.all.hidden;
+  $("filePrivate").checked = isMarked(isModel ? "models" : "loras", file);
+  $("filePrivateInfo").textContent = "";
   showHash((isModel ? modelHashes : loraHashes).all[file]);
   showSource();
   showAdvice();
@@ -2552,6 +2592,23 @@ function openEditor(file, isModel) {
   $("tagEditor").showModal();
 }
 $("modelName").onclick = () => openEditor($("model").value, true);
+$("filePrivate").onchange = async () => {
+  const box = $("filePrivate"), on = box.checked, info = $("filePrivateInfo");
+  if (on && editsModel && [...$("model").options].every(o => o.value === taggedLora || isMarked("models", o.value))) {
+    box.checked = false;
+    info.textContent = "Ein Modell muss sichtbar bleiben.";
+    return;
+  }
+  try {
+    await setMark(editsModel ? "models" : "loras", taggedLora, on);
+    info.textContent = "Gespeichert.";
+    showModelTags();
+    showTags();
+  } catch {
+    box.checked = !on;
+    info.textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?";
+  }
+};
 function sourceLink(address, name) {
   const url = webAddress(address ?? "");
   if (!url) return "";
@@ -2561,7 +2618,7 @@ function sourceLink(address, name) {
 }
 const showModelLink = () => $("modelLink").replaceChildren(sourceLink(modelLinks.all[$("model").value], $("model").selectedOptions[0].text));
 const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
-const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat())].sort((a, b) => a.localeCompare(b, "de"));
+const allTags = (store = loraTags) => [...new Set(Object.entries(store.all).filter(([name]) => !isOut(store === modelTags ? "models" : "loras", name)).flatMap(([, tags]) => tags))].sort((a, b) => a.localeCompare(b, "de"));
 
 // Words written in the file itself; loraTriggers has the typed ones and those from Civitai
 const fileWords = new Map(), openWords = new Set();
@@ -2640,7 +2697,7 @@ const tagSigns = tags => tags.map(x => Object.assign(document.createElement("spa
 function showTags() {
   for (const row of loraRows()) {
     const name = row.dataset.name;
-    row.querySelector(".tags").replaceChildren(...tagSigns(tagsOf(name)), wordButton(row), editButton(name, false, shownName(name)), sourceLink(loraLinks.all[name], shownName(name)));
+    row.querySelector(".tags").replaceChildren(...lockSign("loras", name), ...tagSigns(tagsOf(name)), wordButton(row), editButton(name, false, shownName(name)), sourceLink(loraLinks.all[name], shownName(name)));
   }
   showWordSearch();
   showPair();
@@ -2656,7 +2713,7 @@ function showModelTags() {
   for (const tag of modelFilterTags) if (!tags.includes(tag)) modelFilterTags.delete(tag);
   const matches = o => anyTag(modelFilterTags, tagsOf(o.value, modelTags));
   for (const o of options) o.hidden = !matches(o);
-  $("modelTags").replaceChildren(...tagSigns(tagsOf($("model").value, modelTags)));
+  $("modelTags").replaceChildren(...lockSign("models", $("model").value), ...tagSigns(tagsOf($("model").value, modelTags)));
   $("modelFilter").hidden = !tags.length;
   $("modelFilterInfo").hidden = !modelFilterTags.size;
   $("modelFilterInfo").textContent = `${options.filter(matches).length} von ${options.length} Modellen passen.` + (matches($("model").selectedOptions[0]) ? "" : " Das gewählte gehört nicht dazu.");
@@ -2989,10 +3046,10 @@ function fileCard({ file, isModel, label, tags, note }) {
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
   line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
-  signs.append(...tagSigns(tags));
+  signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
   if (note) card.append(Object.assign(document.createElement("p"), { textContent: note }));
-  if (tags.length) card.append(signs);
+  if (signs.children.length) card.append(signs);
   if (isModel) card.onclick = e => { if (!e.target.closest("button, a")) cover.click(); }; // the picture is small there
   return card;
 }
@@ -4865,6 +4922,8 @@ $("restore").onclick = () => {
 // Clears everything and reads the LoRA folder again, so no page reload is needed
 $("clear").onclick = () => {
   $("form").reset();
+  putAside = null;
+  away.chosen = away.instead = "";
   chooseList("");
   showSetups();
   $("setupInfo").textContent = "";
@@ -4970,8 +5029,8 @@ const factList = rows => rows.flatMap(row => row.map((x, k) => Object.assign(doc
 function facts(g, x) {
   if (!x) return [["Angaben", Object.values(g ?? {}).some(y => ["ImageUpscaleWithModel", "SeedVR2Conditioning"].includes(y.class_type)) ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `${g.crop ? "Gesicht" : "Freigestellt"} aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
   return [
-    ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
-    ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
+    ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] && !isOut("models", x.model) ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : shownModel(x.model)],
+    ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] && !isOut("loras", l.name) ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
     ["Figuren", x.duo?.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     ["Mehr Abwechslung", x.vary && "an"],
@@ -4992,7 +5051,7 @@ function applySettings(x, notes) {
   // The model decides which LoRAs and fields exist, so it comes first
   const known = [...$("model").options].find(o => o.value === x.model);
   if (known && !known.disabled) $("model").value = x.model;
-  else notes.push(`Modell „${shownModel(x.model)}“ ist ${known ? "bei diesem Foto gesperrt" : "nicht mehr installiert"}, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
+  else notes.push(`Modell „${shownModel(x.model)}“ ist ${known ? "bei diesem Foto gesperrt" : isOut("models", x.model) ? "ausgeblendet" : "nicht mehr installiert"}, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
   $("mode").value = x.balance ? "rebalance" : "normal";
   modelChanged();
   if (x.balance) {
@@ -5013,7 +5072,7 @@ function applySettings(x, notes) {
   for (const { name, strength } of locked ? [] : wanted) {
     const row = rows.find(y => y.dataset.name === name);
     if (row && fits(row)) setLora(row, true, strength);
-    else notes.push(`LoRA „${shownName(name)}“ ${row ? "passt nicht zum gewählten Modell" : "ist nicht mehr installiert"} und wurde weggelassen.`);
+    else notes.push(`LoRA „${shownName(name)}“ ${row ? "passt nicht zum gewählten Modell" : isOut("loras", name) ? "ist ausgeblendet" : "ist nicht mehr installiert"} und wurde weggelassen.`);
   }
   if (locked && wanted.length) notes.push("LoRAs sind bei diesem Foto gesperrt.");
   if (x.sample.steps) $("steps").value = x.sample.steps;
@@ -5071,12 +5130,13 @@ async function reuse(x, parts) {
   showNotes("Einstellungen übernommen." + (takes("seed") ? " Für eine neue Variante den Haken bei „Startwert behalten“ entfernen." : ""), ...notes);
 }
 
+const whyNoLora = name => `${isOut("loras", name) ? "Ausgeblendet" : loraRow(name) ? "Passt nicht zum Modell" : "Nicht installiert"}: ${shownName(name)}`;
 // A field like the one in the form, with its limits and choices. missing: what a choice counts as that does not exist here
 function copy(id, value, missing = "") {
   const f = $(id).cloneNode(true);
   for (const key of ["id", "aria-describedby", "placeholder"]) f.removeAttribute(key);
   f.disabled = false;
-  if (f.tagName === "SELECT" && ![...f.options].some(o => o.value === String(value))) f.prepend(new Option(`Gibt es hier nicht: ${value}`, missing));
+  if (f.tagName === "SELECT" && ![...f.options].some(o => o.value === String(value))) f.prepend(new Option(isOut("models", value) ? `Ausgeblendet: ${shownModel(value)}` : `Gibt es hier nicht: ${value}`, missing));
   f.value = value;
   if (f.tagName === "SELECT" && f.selectedIndex < 0) f.value = "";
   return f;
@@ -5108,7 +5168,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   if (x.prompt) add("prompt", "Prompt", [copy("scene", x.prompt)], (y, [text]) => { y.prompt = text; });
   // What is missing here may only have another name: the most alike files come first, and the choice is remembered
   const alike = (name, files) => files.sort((a, b) => Math.max(likeness(name, b.value), likeness(name, b.text)) - Math.max(likeness(name, a.value), likeness(name, a.text)));
-  const renamed = (name, file) => file ? ` (dort „${plainName(name)}“)` : "";
+  const renamed = (name, file) => file && !isOut("models", name) && !isOut("loras", name) ? ` (dort „${plainName(name)}“)` : "";
   let model = null;
   const askedModel = x.asked || x.model, sameModel = exactModel(askedModel), knownModel = findModel(askedModel);
   if (x.model || x.asked) {
@@ -5131,7 +5191,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   const fillLoras = () => {
     for (const { fields: [file], box, wanted, asked } of loras) {
       const files = loraRows().filter(row => ["unbekannt", family()].includes(row.dataset.family)).map(row => row.dataset.name), now = file.value || wanted, there = files.includes(now);
-      file.replaceChildren(...there ? [] : [option(`${loraRows().some(row => row.dataset.name === now) ? "Passt nicht zum Modell" : "Nicht installiert"}: ${shownName(now)}`, "")], ...(there ? x => x : x => alike(asked, x))(files.map(y => option(shownName(y), y))));
+      file.replaceChildren(...there ? [] : [option(whyNoLora(now), "")], ...(there ? x => x : x => alike(asked, x))(files.map(y => option(shownName(y), y))));
       file.value = there ? now : "";
       box.checked = there && !box.disabled;
     }
@@ -5203,10 +5263,11 @@ async function fileSettings(file, g) {
 const setups = loraStore("setups.json"), SETUP_FIELDS = ["style", "format", "size", "count", "width", "height"], PROMPT_FIELDS = ["scene", "scenes", "random"];
 let shownSetup = "";
 function showSetups(name = "") {
-  $("setup").replaceChildren(new Option("Kein Preset", ""), ...Object.keys(setups.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
-  $("setup").value = shownSetup = Object.hasOwn(setups.all, name) ? name : "";
+  const names = Object.keys(setups.all).filter(x => !isOut("setups", x));
+  $("setup").replaceChildren(new Option("Kein Preset", ""), ...names.sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
+  $("setup").value = shownSetup = names.includes(name) ? name : "";
   $("setupDelete").hidden = !$("setup").value;
-  $("setupOpen").hidden = !Object.keys(setups.all).length;
+  $("setupOpen").hidden = !names.length;
 }
 async function changeSetups(edit, name, done) { // returns whether it worked
   try {
@@ -5259,14 +5320,16 @@ $("setupSave").onclick = async () => {
     seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked } : null };
   await setups.load().catch(() => {}); // changeSetups reports it
   name = Object.keys(setups.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
+  if (isOut("setups", name)) return void ($("setupInfo").textContent = `Ein Preset „${name}“ gibt es schon.`);
   if (Object.hasOwn(setups.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
   await changeSetups(all => { all[name] = x; }, name, "Gespeichert.");
 };
 $("setupDelete").onclick = async () => {
   const name = $("setup").value;
-  if (confirm(`Preset „${name}“ löschen? Die Felder bleiben, wie sie sind.`)) await changeSetups(all => { delete all[name]; }, "", "Gelöscht.");
+  if (confirm(`Preset „${name}“ löschen? Die Felder bleiben, wie sie sind.`) && await changeSetups(all => { delete all[name]; }, "", "Gelöscht.")) dropSetupMark(name);
 };
 // The same fields once more in a window, so a preset can be changed without loading it
+const dropSetupMark = name => { if (isMarked("setups", name)) setMark("setups", name, false).catch(() => {}); }; // a mark without its preset does no harm
 let readSetup = null, setupDirty = false;
 const leaveSetup = () => !setupDirty || confirm("Die Änderungen an diesem Preset sind noch nicht gespeichert. Verwerfen?");
 function editSetup(name) {
@@ -5295,7 +5358,7 @@ function editSetup(name) {
     const files = loraRows().filter(y => ["unbekannt", family()].includes(y.dataset.family)).map(y => y.dataset.name);
     for (const f of loras.querySelectorAll("select")) {
       const now = f.value;
-      f.replaceChildren(...!now || files.includes(now) ? [] : [option(`${loraRows().some(y => y.dataset.name === now) ? "Passt nicht zum Modell" : "Nicht installiert"}: ${shownName(now)}`, now)], ...files.map(y => option(shownName(y), y)));
+      f.replaceChildren(...!now || files.includes(now) ? [] : [option(whyNoLora(now), now)], ...files.map(y => option(shownName(y), y)));
       f.value = now || files[0] || "";
     }
   };
@@ -5330,6 +5393,8 @@ function editSetup(name) {
   fit();
   $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
   $("setupPick").value = $("setupName").value = name;
+  $("setupPrivateBox").hidden = !!privacy.all.hidden;
+  $("setupPrivate").checked = isMarked("setups", name);
   setupDirty = false;
   readSetup = () => {
     const [one, two] = pair.map(y => y.file.value);
@@ -5375,12 +5440,17 @@ $("setupForm").onsubmit = async e => {
   let name = $("setupName").value.trim().replace(/\s+/g, " ");
   if (!name) { info.textContent = "Gib dem Preset einen Namen."; return; }
   const other = Object.keys(setups.all).find(y => y !== old && y.toLowerCase() === name.toLowerCase());
+  if (other && isOut("setups", other)) { info.textContent = `Ein Preset „${other}“ gibt es schon.`; return; }
   if (other && !confirm(`„${other}“ gibt es schon. Überschreiben?`)) return;
   name = other ?? name;
-  const shown = $("setup").value, loaded = [old, name].includes(shown);
+  const shown = $("setup").value, loaded = [old, name].includes(shown), secret = $("setupPrivate").checked;
   const saved = await changeSetups(all => { delete all[old]; all[name] = next; }, loaded ? name : shown, loaded && !load ? "Gespeichert. Im Formular stehen noch die Werte von vorher." : "Gespeichert.");
   info.textContent = $("setupInfo").textContent;
   if (!saved) return;
+  try {
+    if (isMarked("setups", name) !== secret) await setMark("setups", name, secret);
+    if (old !== name) dropSetupMark(old);
+  } catch { info.textContent = "Das Preset ist gespeichert, aber nicht, ob es privat ist. Läuft das Programm noch?"; }
   editSetup(editedSetup = name);
   if (!load) return;
   $("setupEdit").close();
@@ -5393,13 +5463,14 @@ $("setupDrop").onclick = async () => {
   const gone = await changeSetups(all => { delete all[name]; }, shown === name ? "" : shown, "Gelöscht.");
   $("setupEditInfo").textContent = $("setupInfo").textContent;
   if (!gone) return;
+  dropSetupMark(name);
   const next = $("setup").options[1]?.value;
   if (next) editSetup(editedSetup = next);
   else $("setupEdit").close();
 };
 $("setupEdit").oncancel = e => { if (e.target === $("setupEdit") && !leaveSetup()) e.preventDefault(); };
 $("setupClose").onclick = () => { if (leaveSetup()) $("setupEdit").close(); };
-setups.load().then(() => showSetups()).catch(() => {}); // saving reports it
+setups.load().then(async () => { await knowPrivate(); showSetups(); }).catch(() => {}); // saving reports it
 
 let pictures = [], current = 0, shownPerson = null, shownSettings = null, shownCut = null;
 const isCut = g => Object.values(g ?? {}).some(x => x?.class_type === "RemoveBackground");
@@ -6156,7 +6227,7 @@ async function changeable() {
   if (name !== pictures[current] || !$("viewer").open) return;
   info.hidden = allowed && known;
   info.textContent = known ? "Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."
-    : `Das Modell „${shownModel(x.model)}“ ist nicht mehr installiert.`;
+    : `Das Modell „${shownModel(x.model)}“ ist ${isOut("models", x.model) ? "ausgeblendet" : "nicht mehr installiert"}.`;
   // On the whole picture the LoRAs of two figures would mix
   if (info.hidden) return { name, cut, x: { ...x, loras: x.loras.filter(l => !l.half).map(l => ({ ...l, name: findLora(l.name)?.dataset.name ?? l.name })) } }; // the file may have moved or have got another name
 }
@@ -6923,21 +6994,22 @@ const byPath = (a, b) => {
 const allFolders = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath), folderNames = () => allFolders().filter(x => !isShut(x));
 const parentFolder = name => name.split("/").slice(0, -1).join("/"), lastPart = name => name.split("/").at(-1), readablePath = name => name.replaceAll("/", " › ");
 const isBelow = (name, top) => name === top || name.startsWith(top + "/");
-// Private folders, with everything below them, can be out of sight, also after a restart: { folders: [names], hidden: true }.
-// Only this page leaves them out, the files stay where they are
-const privacy = loraStore("private-folders.json"), privateNames = () => privacy.all.folders ?? [];
+// A private folder takes everything below it along
+const privateNames = () => marksOf("folders");
 const isPrivate = name => privateNames().some(top => isBelow(name, top)), isShut = name => !!privacy.all.hidden && isPrivate(name), isHidden = name => placed.has(name) && isShut(placed.get(name));
 const readPlaced = () => { placed = new Map(allFolders().flatMap(x => (folders.all[x] ?? []).map(name => [name, x]))); };
+const showDiscreet = () => document.documentElement.classList.toggle("discreet", !!privacy.all.hidden);
 let privacyKnown = null;
 // Before any list of pictures is shown. If it cannot be read, better no pictures than private ones
 const knowPrivate = () => privacyKnown ??= (async () => {
   try {
     await privacy.load();
+    showDiscreet();
     await folders.load().catch(err => { if (privacy.all.hidden) throw err; });
     readPlaced();
   } catch {
     privacyKnown = null;
-    throw new Error("Die Ordner ließen sich nicht laden. Läuft das Programm noch?");
+    throw new Error("Es ließ sich nicht laden, was privat ist. Läuft das Programm noch?");
   }
 })();
 // Something hidden would be lost sight of, or come to light
@@ -7159,7 +7231,7 @@ document.addEventListener("keydown", async e => {
   } catch (err) { alert(err.message); }
 });
 async function hidePrivate() {
-  if (!privateNames().length) throw new Error("Noch ist kein Ordner privat. Öffne den Explorer, klick auf einen Ordner und dann auf „Privat“.");
+  if (!["folders", "loras", "models", "setups"].some(kind => marksOf(kind).length)) throw new Error("Noch ist nichts als privat markiert. Das geht bei Ordnern im Explorer, bei LoRAs und Modellen mit dem Stift daneben und bei Presets mit „Bearbeiten“.");
   privacy.all = { ...privacy.all, hidden: true };
   await showPrivacy(); // before it is saved: someone may already be looking
   try { await privacy.change(all => { all.hidden = true; }); } catch { throw new Error("Das ließ sich nicht speichern. Nach dem Neuladen wäre wieder alles zu sehen. Läuft das Programm noch?"); }
@@ -7186,13 +7258,42 @@ $("revealForm").onsubmit = async e => {
 };
 $("revealClose").onclick = () => $("reveal").close();
 $("reveal").onclose = () => { $("revealPassword").value = ""; };
+// The text of a private preset, while it is out of sight
+let putAside = null;
+function showSecrets() {
+  const secret = privacy.all.hidden && isMarked("setups", shownSetup) && setups.all[shownSetup]?.prompt, fill = texts => {
+    PROMPT_FIELDS.forEach((id, i) => { $(id).value = texts[i] ?? ""; });
+    chooseList("");
+    clearRefined();
+    showCount();
+  };
+  let name = shownSetup;
+  if (secret) {
+    putAside = { name, texts: PROMPT_FIELDS.map(id => $(id).value) };
+    fill([]);
+    $("setupInfo").textContent = "";
+  } else if (putAside && !privacy.all.hidden) {
+    if (!PROMPT_FIELDS.some(id => $(id).value.trim())) {
+      fill(putAside.texts);
+      name ||= putAside.name;
+    }
+    putAside = null;
+  }
+  showSetups(name);
+  if (![...marksOf("loras"), ...marksOf("models"), ...away.loras, ...away.models].length) return;
+  if (sortOut()) $("model").onchange();
+  showLock(true); // a photo may have been chosen meanwhile, its lock also counts for what comes back
+  showNames();
+}
 async function showPrivacy() {
+  showDiscreet();
   const shown = pictures[current];
+  if (privacy.all.hidden) clearPrivate();
+  showSecrets();
   readPlaced();
   if (privacy.all.hidden) {
     pictures = pictures.filter(name => !isHidden(name));
     for (const box of [...$("thumbs").children]) if (isHidden(box.dataset.name)) box.remove();
-    clearPrivate();
   } else if ($("gallery").open) {
     const found = await listPictures();
     if (!$("gallery").open) return;
@@ -7209,13 +7310,23 @@ async function showPrivacy() {
 // Everything outside the overview that could still show a hidden picture or name
 function clearPrivate() {
   const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
-  for (const id of ["picker", "series"]) if ($(id).open) $(id).close();
+  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit"]) if ($(id).open) $(id).close(); // they list names
+  $("notes").hidden = true;
+  $("defaultInfo").textContent = "";
+  // What a picture was made with; read again it says "Private LoRA"
+  if (marksOf("loras").length || marksOf("models").length) {
+    $("viewer").close();
+    for (const id of ["facts", "toolFacts"]) $(id).replaceChildren();
+    $("toolFound").hidden = true;
+  }
   dragged = null;
   undoSteps.length = 0;
   $("explorerInfo").hidden = $("deleteInfo").hidden = true;
   $("importInfo").textContent = exportSaid = "";
   if (isHidden(bodyPicture)) setBody("");
-  const gone = [...$("variants").children].filter(x => meant(x.querySelector("img").src));
+  // A comparison of strengths names its LoRA below the picture
+  const secrets = marksOf("loras").flatMap(x => [loraNames.all[x], plainName(x)]).filter(Boolean);
+  const gone = [...$("variants").children].filter(x => meant(x.querySelector("img").src) || secrets.some(name => x.title.includes(name)));
   for (const x of gone) x.remove();
   $("variants").hidden = $("variants").children.length < 2;
   if (gone.some(x => x.ariaPressed === "true")) {
@@ -7286,7 +7397,7 @@ function showFilterChoices() {
   showRuns();
   const known = pictures.map(name => details.get(name)).filter(Boolean);
   for (const [id, names] of [["byModel", known.map(x => x.model)], ["byLora", known.flatMap(x => x.loras)]]) {
-    const label = id === "byLora" ? shownName : shownModel, value = $(id).value, options = [...new Set([value, ...names])].filter(Boolean).sort((a, b) => label(a).localeCompare(label(b), "de"));
+    const label = id === "byLora" ? shownName : shownModel, out = name => isOut(id === "byLora" ? "loras" : "models", name), value = out($(id).value) ? "" : $(id).value, options = [...new Set([value, ...names])].filter(x => x && !out(x)).sort((a, b) => label(a).localeCompare(label(b), "de"));
     if (options.map(x => x + label(x)).join("\n") === [...$(id).options].slice(1).map(o => o.value + o.text).join("\n")) continue; // an open list would close
     $(id).replaceChildren(new Option("Alle", ""), ...options.map(x => new Option(label(x), x)));
     $(id).value = value;
@@ -7520,7 +7631,7 @@ function showPanes() {
     part(".lock").hidden = !!privacy.all.hidden;
     part(".lock").disabled = !pathOf(key) || !!top;
     part(".lock").ariaPressed = String(isPrivate(pathOf(key)));
-    part(".lock").title = top ? `Liegt im privaten Ordner „${readablePath(top)}“` : "Mit allen Unterordnern. Alt+P blendet private Ordner aus und wieder ein";
+    part(".lock").title = top ? `Liegt im privaten Ordner „${readablePath(top)}“` : "Mit allen Unterordnern. Alt+P blendet Privates aus und wieder ein";
     part(".every").disabled = !shown.length;
     part(".bin").disabled = !pane.marked.size;
     part(".bin").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
@@ -7536,7 +7647,7 @@ function treeRow(pane, place) {
   row.append(...["twist", "label", "shut", "number"].map(className => Object.assign(document.createElement("span"), { className })));
   row.children[0].ariaHidden = "true";
   row.children[0].onclick = e => { if (row.ariaExpanded) { e.stopPropagation(); foldTree(pane, pathOf(place), row.ariaExpanded === "true"); } };
-  row.children[2].innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="privat"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  row.children[2].innerHTML = LOCK;
   row.children[1].textContent = pathOf(place) ? lastPart(pathOf(place)) : placeName(place);
   return row;
 }
@@ -7741,9 +7852,8 @@ const explorerActions = {
   async lock(pane) {
     const path = pathOf(pane.key), on = !isPrivate(path);
     try {
-      await privacy.change(all => { all.folders = [...(all.folders ?? []).filter(x => x !== path), ...on ? [path] : []]; });
-      sayInExplorer(on ? `„${lastPart(path)}“ ist jetzt privat, mit allen Unterordnern. Alt+P blendet private Ordner aus und wieder ein.` : `„${lastPart(path)}“ ist nicht mehr privat.`);
-      otherWindows.postMessage("");
+      await setMark("folders", path, on);
+      sayInExplorer(on ? `„${lastPart(path)}“ ist jetzt privat, mit allen Unterordnern. Alt+P blendet Privates aus und wieder ein.` : `„${lastPart(path)}“ ist nicht mehr privat.`);
     } catch { sayInExplorer("Das ließ sich nicht speichern. Läuft das Programm noch?"); }
     showPanes();
   },

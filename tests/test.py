@@ -1423,7 +1423,7 @@ def test_private_ordner():
         button, row = ".pane:first-child .lock", lambda place: page.locator(f'.pane:first-child [data-place="{place}"]')
         press("Alt+p")
         page.wait_for_timeout(200)
-        assert "Noch ist kein Ordner privat" in asked.pop() and private not in k.stored
+        assert "Noch ist nichts als privat markiert" in asked.pop() and private not in k.stored
 
         # Marked in the explorer; what lies below belongs to it
         k.gallery()
@@ -1525,6 +1525,140 @@ def test_private_ordner():
         page.evaluate("document.querySelector('#gallery').open = true")
         k.wait_text("#galleryInfo", "nicht laden")
         assert k.shown() == []
+
+
+def test_privates():
+    """LoRAs, models and presets hide with the same key, and come back as they were."""
+    with maindory() as k:
+        page, press, private = k.page, k.page.keyboard.press, "/userdata/private-folders.json"
+        saved = lambda: page.evaluate("navigator.locks.request('mAIndory-private-folders.json', () => {})")
+        k.stored["/userdata/lora-names.json"] = {"zweite.safetensors": "Geheimperson"}
+        k.stored["/userdata/lora-tags.json"] = {"zweite.safetensors": ["Heimlich"]}
+        k.clear()
+        tick(k, "zweite.safetensors", "0.7")
+        tick(k, "stil.safetensors")
+        page.select_option("#model", REBUILT)
+        k.create("Ein Baum")
+        made = list(k.pictures)[-1]
+
+        # Marked with the pencil; one model has to stay
+        page.click('.lora[data-name="zweite.safetensors"] .edit')
+        page.check("#filePrivate")
+        k.wait_text("#filePrivateInfo", "Gespeichert")
+        page.click("#tagClose")
+        assert page.locator('.lora[data-name="zweite.safetensors"] .shut').is_visible() and not page.locator('.lora[data-name="stil.safetensors"] .shut').count()
+        page.click("#modelName")
+        page.check("#filePrivate")
+        k.wait_text("#filePrivateInfo", "Gespeichert")
+        others = [x for x in page.evaluate("[...$('model').options].map(o => o.value)") if x != KREA]
+        k.stored[private]["models"] = others
+        page.evaluate("privacy.load()")
+        page.click("#tagClose")
+        page.evaluate("openEditor($('model').options[[...$('model').options].findIndex(o => o.value === '" + KREA + "')].value, true)")
+        page.click("#filePrivate")
+        k.wait_text("#filePrivateInfo", "muss sichtbar bleiben")
+        assert not page.is_checked("#filePrivate")
+        k.stored[private]["models"] = [REBUILT]
+        page.evaluate("privacy.load()")
+        page.click("#tagClose")
+        # A preset with its window; the other one stays
+        page.evaluate("prompt = () => 'Offen'")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "Gespeichert")
+        page.fill("#scene", "Ein geheimer Text")
+        page.evaluate("prompt = () => 'Geheimrezept'")
+        page.click("#setupSave")
+        page.wait_for_function("shownSetup === 'Geheimrezept'")
+        page.click("#setupOpen")
+        page.check("#setupPrivate")
+        page.click("#setupForm .primary")
+        k.wait_text("#setupEditInfo", "Gespeichert")
+        page.wait_for_function("isMarked('setups', 'Geheimrezept')")
+        page.click("#setupClose")
+        assert k.stored[private] == {"loras": ["zweite.safetensors"], "models": [REBUILT], "setups": ["Geheimrezept"]}, k.stored[private]
+
+        # Hidden: nowhere on the page, the rest goes on working
+        k.gallery(made)
+        assert "Geheimperson" in k.text("#facts")
+        press("Escape")
+        page.click("#setupOpen")
+        page.wait_for_selector("#setupEdit[open]")
+        press("Alt+p")
+        page.wait_for_function("privacy.all.hidden && !document.querySelector('dialog[open]')")
+        saved()
+        colour = lambda: page.evaluate("getComputedStyle(document.querySelector('h1')).color")
+        assert colour() == "rgb(207, 31, 120)", colour()
+        gone = ("Geheim", "geheim", "Heimlich", "zweite.safetensors", "umbau_krea")
+
+        def unseen():
+            """Neither read nor in a field, a choice or a tooltip."""
+            seen = page.evaluate("""document.body.innerText + [...document.body.querySelectorAll('*')].filter(x => x.checkVisibility())
+                .map(x => [x.title, x.ariaLabel, x.matches('textarea, input') ? x.value : '', x.matches('select') ? x.innerHTML.replace(/value="[^"]*"/g, '') : ''].join()).join()""")
+            for text in gone:
+                assert text not in seen, seen[max(0, seen.find(text) - 200):][:300]
+        unseen()
+        assert k.value("#model") != REBUILT and page.evaluate("chosenLoras().map(x => x.name)") == ["stil.safetensors"]
+        page.click(f'#thumbs > div[data-name="{made}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert "Private LoRA" in k.text("#facts") and "Privates Modell" in k.text("#facts") and "Geheimperson" not in k.text("#facts") and "zweite" not in k.text("#facts")
+        unseen()
+        page.click("#close")
+        for button, close in (("#browserOpen", "#browserClose"), ("#setupOpen", "#setupClose")):
+            page.click(button)
+            page.wait_for_selector("dialog[open]")
+            page.wait_for_timeout(300)
+            unseen()
+            page.click(close)
+        # Its name is taken, without a word about more
+        kept = json.dumps(k.stored["/userdata/setups.json"])
+        page.evaluate("prompt = () => 'geheimrezept'")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "gibt es schon")
+        assert json.dumps(k.stored["/userdata/setups.json"]) == kept
+
+        # Back as it was
+        press("Alt+p")
+        page.wait_for_function("!privacy.all.hidden && document.querySelectorAll('#setup option').length === 3")
+        page.wait_for_function("chosenLoras().some(x => x.name === 'zweite.safetensors' && x.strength === .7)")
+        assert k.value("#scene") == "Ein geheimer Text" and k.value("#setup") == "Geheimrezept" and k.value("#model") == REBUILT and page.locator(f'#model option[value="{REBUILT}"]').count() == 1
+
+        # Also after a restart and after "Zurücksetzen"
+        press("Alt+p")
+        page.wait_for_function("privacy.all.hidden")
+        saved()
+        page.reload()
+        k.ready()
+        look = "[loraRow('zweite.safetensors'), modelOption('" + REBUILT + "')].filter(Boolean).length + [...$('setup').options].filter(o => o.value === 'Geheimrezept').length"
+        page.wait_for_function("document.querySelectorAll('#setup option').length === 2")
+        assert page.evaluate(look) == 0 and colour() == "rgb(207, 31, 120)"
+        k.clear()
+        assert page.evaluate(look) == 0 and page.evaluate("[...$('model').options].filter(o => o.defaultSelected).length") == 1
+        press("Alt+p")
+        page.wait_for_function(f"({look}) === 3")
+        assert colour() == "rgb(109, 59, 199)", colour()
+        assert page.evaluate("loraRows().length") == len(set(x.get_attribute("data-name") for x in page.query_selector_all(".lora")))
+
+        # A photo chosen meanwhile also locks what comes back
+        page.select_option("#model", REBUILT)
+        press("Alt+p")
+        page.wait_for_function("privacy.all.hidden")
+        saved()
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        press("Alt+p")
+        page.wait_for_function(f"!privacy.all.hidden && modelOption('{REBUILT}')")
+        assert page.evaluate(f"modelOption('{REBUILT}').disabled && $('loras').disabled") and k.value("#model") != REBUILT
+        page.click(".picked button[data-field=photo]")
+        page.wait_for_function(f"!modelOption('{REBUILT}').disabled")
+
+        # Another name keeps the mark, deleting drops it
+        page.select_option("#setup", "Geheimrezept")
+        page.click("#setupOpen")
+        page.fill("#setupName", "Neu")
+        page.click("#setupForm .primary")
+        page.wait_for_function("marksOf('setups').join() === 'Neu'")
+        page.click("#setupDrop")
+        page.wait_for_function("!marksOf('setups').length")
 
 
 def test_kopieren():

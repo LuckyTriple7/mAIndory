@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.53.0.0] - 2026-12-29
+### LoRAs, Modelle und Presets
+- Neu: Auch LoRAs, Modelle und Presets lassen sich als **Privat** markieren, beim Stift und unter **Bearbeiten**. **Alt+P** blendet sie zusammen mit den privaten Ordnern aus und wieder ein. Bei sichtbaren Bildern steht statt des Namens dann „Private LoRA“ oder „Privates Modell“.
+- Der Name oben ist jetzt violett wie das Logo und wird rosa, solange Privates ausgeblendet ist.
+
 ## [0.52.0.0] - 2026-12-29
 ### Meine Bilder
 - Neu: Ordner lassen sich im Explorer als **Privat** markieren, Unterordner gehören automatisch dazu. **Alt+P** blendet private Ordner und ihre Bilder in ganz mAIndory aus und wieder ein. Das Einblenden fragt nach dem Passwort vom Start, falls eins festgelegt ist. Ausgeblendetes bleibt auch nach einem Neustart ausgeblendet.
