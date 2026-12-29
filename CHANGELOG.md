@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.59.0.0] - 2026-12-29
+### Bild bearbeiten
+- **Ähnlichkeit zum Bild** ist jetzt ein Schieberegler von 1 bis 4 statt der Auswahl „Normal“ und „Stark“. Darunter steht, ob Haltung und Ausschnitt gleich bleiben. Alte Presets, wartende Aufträge und Bilder werden umgerechnet: „Normal“ ist 2, „Stark“ ist 3.
+- Der Wert steht auch bei den Angaben zum Bild.
+
 ## [0.58.0.0] - 2026-12-29
 ### Bedienung
 - Neu: **Schnellsuche** mit der Lupe oben rechts oder **Strg+K**. Sie springt zu jedem Bereich des Formulars, zu den Tools und zu einzelnen Einstellungen und öffnet die Fenster.

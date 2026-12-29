@@ -1890,7 +1890,7 @@ def test_trainingsbilder():
         page.check("#angles")
         page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
-        assert k.value("#like") == "strong" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
+        assert k.value("#like") == "3" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
         assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("bra and matching briefs") == 8 and "no shirt" not in k.value("#scenes") and "[" not in k.value("#scenes") and k.value("#scenes").count("\n") == 35
         assert k.value("#scenes").count("from slightly above") == k.value("#scenes").count("from slightly below") == 2 and k.text("#go") == "36 Bilder erstellen"
         page.evaluate("() => { document.querySelector('#angles').checked = document.querySelector('#underwear').checked = false; }")
@@ -1905,7 +1905,7 @@ def test_trainingsbilder():
         page.wait_for_function("document.querySelector('#scenes').value.includes('original outfit')")
         assert page.evaluate("crops.get(document.querySelector('#photo').files[0])") is None
         scenes = k.value("#scenes").split("\n")
-        assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "normal" and k.text("#go") == "24 Bilder erstellen"
+        assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "2" and k.text("#go") == "24 Bilder erstellen"
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         made = k.create(jobs=24)
         for g, scene in zip(made, scenes):
@@ -2131,7 +2131,7 @@ def test_ganzer_koerper():
             page.select_option("#model", model)
             close, full = k.create(jobs=2)
             right(close, full, model)
-        assert close["edit"]["inputs"]["ref_position"].startswith("beside") and close["edit"]["inputs"]["ref_boost"] == 2 and k.value("#like") == "strong", close["edit"]
+        assert close["edit"]["inputs"]["ref_position"].startswith("beside") and close["edit"]["inputs"]["ref_boost"] == 2 and k.value("#like") == "3", close["edit"]
         page.click("#variants button >> nth=0")
         again, = k.create(button="#again")
         right(again, full, "again")
@@ -3073,13 +3073,13 @@ def test_nur_der_geaenderte_teil():
         page.set_input_files("#photo", file("eigenes.png", png(1024, 1024, own)))
         k.wait_text("#origin", "nur aus Text entstanden")
         tick(k, "stil.safetensors")
-        page.select_option("#like", "strong")
+        page.fill("#like", "3")
         g, = k.create()
         x = g["sample"]["inputs"]
         assert x["model"] == ["lora0", 0] and g["lora0"]["inputs"]["model"] == ["lora", 0] and x["ref_boost"] == 3
         assert page.evaluate(made, list(png(graph=g))) and page.evaluate("g => canRemake(g)", g)
         read = page.evaluate("g => settingsOf(g)", g)
-        assert read["local"] and read["strong"] and read["size"]["width"] == 1024 and "nur der geänderte Teil" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+        assert read["local"] and read["strong"] == 3 and read["size"]["width"] == 1024 and "nur der geänderte Teil" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
         # Not with two pictures
         page.set_input_files("#second", file("zweites.png", png(1024, 1024, own)))
         page.wait_for_selector("#local", state="hidden")
@@ -3863,11 +3863,11 @@ def test_katalog_bild():
         assert is_locked(k, png()) and opened() == "" and k.text("#catalogInfo") == "", "nothing for a photo"
         k.page.click("#catalogClose")
         assert not is_locked(k, png(graph=own))
-        k.page.select_option("#like", "normal")
+        k.page.fill("#like", "2")
         assert opened().startswith("Exactly the same person as in the picture") and "ausgewählten Bild" in k.text("#catalogInfo")
         k.page.check(".sceneRow:has(b:text-is('Studio hell')) input")
         k.page.click("#catalogUse")
-        assert k.value("#like") == "strong"
+        assert k.value("#like") == "3"
         g, = k.create()
         text, size = json.dumps(g), next(x["inputs"] for x in g.values() if "Latent" in x["class_type"] and "width" in x["inputs"])
         assert "New picture: studio portrait photo" in text and "[3:4]" not in text and size["width"] < size["height"], size
@@ -3981,6 +3981,45 @@ def test_schnellsuche():
         assert not k.page.evaluate("GOALS.filter(x => !(x[1] === 'Tools' && x[3] in TOOLS || document.getElementById(x[3]))).map(x => x[0])")
         assert is_locked(k, png())
         assert not {"LoRAs", "Variante", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
+
+
+def test_aehnlichkeit():
+    """The slider sets how much the original counts, and what was saved as normal or strong still works."""
+    with maindory() as k:
+        page = k.page
+        assert page.is_hidden("#like")
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        assert k.value("#like") == "2" and k.text("#likeInfo").startswith("Normal (2)") and "können sich ändern" in k.text("#likeInfo")
+        seen = {}
+        for value in ("1", "2", "2.25", "2.5", "3", "4"):
+            page.fill("#like", value)
+            g, = k.create("Eine rote Jacke")
+            x = g["edit"]["inputs"]
+            seen[value] = x["ref_boost"], x["ref_position"].split()[0], g["prompt"]["inputs"]["grounding_px"]
+            assert page.evaluate("g => settingsOf(g).strong", g) == float(value)
+        # 2 and 3 are what normal and strong used to be
+        assert seen == {"1": (1, "beside", 512), "2": (2, "beside", 768), "2.25": (2.25, "beside", 832), "2.5": (2.5, "aligned", 896), "3": (3, "aligned", 1024), "4": (4, "aligned", 1024)}, seen
+        assert "Sehr stark (4)" in page.evaluate("g => facts(g, settingsOf(g)).join()", g) and "bleiben nah" in k.text("#likeInfo")
+        assert page.evaluate("[true, false, undefined, 2.5, 9, 'x'].map(likeOf)") == [3, 2, 2, 2.5, 4, 2]
+        page.fill("#like", "2")
+        page.check("#local")
+        assert "bleiben nah" in k.text("#likeInfo"), "the part that stays is not moved"
+
+        # Presets: an old one, and one with a value in between
+        page.uncheck("#local")
+        page.fill("#like", "2.75")
+        page.evaluate("window.prompt = () => 'Neu'")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "espeichert")
+        saved = k.stored["/userdata/setups.json"]
+        assert saved["Neu"]["strong"] == 2.75
+        saved["Alt"] = {**saved["Neu"], "strong": True}
+        k.stored["/userdata/setups.json"] = saved
+        k.open()
+        for name, value in (("Alt", "3"), ("Neu", "2.75")):
+            page.select_option("#setup", name)
+            page.wait_for_function("x => document.querySelector('#like').value === x", arg=value)
 
 
 def test_formular_bild_waehlen():

@@ -137,7 +137,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #likeInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -204,7 +204,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #stageWho button:nth-child(2)::before { background: #d9822b !important; }
 #stageWho button[aria-pressed=true] { outline: 2px solid var(--accent); }
 #stageSwap { margin-left: auto; }
-#stageFar { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+#stageFar, #like { padding: 0; border: 0; background: none; accent-color: var(--accent); }
 #pairMore { margin-top: 16px; }
 #pairShown { display: flex; gap: 8px; margin: 12px 0; }
 #pairShown img { height: 120px; border-radius: 8px; }
@@ -738,8 +738,9 @@ document.getElementById("splash").focus();
     <p id="secondInfo" role="status"></p>
   </div>
   <div id="likebox" hidden>
-    <label for="like">Ähnlichkeit zum Bild</label>
-    <select id="like"><option value="normal">Normal</option><option value="strong">Stark</option></select>
+    <label for="like">Ähnlichkeit zum Bild: links freier, rechts ähnlicher</label>
+    <input type="range" id="like" min="1" max="4" step="0.25" value="2" autocomplete="off" aria-describedby="likeInfo">
+    <p id="likeInfo"></p>
     <label class="check" id="localBox" hidden><input type="checkbox" id="local" aria-describedby="localInfo"> Nur den geänderten Teil neu berechnen</label>
     <p id="localInfo" hidden>Geht schneller, und der Rest bleibt unverändert. Gut für kleine Änderungen, zum Beispiel eine andere Jacke. Für eine neue Pose oder Szene den Haken weglassen.</p>
   </div>
@@ -1394,7 +1395,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.58.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.59.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1952,7 +1953,11 @@ const ALONE = "One single picture of only one person, alone, shown once and cent
 const ROOM = { "full body": " The camera is far away, so the whole figure from the hair to the soles of the feet is small in the middle of the picture, with wide empty space above the head and below the feet.", "upper body": " The camera is a little further away, so there is wide empty space above the head." };
 const roomFor = (base, scene = "") => base.includes(ALONE) && ROOM[Object.keys(ROOM).find(start => scene.startsWith(start))] || "";
 const isBodyPart = g => (g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? "").startsWith(BODY_PART);
-function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
+// The likeness is a number from 1 to 4. Presets and orders saved before 0.59 only know true (3) and false (2)
+function likeOf(saved) { return saved === true ? 3 : Math.min(4, Math.max(1, Number(saved) || 2)); }
+const PINNED = 2.5; // from here on the original lies on the new picture and keeps its layout, below it lies beside
+function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
+  like = likeOf(like);
   const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
   if (photo && !photo.invented && !MODELS[model]) throw new Error("Dieses Modell ist bei Fotos von echten Personen gesperrt.");
   if (photo && TEXT_MODELS.includes(family)) throw new Error("Dieses Modell kann keine Fotos bearbeiten.");
@@ -2028,8 +2033,8 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
     photo: n("LoadImage", { image: photo.name }),
     source: n("VAEEncode", { pixels: ["photo", 0], vae: ["vae", 0] }),
     edit: n("Krea2EditModelPatch", { model: ["lora", 0], source_latent: ["source", 0], vae: ["vae", 0], source_image: ["photo", 0], target_latent: ["latent", 0],
-      ref_boost: strong ? 3 : 2, ref_boost_a: 1, fit_mode: "fit", ref_position: strong ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" }),
-    prompt: n("Krea2EditGroundedEncode", { clip: ["clip", 0], image: ["photo", 0], prompt: scene, grounding_px: strong ? 1024 : 768, system_prompt: "" }),
+      ref_boost: like, ref_boost_a: 1, fit_mode: "fit", ref_position: like >= PINNED ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" }),
+    prompt: n("Krea2EditGroundedEncode", { clip: ["clip", 0], image: ["photo", 0], prompt: scene, grounding_px: Math.min(1024, 256 + 256 * like), system_prompt: "" }),
   });
   if (photo && family === "krea2") {
     user.model = ["edit", 0];
@@ -2179,7 +2184,7 @@ async function uploadDolls(places, { width, height }) {
 }
 // The name of the original lets one picture be made again later
 const checkedSource = file => ({ title: INVENTED, source: file.name, crop: crops.get(file) });
-async function create(file, scene, strong, mode, mp, balance, loras, model, exact, job) {
+async function create(file, scene, like, mode, mp, balance, loras, model, exact, job) {
   if (exact.pose) {
     const picture = await toImage(exact.pose), size = exact.size ?? fit(picture.width, picture.height, mp);
     exact = { ...exact, size, pose: await uploadPose(exact.pose, size) };
@@ -2187,7 +2192,7 @@ async function create(file, scene, strong, mode, mp, balance, loras, model, exac
   if (exact.hold && exact.places) exact = { ...exact, sticks: await uploadDolls(exact.places, exact.size) };
   const photo = file ? await upload(file, mp) : null;
   if (photo && exact.second) photo.second = await upload(exact.second, mp, "eingabe2.png");
-  const g = graph(scene, photo, strong, mode, mp, balance, loras, model, exact);
+  const g = graph(scene, photo, like, mode, mp, balance, loras, model, exact);
   if (photo?.invented) for (const [key, x] of Object.entries(g)) if (x.class_type === "LoadImage") x._meta = checkedSource(key === "photo2" ? exact.second : file);
   if (exact.caption) g.save._meta = { title: exact.caption, run: exact.run };
   if (exact.person) g.save._meta = { person: exact.person };
@@ -3507,7 +3512,7 @@ async function figureFile(name, clothes, job) {
   } catch { /* deleted meanwhile */ }
   job.step = `Einzelbild von ${shownName(name)} wird erstellt`;
   const url = await create(null, `Upper body photo of ${word ? word + ", " : ""}one adult person, alone, facing the camera, slight smile, whole head visible, wearing a plain ${clothes} T-shirt, plain light gray background, soft even light, sharp focus on the face`,
-    false, "normal", 1, null, [{ name, strength: 1 }], model, { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg }, job);
+    2, "normal", 1, null, [{ name, strength: 1 }], model, { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg }, job);
   job.step = "";
   const picture = new URL(url, location).searchParams.get("filename");
   await loraFigures.save(name, picture).catch(() => {}); // then it is made again next time
@@ -4286,7 +4291,7 @@ function useScenes() {
   $("scene").value = text;
   $("scenes").value = lines;
   sceneUsed = `${text}\n${lines}`;
-  if (who === FROM_PICTURE) $("like").value = "strong";
+  if (who === FROM_PICTURE) setLike(3);
   if (chosen.every(([id]) => !Object.hasOwn(ownScenes.all, id))) $("english").checked = false; // they are English already
   $("notes").hidden = true;
   chooseList("");
@@ -4683,7 +4688,7 @@ $("makerForm").onsubmit = e => {
   if ($("go").disabled) return void ($("makerInfo").textContent = "Gerade wird noch ein Text geschrieben. Versuche es danach noch einmal.");
   if (["steps", "cfg"].some(id => !$(id).checkValidity())) return void ($("makerInfo").textContent = "Im Formular stimmt etwas bei „Genaue Werte“ nicht. Prüfe Schritte und CFG.");
   const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra(), triggers = triggersOf($("maker"));
-  settings[0] = false; // no picture to be like
+  settings[0] = 2; // no picture to be like
   if (locked) settings[4] = []; // as the window says
   enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => withTriggers(triggers, x.text)), notes: chosen.map(x => x.note), persons: chosen.map(x => ({ ...x.chosen, extra, triggers })), extra, english: $("english").checked, first: makerSeed && $("makerSame").checked ? makerSeed : String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
     sizes: chosen.map(x => fit(...makerShape(x).split(":").map(Number), settings[2])) }));
@@ -4725,7 +4730,22 @@ function showExtras() {
   const krea = familyOf($("model").value) === "krea2", photo = $("photo").files.length > 0;
   $("localBox").hidden = $("localInfo").hidden = !hasLocal || !krea || !photo || !!secondFile();
   $("varyBox").hidden = !hasVary || !krea || photo || !!poseFile() || !!pairOf() && !duoOf(); // two single pictures count as photos
+  showLike();
 }
+function likeName(value) {
+  return `${value < 2 ? "Locker" : value < PINNED ? "Normal" : value <= 3 ? "Stark" : "Sehr stark"} (${value.toLocaleString("de-DE")})`;
+}
+function showLike() {
+  const value = Number($("like").value), local = !$("localBox").hidden && $("local").checked;
+  $("like").ariaValueText = likeName(value);
+  // With two pictures both lie beside the new one, whatever the value
+  $("likeInfo").textContent = likeName(value) + (secondFile() ? "" : local || value >= PINNED ? ": Haltung und Ausschnitt bleiben nah am Bild." : ": Haltung und Ausschnitt können sich ändern.");
+}
+function setLike(value) {
+  $("like").value = value;
+  showLike();
+}
+$("like").oninput = $("local").onchange = showLike;
 // A star keeps the value beside it as the default of the chosen model. Rebalance needs another sampler, so that one is kept apart
 const modelDefaults = loraStore("model-defaults.json"), EXACT = ["steps", "cfg", "sampler", "scheduler"]; // model file: { steps, cfg, sampler, balancedSampler, scheduler }
 const slotOf = id => id === "sampler" && rebalanced() ? "balancedSampler" : id;
@@ -4997,8 +5017,8 @@ $("restore").onclick = () => {
   chooseList("");
   $("english").checked = false; // it is English already
   $("notes").hidden = true;
-  $("like").value = "strong";
   $("local").checked = false; // here everything changes a little
+  setLike(3);
   $("second").value = "";
   $("second").onchange();
   showCount();
@@ -5062,7 +5082,8 @@ function settingsOf(g) {
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
     loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
     balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints") && !g.dolls, part: !!find("SetLatentNoiseMask") || !!canvas, wide: !!canvas && ["left", "top", "right", "bottom"].some(x => canvas[x]), two: !!g.photo2,
-    strong: (find("Krea2EditModelPatch") ?? sample).ref_boost === 3, local: !!find("Krea2EfficientEdit"), vary: !!find("RBG_Smart_Seed_Variance"),
+    strong: nodes.some(x => x.inputs.lora_name === GENERAL_EDIT) ? undefined : (find("Krea2EditModelPatch") ?? sample).ref_boost, // General Edit has values of its own
+    local: !!find("Krea2EfficientEdit"), vary: !!find("RBG_Smart_Seed_Variance"),
     size: g[g.layout ? "latent" : sample.latent_image?.[0] ?? "latent"]?.inputs,
   };
 }
@@ -5121,7 +5142,7 @@ function facts(g, x) {
     ["Figuren", x.duo?.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}${y.text && `: ${y.text}`}`).join("\n")],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     ["Mehr Abwechslung", x.vary && "an"],
-    ["Vorlage", x.wide ? `erweitert aus ${sourceOf(g)}` : x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild" + (x.local ? ", nur der geänderte Teil neu berechnet" : "")],
+    ["Vorlage", x.wide ? `erweitert aus ${sourceOf(g)}` : x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild" + (x.strong ? `, Ähnlichkeit ${likeName(likeOf(x.strong))}` : "") + (x.local ? ", nur der geänderte Teil neu berechnet" : "")],
     ["Seed", x.sample.seed], ["Schritte", x.sample.steps], ["CFG", x.sample.cfg], ["Sampler", `${x.sample.sampler_name}, ${x.sample.scheduler}`],
   ].filter(([, value]) => value);
 }
@@ -5146,8 +5167,8 @@ function applySettings(x, notes) {
     $("multiplier").value = x.balance.multiplier;
     if (!rebalanced()) notes.push("Rebalance geht mit diesem Foto oder Modell nicht und wurde weggelassen.");
   }
-  $("like").value = x.strong ? "strong" : "normal";
   $("local").checked = !!x.local;
+  setLike(likeOf(x.strong));
   $("vary").checked = !!x.vary;
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg, rows = loraRows();
@@ -5176,7 +5197,7 @@ async function reuse(x, parts) {
     // The values of the form belong to its model. Another model brings its own
     for (const [key, id] of [["steps", "steps"], ["cfg", "cfg"], ["sampler_name", "sampler"], ["scheduler", "scheduler"]]) if (!takes(id)) sample[key] = other ? "" : $(id).value;
     x = { ...x, model, sample, negative: from("negative", x.negative, $("negative").value), loras: from("loras", x.loras, chosenLoras()), vary: from("vary", x.vary, $("vary").checked),
-      strong: from("like", x.strong, $("like").value === "strong"), local: from("like", x.local, $("local").checked),
+      strong: from("like", x.strong, Number($("like").value)), local: from("like", x.local, $("local").checked),
       balance: from("balance", x.balance, rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null) };
   }
   if (takes("prompt")) {
@@ -5289,7 +5310,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   if (!toEdit && (x.duo || own && pairOf())) add("duo", "Zwei Figuren", [said(x.duo ? x.duo.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}`).join(", ") : "Keine. Die Auswahl im Formular wird geleert.")]);
   if (x.balance || rebalanced()) add("balance", "Variante", [said(x.balance ? `Rebalance, Gesamtregler ${x.balance.multiplier}` : "Standard, ohne Rebalance")], undefined, x.balance && locks);
   if (own && !toEdit && (x.vary || $("vary").checked)) add("vary", "Mehr Abwechslung", [said(x.vary ? "An" : "Aus")]);
-  if (own && x.photo && !x.part && !x.two) add("like", "Ähnlichkeit zum Bild", [said((x.strong ? "Stark" : "Normal") + (x.local ? ", nur der geänderte Teil" : ""))]);
+  if (own && x.photo && !x.part && !x.two) add("like", "Ähnlichkeit zum Bild", [said(likeName(likeOf(x.strong)) + (x.local ? ", nur der geänderte Teil" : ""))]);
   if (x.negative) add("negative", "Nicht zu sehen", [copy("negative", x.negative)], (y, [text]) => { y.negative = text; });
   if (x.sample.seed) add("seed", "Startwert", [copy("seed", x.sample.seed)], (y, [value]) => { y.sample.seed = value; });
   if (x.sample.steps) add("steps", "Schritte", [copy("steps", x.sample.steps)], (y, [value]) => { y.sample.steps = value; });
@@ -5400,7 +5421,7 @@ $("setup").onchange = async () => {
 $("setupSave").onclick = async () => {
   let name = prompt("Name des Presets:", $("setup").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
-  const x = { model: $("model").value, strong: $("like").value === "strong", local: $("local").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
+  const x = { model: $("model").value, strong: Number($("like").value), local: $("local").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
     sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
     duo: pairOf() && { figures: PAIR.map(id => ({ name: $(id).value, strength: Number($(id + "Strength").value), text: $(id + "Text").value.trim() })), places: movedPlaces(), hold: $("stageHold").value, way: $("pairWay").value },
@@ -5439,7 +5460,7 @@ function editSetup(name) {
   const same = (id, value) => copy(id, value, String(value)); // a choice that is gone here stays in the preset
 
   const text = Object.fromEntries(PROMPT_FIELDS.map(id => [id, Object.assign(copy(id, texts?.[id] ?? ""), { required: false })])), english = yes(texts?.english);
-  const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = copy("like", x.strong ? "strong" : "normal"), vary = yes(x.vary);
+  const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = Object.assign(copy("like", likeOf(x.strong)), { type: "number" }), vary = yes(x.vary);
   const balance = choose([...x.balance ? [option(`Rebalance wie gespeichert, Gesamtregler ${x.balance.multiplier}`, "kept")] : [], option("Standard, ohne Rebalance", ""), ...rebalanced() ? [option("Rebalance wie gerade im Formular", "form")] : []], x.balance ? "kept" : "");
   const loras = document.createElement("div"), fillLoras = () => {
     const files = loraRows().filter(y => ["unbekannt", family()].includes(y.dataset.family)).map(y => y.dataset.name);
@@ -5476,7 +5497,7 @@ function editSetup(name) {
     part("Zwei Figuren in einem Bild", figures.length > 0, ...pair.flatMap((y, i) => [row(`${i ? "Zweite" : "Erste"} Figur`, y.file, y.strength), row("Kleidung und Aussehen", y.text)]), row("Anordnung", stand), row("Haltung der Puppen", hold), row("So entsteht das Bild", way)),
     part("Bildformat und Anzahl", true, row("Bildformat", values.format), row("Bildgröße", values.size), row("Anzahl", values.count)),
     part("Genaue Werte", false, row("Startwert, leer = Zufall", seed), row("Schritte", steps), cfgRows[1], row("Rechenverfahren", sampler), row("Scheduler", scheduler), row("Breite und Höhe", Object.assign(values.width, { ariaLabel: "Breite" }), Object.assign(values.height, { ariaLabel: "Höhe" })),
-      row("Mehr Abwechslung", vary), row("Ähnlichkeit zum Bild", like), cfgRows[0], row("Variante", balance)));
+      row("Mehr Abwechslung", vary), row("Ähnlichkeit zum Bild (1 bis 4)", like), cfgRows[0], row("Variante", balance)));
   fit();
   $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
   $("setupPick").value = $("setupName").value = name;
@@ -5493,7 +5514,7 @@ function editSetup(name) {
       return null;
     }
     const prompts = Object.fromEntries(PROMPT_FIELDS.map(id => [id, text[id].value.trim()]));
-    return { ...x, model: model.value, strong: like.value === "strong", vary: !!vary.value, negative: negative.value.trim(),
+    return { ...x, model: model.value, strong: likeOf(like.value), vary: !!vary.value, negative: negative.value.trim(),
       loras: [...loras.children].map(line => ({ name: line.querySelector("select").value, strength: Number(line.querySelector("input").value) })).filter((y, i, all) => y.name && all.findIndex(z => z.name === y.name) === i),
       balance: balance.value === "form" ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : balance.value ? x.balance : null,
       sample: { cfg: cfg.value, steps: steps.value, sampler_name: sampler.value, scheduler: scheduler.value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, values[id].value])), seed: seed.value,
@@ -6577,7 +6598,7 @@ function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, 
         ({ small, sides } = figurePlace(head, size));
         if (sides.bottom < FIGURE.height * .1) throw new Error("Auf dem Bild ist schon fast die ganze Figur zu sehen. Nimm „Bild erweitern“ mit der Seite „Unten“.");
       }
-      const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
+      const whole = graph(prompt, null, 2, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
         { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
       return { url: await run(fill ? fillGraph(name, maskName, sides, prompt, whole, small) : partGraph(name, maskName, denoise, whole), job), seed, note: figure ? "Ganze Figur" : sides ? "Bild erweitert" : "Bereich geändert", english: texts ? prompt : "" };
     },
@@ -6899,7 +6920,7 @@ $("pickerTake").onclick = () => {
 };
 $("pickerClose").onclick = () => $("picker").close();
 // Fills the form for the open picture; returns whether that worked
-async function fillSeries(scene, scenes, count, region, like = "strong", body = null) {
+async function fillSeries(scene, scenes, count, region, like = 3, body = null) {
   if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return false;
   $("series").close();
   if (!await handOver("photo")) return false;
@@ -6922,8 +6943,8 @@ async function fillSeries(scene, scenes, count, region, like = "strong", body = 
   showTraits();
   $("compare").onchange();
   $("count").value = count;
-  $("like").value = like;
   $("local").checked = false;
+  setLike(like);
   $("format").value = "1:1"; // trainers cut everything to a square
   $("english").checked = false;
   showCount();
@@ -6957,8 +6978,8 @@ $("seriesForm").onsubmit = async e => {
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
   if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}${ALONE} It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
-    // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
-    region ? "normal" : "strong", files))
+    // 3 lays the original onto the new picture: good for a face, but a whole figure keeps its pose. 2 shows the figure twice now and then
+    region ? 2 : 3, files))
     showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.", "Behalte fürs Training nur die besten: Porträts, Oberkörper und ganze Figur gemischt, und überall dasselbe Gesicht.");
 };
@@ -7003,7 +7024,7 @@ const GOALS = [
   ["Stil", "Formular", "anime comic ölgemälde aquarell schwarz-weiß foto", "style"],
   ["Foto oder Bild bearbeiten", "Formular", "ändern umwandeln", "photo"],
   ["Zweites Bild", "Formular", "zwei figuren", "second"],
-  ["Ähnlichkeit zum Bild", "Formular", "stark normal gesicht", "like"],
+  ["Ähnlichkeit zum Bild", "Formular", "stark normal gesicht regler", "like"],
   ["Körperhaltung übernehmen", "Formular", "pose vorlage", "pose"],
   ["Genaue Werte", "Formular", "startwert seed schritte steps cfg sampler rechenverfahren scheduler breite höhe", "exact"],
   ["Werte vergleichen", "Formular", "sampler scheduler schritte testen", "trial"],
@@ -8566,7 +8587,7 @@ function faceText() {
 }
 // "place": where the changed part belongs in the original, null for a whole photo
 function faceGraph(text, photo, model, place, skin) {
-  const f = FAMILIES[familyOf(model)], g = graph(text, photo, false, "normal", photo.width * photo.height / 2 ** 20, null, [], model,
+  const f = FAMILIES[familyOf(model)], g = graph(text, photo, 2, "normal", photo.width * photo.height / 2 ** 20, null, [], model,
     { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg });
   g.save.inputs.filename_prefix = "verschoenert_" + timestamp();
   if (g.edit?.class_type === "Krea2EditModelPatch") {
@@ -8874,7 +8895,7 @@ addEventListener("pageshow", showToolFiles); // the browser may have restored th
 
 // A photo and a style are enough. Decided at the click (also for the Enter key), as the browser checks the fields before "submit"
 $("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo").files.length && $("style").value && !secondFile()); };
-const readSettings = () => [$("like").value === "strong", $("mode").value, Number($("size").value),
+const readSettings = () => [Number($("like").value), $("mode").value, Number($("size").value),
   { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
 const readValues = () => ({ negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value });
 $("form").onsubmit = async e => {
@@ -8914,7 +8935,7 @@ $("form").onsubmit = async e => {
   exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
   if (pair) {
-    settings[0] = true; // the strong likeness; with two originals the pose stays free
+    settings[0] = 3; // a strong likeness; with two originals the pose stays free
     settings[4] = settings[4].filter(x => !pair.includes(x.name));
     exact.size ??= fit(3, 2, settings[2]);
     exact.pose = undefined;
@@ -8946,7 +8967,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
         text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
-      if (body) chosen[0] = false; // the strong likeness would keep the whole figure
+      if (body) chosen[0] = 2; // a strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       // LoRAs named by the scene or the drawn line, for this picture only; a ticked one keeps its strength
       const named = [extras?.scenes[Math.floor(at / each)], extras?.picks[at]].filter(Boolean), more = new Map(named.flatMap(x => x.loras).map(x => [x.name, x]));
