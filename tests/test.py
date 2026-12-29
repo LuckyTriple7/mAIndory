@@ -3876,6 +3876,39 @@ def test_katalog_bild():
         k.page.click("#catalogClose")
 
 
+def test_formular_bild_waehlen():
+    """The fields of the form take own pictures too, with the same locks as for files from the disk."""
+    with maindory() as k:
+        page = k.page
+        k.create("Ein Mann")
+        name = list(k.pictures)[0]
+        k.pictures["foto.png"] = png(90, 90)
+        k.open()
+
+        def pick(field, picture):
+            page.click(f"#{field}Pick")
+            page.click(f"#pickerList [aria-label='{picture}']")
+        chosen = lambda field: page.evaluate("x => document.getElementById(x).files[0]?.name", field)
+        pick("pose", "foto.png")
+        page.wait_for_selector("#poseShown", state="visible")
+        assert "SDPoseDrawKeypoints" in kinds(k.create("Ein Ritter")[0])
+        pick("photo", "foto.png")
+        k.wait_text("#origin", "gesperrt")
+        assert page.is_hidden("#lorabox") and page.is_disabled("#posePick") and page.is_disabled("#secondPick")
+        pick("photo", name)
+        take(k, False)
+        page.wait_for_selector("#secondPick:enabled")
+        assert chosen("photo") == name and page.is_visible("#lorabox")
+        pick("second", "foto.png")
+        k.wait_text("#pickerInfo", "echte Person")
+        assert not chosen("second")
+        page.click(f"#pickerList [aria-label='{name}']")
+        page.wait_for_selector("#secondShown", state="visible")
+        page.click("#photoPick")
+        page.click("#pickerClose")
+        assert chosen("photo") == name, "closing changes nothing"
+
+
 def test_katalog_bild_waehlen():
     """The picture of a figure is chosen in the window of the scenes; a photo is refused."""
     with maindory() as k:

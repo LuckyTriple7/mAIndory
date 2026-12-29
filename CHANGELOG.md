@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.56.0.0] - 2026-12-29
+### Formular
+- Neu: Bei **Foto oder Bild bearbeiten**, **Zweites Bild** und **Körperhaltung aus einem Bild übernehmen** lässt sich das Bild auch direkt **Aus „Meine Bilder“** wählen. Für Fotos gelten dieselben Sperren wie bei einer Datei vom Computer.
+
 ## [0.55.1.0] - 2026-12-29
 ### Einstellungen
 - Der zweite Modellordner hat jetzt ein eigenes Feld. Es bleibt leer, solange nur der eingebaute Ordner benutzt wird, und dieser steht zum Vergleich darunter.

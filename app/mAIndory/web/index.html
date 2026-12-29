@@ -212,7 +212,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
 #toolForm { margin-top: 16px; }
-#toolSource { display: flex; flex-wrap: wrap; gap: 8px; }
+#toolSource, .source { display: flex; flex-wrap: wrap; gap: 8px; }
+.source input { flex: 1 1 200px; width: auto; min-width: 0; }
 #toolFiles { flex: 0 1 480px; min-width: 0; }
 .tool { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .tool > div { flex: 0 1 280px; }
@@ -717,14 +718,14 @@ document.getElementById("splash").focus();
   <select id="style" autocomplete="off"><option value="">Kein Stil, nur der Text oben</option><option value="realistic photo, natural light, lifelike skin and materials, fine detail">Foto, realistisch</option><option value="black and white photo, rich contrast, subtle film grain, no color">Schwarz-Weiß-Foto</option><option value="vintage analog film photo, slightly faded colors, soft film grain">Analoges Foto, wie früher</option><option value="cinematic film still, dramatic light, shallow depth of field">Kinofilm</option><option value="oil painting on canvas, visible brush strokes, rich colors">Ölgemälde</option><option value="watercolor painting, soft washes of color, visible paper texture">Aquarell</option><option value="detailed graphite pencil drawing on white paper, fine hatching, no color">Bleistiftzeichnung</option><option value="anime style, clean line art, cel shading, vivid colors">Anime</option><option value="comic book style, bold ink outlines, flat colors, halftone dots">Comic</option><option value="3D animated film style, soft light, rounded shapes, polished render">3D-Animationsfilm</option><option value="pixel art, limited color palette, crisp square pixels">Pixelgrafik</option></select>
   <div id="photobox">
     <label for="photo">Foto oder Bild bearbeiten (optional)</label>
-    <input type="file" id="photo" accept="image/*">
+    <div class="source"><button type="button" id="photoPick">Aus „Meine Bilder“</button><input type="file" id="photo" accept="image/*"></div>
   </div>
   <div id="previews"><div class="picked"><img id="preview" alt="Dein Bild" hidden><button type="button" data-field="photo" title="Bild entfernen" aria-label="Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="picked"><img id="secondShown" alt="Dein zweites Bild" hidden><button type="button" data-field="second" title="Zweites Bild entfernen" aria-label="Zweites Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
   <button type="button" id="restore" title="Trägt oben einen fertigen Text für alte oder unscharfe Fotos ein" hidden>Foto auffrischen</button>
   <p id="origin" role="status" hidden></p>
   <div id="secondBox" hidden>
     <label for="second">Zweites Bild (optional)</label>
-    <input type="file" id="second" accept="image/*" aria-describedby="secondInfo">
+    <div class="source"><button type="button" id="secondPick">Aus „Meine Bilder“</button><input type="file" id="second" accept="image/*" aria-describedby="secondInfo"></div>
     <p id="secondInfo" role="status"></p>
   </div>
   <div id="likebox" hidden>
@@ -735,7 +736,7 @@ document.getElementById("splash").focus();
   </div>
   <div id="poseBox" hidden>
     <label for="pose">Körperhaltung aus einem Bild übernehmen (optional)</label>
-    <input type="file" id="pose" accept="image/*" aria-describedby="poseInfo">
+    <div class="source"><button type="button" id="posePick">Aus „Meine Bilder“</button><input type="file" id="pose" accept="image/*" aria-describedby="poseInfo"></div>
     <p id="poseInfo"></p>
     <div class="picked"><img id="poseShown" alt="Vorlage für die Haltung" hidden><button type="button" data-field="pose" title="Vorlage entfernen" aria-label="Vorlage entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
@@ -1379,7 +1380,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.55.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.56.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4890,7 +4891,7 @@ $("photo").onchange = async e => {
 
 function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));
-  $("second").disabled = locked;
+  $("second").disabled = $("secondPick").disabled = locked;
   $("secondInfo").textContent = locked ? "Geht nur, wenn das erste Bild hier aus Text entstanden ist."
     : $("second").files.length && $("scene").value.includes(SAME_PERSON) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
     : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun.";
@@ -4918,7 +4919,7 @@ Promise.all([installed("CheckpointLoaderSimple", "ckpt_name"), installed("UNETLo
 });
 function showPose() {
   const other = familyOf($("model").value) !== "krea2", edits = $("photo").files.length > 0;
-  $("pose").disabled = other || edits;
+  $("pose").disabled = $("posePick").disabled = other || edits;
   $("poseInfo").textContent = edits ? "Geht nicht zusammen mit „Foto oder Bild bearbeiten“." : other ? "Geht nur mit einem Krea-2-Modell."
     : "Nur die Haltung wird gelesen, Gesicht und Kleidung nicht. Wer zu sehen ist, beschreibst du oben. Ohne eigenes Bildformat gilt das der Vorlage.";
   showFormat();
@@ -4931,6 +4932,18 @@ $("pose").onchange = () => {
   URL.revokeObjectURL($("poseShown").src);
   $("poseShown").hidden = !file;
   if (file) $("poseShown").src = URL.createObjectURL(file);
+};
+
+for (const [id, info] of [["photo", "origin"], ["second", "secondInfo"], ["pose", "poseInfo"]]) $(id + "Pick").onclick = async () => {
+  try {
+    const name = await askPicture("Bild auswählen", await ownPictures(), null, id !== "second");
+    if (!name) return;
+    $(id).files = await fileList(name);
+  } catch {
+    $(info).textContent = "Das Bild konnte nicht geladen werden. Läuft das Programm noch?";
+    return void ($(info).hidden = false);
+  }
+  await $(id).onchange(true); // the same lock applies as for a file from the disk
 };
 
 for (const button of document.querySelectorAll(".picked button")) button.onclick = async () => {
@@ -6806,7 +6819,7 @@ function setBody(name) {
 }
 $("bodyClear").onclick = () => { setBody(""); $("bodyPick").focus(); };
 // Chosen inside the page, because the files on the disk may be encrypted
-let pickable = [], pickDone = null, marked = null; // marked: the names chosen so far if several are allowed
+let pickable = [], pickDone = null, marked = null, photosToo = false; // marked: the names chosen so far if several are allowed
 function showMarked() {
   for (const button of $("pickerList").children) button.ariaPressed = marked && String(marked.includes(button.ariaLabel));
   $("pickerTake").hidden = !marked;
@@ -6825,7 +6838,7 @@ function showPicker() {
         marked = marked.includes(name) ? marked.filter(x => x !== name) : [...marked, name];
         return showMarked();
       }
-      const invented = await inventedPicture(name).catch(() => false);
+      const invented = photosToo || await inventedPicture(name).catch(() => false);
       if (!$("picker").open) return;
       if (!invented) return void ($("pickerInfo").textContent = "Dieses Bild geht nicht, weil darauf eine echte Person sein könnte. Nimm eines, das hier aus Text entstanden ist.");
       pickDone(name);
@@ -6836,8 +6849,9 @@ function showPicker() {
   showMarked();
 }
 // Returns the name of the chosen picture, or null. With a list of names already chosen it returns such a list
-async function askPicture(title, names, several = null) {
+async function askPicture(title, names, several = null, photos = false) {
   marked = several;
+  photosToo = photos;
   $("pickerTitle").textContent = title;
   pickable = names.filter(x => !isTrashed(x));
   $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(readablePath(x), "f:" + x)));
