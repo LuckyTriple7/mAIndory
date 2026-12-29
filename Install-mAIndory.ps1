@@ -26,7 +26,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.66.0.0'
+$version = '0.67.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -89,6 +89,15 @@ function Expand-7z([string]$archive, [string]$folder) {
   $zip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
   if ($zip) { & $zip x $archive "-o$folder" -y -bso0 } else { & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $folder }
   if ($LASTEXITCODE) { throw "ComfyUI konnte nicht entpackt werden. Installiere 7-Zip (winget install 7zip.7zip) und starte den Installer noch einmal." }
+}
+
+function New-Link([string]$path, [string]$program, [string]$arguments) {
+  $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+  $link.TargetPath = $program
+  $link.Arguments = $arguments
+  $link.WorkingDirectory = $Target
+  $link.IconLocation = "$Target\mAIndory.ico,0"
+  $link.Save()
 }
 
 function Install-mAIndory {
@@ -222,13 +231,11 @@ function Install-mAIndory {
   Copy-Item "$PSScriptRoot\app\mAIndory\*.py" $page -Force
   Copy-Item "$PSScriptRoot\app\mAIndory\web\*" "$page\web" -Force
   Copy-Item "$PSScriptRoot\app\start.ps1", "$PSScriptRoot\app\einstellungen.ps1", "$PSScriptRoot\app\mAIndory.ico", "$PSScriptRoot\app\LoRA umwandeln.cmd" $Target -Force
+  [void](New-Item -ItemType Directory -Force "$Target\helfer")
+  Copy-Item "$PSScriptRoot\app\helfer\*.*" "$Target\helfer" -Force
+  New-Link "$Target\mAIndory Helfer.lnk" "$Target\python_embeded\pythonw.exe" "-I `"$Target\helfer\helfer.py`"" # opens no text window
   if (-not $NoShortcut) {
-    $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk'))
-    $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-    $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`""
-    $link.WorkingDirectory = $Target
-    $link.IconLocation = "$Target\mAIndory.ico,0"
-    $link.Save()
+    New-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk') "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`""
   }
   Write-Host "`nFertig." -ForegroundColor Green
   Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start über das Symbol "mAIndory" auf dem Desktop.' }) Das erste Bild dauert länger, weil die Modelle geladen werden."

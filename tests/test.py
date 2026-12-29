@@ -5280,6 +5280,11 @@ def test_tresor():
     check()
 
 
+def test_helfer():
+    from helfer_test import check
+    check()
+
+
 def test_zwischenbilder():
     """What the page uploads is encrypted, and a second window does not replace the pictures of the first one."""
     page = (APP / "web" / "index.html").read_text(encoding="utf-8")
@@ -5399,9 +5404,9 @@ def test_dateien():
         ("app/mAIndory/web/index.html", r'id="version">([\d.]+)<')]]
     assert len(set(versions)) == 1, versions
     assert (ROOT / "app/start.ps1").read_bytes().isascii()
-    for name in ("Install-mAIndory.ps1", "app/einstellungen.ps1"):
+    for name in ("Install-mAIndory.ps1", "app/einstellungen.ps1", "app/helfer/tray.ps1"):
         assert (ROOT / name).read_bytes().startswith(b"\xef\xbb\xbf"), name + " needs a BOM for its umlauts"
-    for name in ("Install-mAIndory.ps1", "app/einstellungen.ps1", "app/start.ps1"):
+    for name in ("Install-mAIndory.ps1", "app/einstellungen.ps1", "app/helfer/tray.ps1", "app/start.ps1"):
         script = f"$e = $null; [void][Management.Automation.Language.Parser]::ParseFile('{ROOT / name}', [ref]$null, [ref]$e); $e.Count"
         assert subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True).stdout.strip() == "0", name
 

@@ -3,7 +3,7 @@
 Prüfen die Seite, ohne ein Bild zu berechnen. ComfyUI wird dabei nachgebaut, es muss also nicht laufen, und eigene Bilder werden nicht angefasst.
 
 ```
-pip install playwright
+pip install playwright psutil
 python tests/test.py
 ```
 

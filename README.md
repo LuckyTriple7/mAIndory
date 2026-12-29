@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.66.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.67.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -388,6 +388,18 @@ Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann 
 - Prompt, Modell und LoRAs werden vorher aus den Kopien entfernt, außer der Haken dafür ist gesetzt.
 - Während des Hochladens können andere Programme desselben Windows-Benutzers das Passwort lesen, weil SkySend es als Startparameter bekommt.
 
+### Helfer zum Starten und Beenden (optional)
+
+Der Helfer ist ein kleines Programm neben mAIndory, nur für Windows. Damit lässt sich mAIndory starten und beenden, auch wenn es hängt oder abgestürzt ist.
+
+1. Im Installationsordner die Verknüpfung **mAIndory Helfer** doppelt anklicken. Neben der Uhr erscheint das Symbol von mAIndory, vielleicht erst nach einem Klick auf den kleinen Pfeil dort.
+2. Mit der rechten Maustaste auf das Symbol klicken. Ein Haken bei **Helfer mit Windows starten** startet ihn ab dann bei jeder Anmeldung.
+
+- **mAIndory öffnen** macht dasselbe wie das Desktop-Symbol, ein Doppelklick auf das Symbol auch. **Ohne Fenster starten** startet nur das Programm.
+- **mAIndory beenden** beendet das Programm sofort. Ein Bild, das gerade entsteht, geht verloren.
+- Dieselben Knöpfe gibt es im Browser unter `http://127.0.0.1:8189`. Auch diese Seite ist nur auf dem eigenen Rechner erreichbar.
+- Der Helfer hat kein eigenes Passwort. Wer die Seite über einen eigenen Server von außen erreichbar macht, muss dort eine Anmeldung davorsetzen.
+
 ### Fotos echter Personen
 
 Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern**, **Bild erweitern** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in mAIndory bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
@@ -395,9 +407,9 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 ## Aktualisieren und entfernen
 
 - **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von mAIndory und ComfyUI. Von allein sucht mAIndory nicht, und installiert wird dabei nichts.
-- **Aktualisieren:** Neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
+- **Aktualisieren:** Neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Läuft der Helfer, ihn danach beenden und neu starten. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.50.0.
-- **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
+- **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Den Haken bei **Helfer mit Windows starten** wegnehmen und den Helfer beenden, falls du ihn benutzt. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 
 ## Hilfe
 

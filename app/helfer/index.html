@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mAIndory Helfer</title>
+<style>
+:root { color-scheme: light dark; --page: light-dark(#f5f5f5, #141415); --field: light-dark(#fff, #232325); --text: light-dark(#171717, #ededed);
+  --edge: light-dark(#88888d, #74747a); --accent: light-dark(#6d3bc7, #b794f4); --on: light-dark(#fff, #1d1030); }
+* { box-sizing: border-box; }
+body { display: grid; place-content: center; min-height: 100vh; margin: 0; padding: 16px; font: 16px/24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--page); color: var(--text); }
+main { width: min(360px, calc(100vw - 32px)); }
+h1 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; }
+p { min-height: 48px; margin: 0 0 16px; }
+button, a { display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 11px 12px; font: inherit; font-weight: 500; text-align: center; text-decoration: none; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+a, #start { color: var(--on); background: var(--accent); border-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+[hidden] { display: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<h1>mAIndory Helfer</h1>
+<p id="info" role="status">Einen Moment ...</p>
+<a id="open" hidden>mAIndory öffnen</a>
+<button type="button" id="start" hidden>mAIndory starten</button>
+<button type="button" id="stop" hidden>mAIndory beenden</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// On this PC mAIndory has a port of its own, behind a proxy it has the same address
+$("open").href = (location.port === "8189" ? `http://${location.hostname}:8188` : "") + "/extensions/mAIndory/index.html";
+let busy = false;
+function show({ state, text }) {
+  if ($("info").textContent !== text) $("info").textContent = text;
+  $("open").hidden = !["running", "locked"].includes(state);
+  $("start").hidden = !["off", "failed"].includes(state);
+  $("stop").hidden = state === "off" || !state;
+}
+async function ask(name, options) {
+  try {
+    const r = await fetch(name, options);
+    if (!r.ok) throw new Error();
+    return await r.json();
+  } catch { return { state: "", text: "Der Helfer antwortet nicht. Ist der Rechner an und angemeldet? Sonst lade die Seite neu." }; }
+}
+async function press(name, text) {
+  busy = $("start").disabled = $("stop").disabled = true;
+  $("info").textContent = text;
+  show(await ask(name, { method: "POST" }));
+  busy = $("start").disabled = $("stop").disabled = false;
+}
+$("start").onclick = () => press("start", "mAIndory startet ...");
+$("stop").onclick = () => { if (confirm("mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren.")) press("stop", "mAIndory wird beendet ..."); };
+async function look() {
+  if (!busy) {
+    const found = await ask("status");
+    if (!busy) show(found); // a button may have been pressed meanwhile
+  }
+  setTimeout(look, 3000);
+}
+look();
+</script>
+</body>
+</html>

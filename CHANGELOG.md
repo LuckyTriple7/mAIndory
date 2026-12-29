@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.67.0.0] - 2026-12-29
+### Helfer
+- Neu: Ein kleiner **Helfer** startet und beendet mAIndory, auch wenn es hängt, über ein Symbol neben der Uhr oder eine eigene Seite. Er ist freiwillig und wird mit der Verknüpfung **mAIndory Helfer** im Installationsordner gestartet. Auf Wunsch startet er mit Windows. Nur unter Windows.
+
 ## [0.66.0.0] - 2026-12-29
 ### LoRAs
 - Neu: Auch LoRAs lassen sich mit ★, ? und ✕ bewerten, im Formular und in der Übersicht. Gute stehen oben, aussortierte unten, und in der Übersicht lässt sich danach filtern. In **Charaktere** und **Szenen** steht das Zeichen hinter dem Namen.
