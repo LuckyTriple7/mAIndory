@@ -4024,7 +4024,7 @@ def test_aehnlichkeit():
 
 
 def test_krea_raw():
-    """The undistilled Krea 2 gets its own steps, CFG and negative prompt, takes the LoRAs of Krea 2 and makes pictures from text only."""
+    """The undistilled Krea 2 gets its own steps, CFG and negative prompt, takes the LoRAs of Krea 2 and edits pictures with values of its own."""
     raw = "krea2_raw_int8_convrot.safetensors"
     nachbau.FAMILIES[raw] = "krea2"
     try:
@@ -4033,7 +4033,7 @@ def test_krea_raw():
             turbo, = k.create("Ein Ritter")
             assert turbo["sample"]["inputs"]["cfg"] == 1
             page.select_option("#model", raw)
-            assert (k.value("#steps"), k.value("#cfg")) == ("52", "3.5") and page.is_visible("#negbox") and page.is_hidden("#photobox")
+            assert (k.value("#steps"), k.value("#cfg")) == ("52", "3.5") and page.is_visible("#negbox") and page.is_visible("#photobox")
             assert page.is_disabled("#pose") and page.is_hidden("#variant") and page.is_hidden("#varyBox")
             tick(k, "stil.safetensors")
             page.evaluate("document.querySelector('#exact').open = true")
@@ -4051,6 +4051,45 @@ def test_krea_raw():
             assert k.value("#steps") == "8" and page.evaluate("chosenLoras().length") == 1
             again, = k.create("Ein Ritter")
             assert again["sample"]["inputs"]["cfg"] == 1 and "negative" not in again
+
+            # With a picture other values count, and the negative side sees it too
+            values = lambda: (k.value("#steps"), k.value("#cfg"))
+            page.select_option("#model", raw)
+            page.fill("#negative", "")
+            foto = {"name": "foto.png", "mimeType": "image/png", "buffer": png(90, 90)}
+            page.set_input_files("#photo", foto)
+            page.wait_for_selector("#origin:visible")
+            assert values() == ("20", "3") and page.is_visible("#likebox") and page.is_hidden("#localBox") and k.value("#model") == raw
+            g, = k.create("Entferne den Hut")
+            x = g["sample"]["inputs"]
+            assert (x["steps"], x["cfg"], x["model"], x["positive"], x["negative"]) == (20, 3, ["edit", 0], ["prompt", 0], ["negative", 0]), x
+            assert g["unet"]["inputs"]["unet_name"] == raw and g["edit"]["inputs"]["model"] == ["lora", 0] and "identity_edit" in g["lora"]["inputs"]["lora_name"]
+            assert g["negative"] == {**g["prompt"], "inputs": {**g["prompt"]["inputs"], "prompt": ""}}, g["negative"]
+            assert page.evaluate("g => settingsOf({ ...g, negative: { ...g.negative, inputs: { ...g.negative.inputs, prompt: 'Regen' } } }).negative", g) == "Regen"
+            page.set_input_files("#photo", [])
+            assert values() == ("52", "3.5")
+            page.fill("#steps", "30")
+            page.set_input_files("#photo", foto)
+            page.wait_for_selector("#origin:visible")
+            assert values() == ("30", "3") # set by hand
+            page.select_option("#model", KREA)
+            assert k.value("#steps") == "8"
+            page.select_option("#model", raw)
+            assert values() == ("20", "3")
+            # A picture Raw made from text does not bring its 52 steps along
+            page.set_input_files("#photo", [])
+            page.fill("#steps", "52")
+            k.create("Ein Ritter")
+            name = page.evaluate("ownPictures().then(x => x[0].name ?? x[0])")
+            page.click("#photoPick")
+            page.click(f"#pickerList [aria-label='{name}']")
+            page.wait_for_selector("#taker[open]")
+            assert page.locator("#takeRows [aria-label='Schritte'], #takeRows :text-is('Schritte'), #takeRows :text-is('CFG')").count() == 0 and page.locator("#takeRows :text-is('Rechenverfahren')").count() == 1
+            page.click("#takeGo")
+            page.wait_for_selector("#taker", state="hidden")
+            assert values() == ("20", "3") and k.value("#model") == raw
+            tool = page.evaluate("raw => faceGraph('x', { name: 'a.png', width: 512, height: 512 }, raw, null, '')", raw)
+            assert (tool["sample"]["inputs"]["steps"], tool["sample"]["inputs"]["cfg"]) == (20, 3) and "general_edit" in tool["lora"]["inputs"]["lora_name"] and tool["negative"]["class_type"] == "Krea2EditGroundedEncode"
     finally:
         del nachbau.FAMILIES[raw]
 

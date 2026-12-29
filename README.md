@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.60.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.61.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -185,7 +185,7 @@ Verschlüsselung=aus
 
 Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
-**Krea 2 Raw** (nur aus Text) ist das Krea 2 vor der Beschleunigung. Krea empfiehlt es zum Trainieren von LoRAs, nicht zum Bildermachen. Zum Vergleichen geht es trotzdem: [`krea2_raw_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13,5 GB) in `diffusion_models` legen. mAIndory nimmt dann 52 Schritte und CFG 3,5. Ein Bild kostet etwa 13-mal so viel Rechenarbeit wie mit Turbo. LoRAs für Krea 2 lassen sich ankreuzen. Größer als 1 Megapixel ist nicht vorgesehen.
+**Krea 2 Raw** ist das Krea 2 vor der Beschleunigung. Krea empfiehlt es zum Trainieren von LoRAs, nicht zum Bildermachen. Zum Vergleichen geht es trotzdem: [`krea2_raw_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13,5 GB) in `diffusion_models` legen. mAIndory nimmt dann 52 Schritte und CFG 3,5. Ein Bild kostet etwa 13-mal so viel Rechenarbeit wie mit Turbo. Beim Bearbeiten eines Bildes sind es 20 Schritte und CFG 3, also etwa fünfmal so viel. Der Entwickler von Identity Edit empfiehlt das, wenn etwas aus dem Bild **verschwinden** soll, für alles andere reicht Turbo. **Körperhaltung aus einem Bild**, zwei Figuren aus LoRAs und Rebalance gehen mit Raw nicht. LoRAs für Krea 2 lassen sich ankreuzen. Größer als 1 Megapixel ist nicht vorgesehen.
 
 **Anima Turbo v1.2** (Anime und Zeichnungen, nur aus Text) braucht zwei Dateien von [Hugging Face](https://huggingface.co/circlestone-labs/Anima/tree/main/split_files): `anima-turbo-v1.2.safetensors` in `diffusion_models` und `qwen_3_06b_base.safetensors` in `text_encoders`, zusammen 5,4 GB. Das Modell darf nur nicht-kommerziell genutzt werden. Die Versionen „base“ und „aesthetic“ sind nicht vorgesehen.
 
