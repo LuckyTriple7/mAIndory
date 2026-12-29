@@ -4094,6 +4094,43 @@ def test_krea_raw():
         del nachbau.FAMILIES[raw]
 
 
+def test_modelle_bewerten():
+    """A mark per model, shown at the right edge of the list, that sorts it and can be filtered by in the overview."""
+    with maindory() as k:
+        page = k.page
+        page.wait_for_selector("#modelMark:text('☆')")
+        order = lambda: page.evaluate("[...document.querySelector('#model').options].map(o => [o.value, o.dataset.mark])")
+        text = page.evaluate("document.querySelector('#model').selectedOptions[0].text")
+        page.select_option("#model", FLUX)
+        for _ in range(3): page.click("#modelMark") # quick clicks each count
+        page.wait_for_selector("#modelMark:text('✕')")
+        assert k.stored["/userdata/model-marks.json"] == {FLUX: "✕"} and order()[-1] == [FLUX, "✕"] and k.value("#model") == FLUX
+        page.select_option("#model", KREA)
+        assert page.inner_text("#modelMark") == "☆"
+        page.click("#modelMark")
+        page.wait_for_selector("#modelMark:text('★')")
+        assert order()[0] == [KREA, "★"] and page.evaluate("document.querySelector('#model').selectedOptions[0].text") == text and "★ gut" in page.get_attribute("#modelMark", "title")
+        # It survives a restart
+        k.open()
+        page.wait_for_selector("#modelMark:text('★')")
+        assert order()[0] == [KREA, "★"] and order()[-1] == [FLUX, "✕"]
+
+        page.click("#browserOpen")
+        cards = lambda: page.evaluate("[...document.querySelectorAll('#browserModels .card')].map(x => x.dataset.name)")
+        before = cards()
+        page.click("#browserMarks button:text('✕ aussortieren (1)')")
+        assert cards() == [FLUX]
+        page.click("#browserModels .mark") # to none, the card stays until the filter is left
+        page.wait_for_selector("#browserMarks button:text('✕ aussortieren (0)')")
+        assert cards() == [FLUX] and k.stored["/userdata/model-marks.json"] == {KREA: "★"}
+        page.click("#browserMarks button:text('✕')")
+        assert cards() == before and page.locator("#browserMarks button").count() == 1
+        mine = page.locator(f"#browserModels .card[data-name='{KREA}'] .mark")
+        mine.click()
+        page.wait_for_function("name => document.querySelector(`#browserModels .card[data-name='${name}'] .mark`).textContent === '?'", arg=KREA)
+        assert cards() == before and k.value("#model") == KREA
+
+
 def test_formular_bild_waehlen():
     """The fields of the form take own pictures too, with the same locks as for files from the disk."""
     with maindory() as k:

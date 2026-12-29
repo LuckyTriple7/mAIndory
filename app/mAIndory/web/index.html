@@ -177,6 +177,19 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
 #modelHead label { margin: 0 4px 0 0; }
 #modelLink { display: flex; }
+/* A list that can be styled, so the mark of a model stands at its right edge. Browsers without it show the mark behind the name */
+@supports (appearance: base-select) {
+  .marked, .marked::picker(select) { appearance: base-select; }
+  .marked { align-items: center; padding: 8px 8px 8px 16px; }
+  .marked::picker-icon { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 1px 0 auto; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .marked::picker(select) { margin: 4px 0; padding: 4px; color: var(--text); background: var(--field); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px #0004; }
+  .marked option { gap: 8px; min-height: 32px; padding: 4px 8px; border-radius: 4px; }
+  .marked option:is(:hover, :focus):not(:disabled) { background: var(--raised); outline: none; }
+  .marked option::after { content: attr(data-mark); margin-left: auto; padding-left: 12px; font-size: 16px; }
+}
+[data-mark="★"]::after, .mark[data-mark="★"] { color: var(--accent) !important; }
+[data-mark="✕"]::after, .mark[data-mark="✕"] { color: light-dark(#b3261e, #ff8a80) !important; }
+.mark { width: 24px; font-size: 16px; }
 #modelTags { margin: 8px 0 0; }
 #modelTags:empty { display: none; }
 #modelHead button, #modelHead a { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
@@ -750,9 +763,9 @@ document.getElementById("splash").focus();
     <p id="poseInfo"></p>
     <div class="picked"><img id="poseShown" alt="Vorlage für die Haltung" hidden><button type="button" data-field="pose" title="Vorlage entfernen" aria-label="Vorlage entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
-  <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
+  <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelMark"></button><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
-  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="krea2_raw_int8_convrot.safetensors">Krea 2 Raw (sehr langsam, 14 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
+  <select id="model" class="marked"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="krea2_raw_int8_convrot.safetensors">Krea 2 Raw (sehr langsam, 14 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
   <div id="modelTags" class="tags"></div>
   <p id="modelFilterInfo" role="status" hidden></p>
   <p id="modelInfo" role="status" hidden></p>
@@ -1023,6 +1036,7 @@ document.getElementById("splash").focus();
     <section aria-label="Modelle">
       <h3>Modelle</h3>
       <input type="search" id="browserModelText" autocomplete="off" aria-label="Modelle suchen" placeholder="Modell suchen (Name oder Tag)">
+      <div id="browserMarks" class="choices" role="group" aria-label="Modelle nach Bewertung filtern"></div>
       <div id="browserModels"></div>
       <div id="browserMore" hidden><h4>Weitere LoRAs</h4><div id="browserPlaces" class="choices" role="group" aria-label="LoRAs ohne passendes Modell"></div></div>
     </section>
@@ -1395,7 +1409,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.61.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.62.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2458,7 +2472,7 @@ async function listLoras() {
     }
     if (sortOut()) $("model").onchange();
     showFamily();
-    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load()]); // the editor reports it, the LoRAs work without tags
     await samplersReady;
     for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
     showDefaults();
@@ -2523,6 +2537,7 @@ const lockSign = (kind, name) => isMarked(kind, name) ? [Object.assign(document.
 const setMark = (kind, name, on) => privacy.change(all => { all[kind] = [...(all[kind] ?? []).filter(x => x !== name), ...on ? [name] : []]; }).then(() => otherWindows.postMessage(""));
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
+const modelMarks = loraStore("model-marks.json"); // "★", "?" or "✕"
 const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => isOut("loras", lora) ? "Private LoRA" : loraNames.all[lora] || plainName(lora), shownModel = model => isOut("models", model) ? "Privates Modell" : modelNames.all[model] || plainName(model);
@@ -2579,6 +2594,31 @@ async function saveField(store, lora, value, field, info) {
     return false;
   }
 }
+// How good a model is, to tell them apart and to sort some out. It only is a note, nothing is moved or deleted
+const RATINGS = { "★": "gut, behalten", "?": "noch testen", "✕": "aussortieren" }, MARK_ORDER = ["★", "?", "", "✕"];
+function markButton(file, label, button = document.createElement("button")) {
+  const mark = modelMarks.all[file] ?? "", title = `Bewertung: ${RATINGS[mark] ?? "keine"}. Ein Klick wechselt zwischen ★ gut, ? testen, ✕ aussortieren und keiner`;
+  Object.assign(button, { type: "button", className: "mark", textContent: mark || "☆", title, ariaLabel: `${label}: ${title}`, onclick: () => changeMark(file) });
+  button.dataset.mark = mark;
+  return button;
+}
+async function changeMark(file) {
+  const steps = ["", ...Object.keys(RATINGS)];
+  try {
+    // Read when it is its turn, so quick clicks each count
+    await modelMarks.change(all => {
+      const next = steps[(steps.indexOf(all[file] ?? "") + 1) % steps.length];
+      if (next) all[file] = next;
+      else delete all[file];
+    });
+    showNames();
+    if ($("browser").open) showBrowser();
+  } catch {
+    const said = "Die Bewertung konnte nicht gespeichert werden. Läuft das Programm noch?";
+    if ($("browser").open) $("browserInfo").textContent = said;
+    else showNotes(said);
+  }
+}
 // Everywhere on the page; the file name stays what ComfyUI and prompts use
 function showNames() {
   for (const row of loraRows()) {
@@ -2591,9 +2631,12 @@ function showNames() {
     o.dataset.label ??= o.text; // what the page calls it
     o.text = modelNames.all[o.value] || o.dataset.label;
     o.title = o.value;
+    const mark = modelMarks.all[o.value] ?? "";
+    o.dataset.mark = mark;
+    if (!CSS.supports("appearance", "base-select")) o.label = [o.text, mark].filter(Boolean).join("  ");
   }
   const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
-  $("model").append(...[...$("model").options].sort((a, b) => byName(a.text, b.text)));
+  $("model").append(...[...$("model").options].sort((a, b) => MARK_ORDER.indexOf(a.dataset.mark) - MARK_ORDER.indexOf(b.dataset.mark) || byName(a.text, b.text)));
   $("model").value = model; // moving an option can deselect it
   $("loras").append(...loraRows().sort((a, b) => byName(shownName(a.dataset.name), shownName(b.dataset.name))));
   if ($("tagEditor").open) showEditorTitle();
@@ -2660,7 +2703,11 @@ function sourceLink(address, name) {
   link.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   return link;
 }
-const showModelLink = () => $("modelLink").replaceChildren(sourceLink(modelLinks.all[$("model").value], $("model").selectedOptions[0].text));
+const showModelLink = () => {
+  const { value, text } = $("model").selectedOptions[0];
+  $("modelLink").replaceChildren(sourceLink(modelLinks.all[value], text));
+  markButton(value, text, $("modelMark"));
+};
 const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
 const allTags = (store = loraTags) => [...new Set(Object.entries(store.all).filter(([name]) => !isOut(store === modelTags ? "models" : "loras", name)).flatMap(([, tags]) => tags))].sort((a, b) => a.localeCompare(b, "de"));
 
@@ -3033,6 +3080,7 @@ function modelFor(row) {
   const able = [...$("model").options].map(o => o.disabled ? "" : o.value).filter(x => x && familyOf(x) === row.dataset.family), group = groupOf(row.dataset.name, row.dataset.family);
   return able.find(x => groupOf(x, familyOf(x)) === group) ?? able[0];
 }
+let browserMark = "", markedFiles = []; // the files that had this mark when it was chosen: they stay, or a click would push the next one under the mouse
 let browserPlace = "", coverPictures = []; // browserPlace: LoRAs that belong to no model here, "" for those of the chosen model
 const browserTags = new Set();
 const PLACE_HINTS = {
@@ -3048,7 +3096,15 @@ function showBrowser() {
     return x => words.every(word => [x.file, x.label, x.isModel ? x.group : "", ...x.tags].join("\n").toLowerCase().includes(word));
   };
   const groupsOf = (list, first) => [...new Set(list.map(x => x.group))].sort((a, b) => (b === first) - (a === first) || a.localeCompare(b, "de"));
-  const found = models.filter(search("browserModelText"));
+  const marks = Object.keys(RATINGS).filter(x => x === browserMark || models.some(y => modelMarks.all[y.file] === x));
+  tagButtons($("browserMarks"), marks, x => x === browserMark, x => {
+    browserMark = x === browserMark ? "" : x;
+    markedFiles = models.map(y => y.file).filter(y => modelMarks.all[y] === browserMark);
+    showBrowser();
+  }, x => `${x} ${RATINGS[x]} (${models.filter(y => modelMarks.all[y.file] === x).length})`);
+  $("browserMarks").hidden = !marks.length;
+  // By name only, so a card stays in its place while its mark changes
+  const found = models.filter(search("browserModelText")).filter(x => !browserMark || markedFiles.includes(x.file)).sort((a, b) => a.label.localeCompare(b.label, "de", { numeric: true }));
   $("browserModels").replaceChildren(...groupsOf(found).flatMap(name => [element("h4", name), ...found.filter(x => x.group === name).map(fileCard)]));
   if (!found.length) $("browserModels").append(element("p", "Nichts gefunden."));
 
@@ -3088,7 +3144,7 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), ...isModel ? [markButton(file, label)] : [], editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
@@ -3222,7 +3278,7 @@ function baseSearch(element) {
   return [go, info];
 }
 $("browserOpen").onclick = async () => {
-  $("browserModelText").value = $("browserLoraText").value = browserPlace = "";
+  $("browserModelText").value = $("browserLoraText").value = browserPlace = browserMark = "";
   browserTags.clear();
   $("browser").showModal();
   showBrowser();
@@ -7034,6 +7090,7 @@ const GOALS = [
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+9"],
+  ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
   ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen", "browserOpen"],
   ["Preset auswählen", "Formular", "vorlage laden speichern", "setup"],
   ["Presets bearbeiten", "Fenster", "vorlage umbenennen löschen", "setupOpen"],

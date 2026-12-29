@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.62.0.0] - 2026-12-29
+### Modelle
+- Neu: **Modelle bewerten** mit ★ gut, ? noch testen und ✕ aussortieren, über das Zeichen neben **Modell** oder in der Übersicht. Die Zeichen stehen in der Modellliste rechts, gute Modelle zuerst, aussortierte zuletzt. In der Übersicht lässt sich danach filtern.
+
 ## [0.61.0.0] - 2026-12-29
 ### Bild bearbeiten
 - **Krea 2 Raw** kann jetzt auch Bilder bearbeiten, im Formular und unter **Tools** bei Fotos und Selfies. Es lohnt sich vor allem, wenn etwas aus dem Bild verschwinden soll. Mit ausgewähltem Bild gelten 20 Schritte und CFG 3, ohne Bild weiter 52 und 3,5. Selbst eingestellte Werte bleiben, und der Stern merkt sich beide getrennt.
