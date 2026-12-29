@@ -2427,6 +2427,18 @@ def test_preset_editor():
         page.click("#setupForm .primary")
         k.wait_text("#setupEditInfo", "Gespeichert")
         assert saved() == {"Paar": first}, saved()
+        # The likeness is in sight, but only for a model that knows it
+        like = page.locator("#setupParts [type=range]")
+        assert like.is_visible() and "Normal (2)" in page.inner_text("#setupParts")
+        page.locator("#setupParts select.marked").select_option(FLUX)
+        assert like.is_hidden()
+        page.locator("#setupParts select.marked").select_option(KREA)
+        like.fill("3")
+        assert "Stark (3)" in page.inner_text("#setupParts")
+        page.click("#setupForm .primary")
+        page.wait_for_function("setups.all.Paar.strong === 3 && !setupDirty")
+        assert saved()["Paar"]["strong"] == 3, saved()
+        first = saved()["Paar"]
         # A copy takes what the window shows, the original stays as it was saved
         page.locator("#setupParts textarea").first.fill("Im Wald")
         page.click("#setupCopy")

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.63.1.0] - 2026-12-29
+### Presets
+- **Ähnlichkeit zum Bild** steht im Fenster **Presets bearbeiten** jetzt sichtbar unter **Modell, LoRAs und Stil**, als Schieberegler wie im Formular. Vorher war es eine Zahl unter **Genaue Werte**.
+
 ## [0.63.0.0] - 2026-12-29
 ### Presets
 - Neu: **Kopieren** im Fenster **Presets bearbeiten** legt aus dem gezeigten Preset ein neues an, zum Beispiel „Strand (Kopie)“. Der Name ist gleich zum Ändern markiert, das alte Preset bleibt unverändert.

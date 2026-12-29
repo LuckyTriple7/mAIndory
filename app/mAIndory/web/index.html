@@ -221,7 +221,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #stageWho button:nth-child(2)::before { background: #d9822b !important; }
 #stageWho button[aria-pressed=true] { outline: 2px solid var(--accent); }
 #stageSwap { margin-left: auto; }
-#stageFar, #like { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+#stageFar, #like, #setupParts [type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
 #pairMore { margin-top: 16px; }
 #pairShown { display: flex; gap: 8px; margin: 12px 0; }
 #pairShown img { height: 120px; border-radius: 8px; }
@@ -1413,7 +1413,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.63.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.63.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -5541,7 +5541,7 @@ function editSetup(name) {
   const same = (id, value) => copy(id, value, String(value)); // a choice that is gone here stays in the preset
 
   const text = Object.fromEntries(PROMPT_FIELDS.map(id => [id, Object.assign(copy(id, texts?.[id] ?? ""), { required: false })])), english = yes(texts?.english);
-  const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = Object.assign(copy("like", likeOf(x.strong)), { type: "number" }), vary = yes(x.vary);
+  const model = same("model", x.model), family = () => familyOf(model.value), negative = copy("negative", x.negative ?? ""), like = copy("like", likeOf(x.strong)), vary = yes(x.vary);
   const balance = choose([...x.balance ? [option(`Rebalance wie gespeichert, Gesamtregler ${x.balance.multiplier}`, "kept")] : [], option("Standard, ohne Rebalance", ""), ...rebalanced() ? [option("Rebalance wie gerade im Formular", "form")] : []], x.balance ? "kept" : "");
   const loras = document.createElement("div"), fillLoras = () => {
     const files = loraRows().filter(y => ["unbekannt", kindOf(family())].includes(y.dataset.family)).map(y => y.dataset.name);
@@ -5570,15 +5570,19 @@ function editSetup(name) {
   way.options[0].disabled = false;
 
   const values = Object.fromEntries(SETUP_FIELDS.map(id => [id, same(id, form[id])])), seed = copy("seed", x.seed), steps = copy("steps", sample.steps), cfg = copy("cfg", sample.cfg), sampler = same("sampler", sample.sampler_name), scheduler = same("scheduler", sample.scheduler);
-  const cfgRows = [row("Nicht zu sehen", negative), row("CFG", cfg)], fit = () => { fillLoras(); for (const line of cfgRows) line.hidden = !FAMILIES[family()]?.cfg; };
+  const likeRow = row("Ähnlichkeit zum Bild", like), likeSaid = document.createElement("p"), sayLike = () => { likeSaid.textContent = like.ariaValueText = likeName(Number(like.value)); };
+  likeRow.append(likeSaid);
+  like.oninput = sayLike;
+  sayLike();
+  const cfgRows = [row("Nicht zu sehen", negative), row("CFG", cfg)], fit = () => { fillLoras(); likeRow.hidden = kindOf(family()) !== "krea2"; for (const line of cfgRows) line.hidden = !FAMILIES[family()]?.cfg; };
   model.onchange = fit;
   $("setupParts").replaceChildren(
     part("Prompt und Szenen (leer: der Prompt im Formular bleibt)", true, row("Prompt", text.scene), row("Szenen, eine pro Zeile", text.scenes), row("Zufällig abwechseln", text.random), row("Ins Englische übersetzen", english)),
-    part("Modell, LoRAs und Stil", true, row("Modell", model), loras, more, row("Stil", values.style)),
+    part("Modell, LoRAs und Stil", true, row("Modell", model), loras, more, row("Stil", values.style), likeRow),
     part("Zwei Figuren in einem Bild", figures.length > 0, ...pair.flatMap((y, i) => [row(`${i ? "Zweite" : "Erste"} Figur`, y.file, y.strength), row("Kleidung und Aussehen", y.text)]), row("Anordnung", stand), row("Haltung der Puppen", hold), row("So entsteht das Bild", way)),
     part("Bildformat und Anzahl", true, row("Bildformat", values.format), row("Bildgröße", values.size), row("Anzahl", values.count)),
     part("Genaue Werte", false, row("Startwert, leer = Zufall", seed), row("Schritte", steps), cfgRows[1], row("Rechenverfahren", sampler), row("Scheduler", scheduler), row("Breite und Höhe", Object.assign(values.width, { ariaLabel: "Breite" }), Object.assign(values.height, { ariaLabel: "Höhe" })),
-      row("Mehr Abwechslung", vary), row("Ähnlichkeit zum Bild (1 bis 4)", like), cfgRows[0], row("Variante", balance)));
+      row("Mehr Abwechslung", vary), cfgRows[0], row("Variante", balance)));
   fit();
   $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
   $("setupPick").value = $("setupName").value = name;
