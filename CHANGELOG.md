@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.55.0.0] - 2026-12-29
+### Meine Bilder
+- Neu: Die Ordner lassen sich mit der Maus an eine beliebige Stelle ziehen, auch Unterordner innerhalb ihrer Zeile. Die Reihenfolge bleibt gespeichert und gilt auch im Explorer und in den Auswahllisten.
+- Neu: Jeder Ordner kann eine eigene Farbe bekommen.
+
 ## [0.54.0.0] - 2026-12-29
 ### Modelle und LoRAs
 - Neu: Ist im Zahnrad ein zweiter Modellordner eingetragen, lassen sich Modelle und LoRAs in der Übersicht auslagern (Pfeil nach rechts) und zurückholen (Pfeil nach links). Das Original verschwindet erst, wenn die Kopie vollständig ist.

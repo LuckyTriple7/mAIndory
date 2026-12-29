@@ -1408,6 +1408,73 @@ def test_startordner():
         assert k.shown() == [house, tree]
 
 
+def test_ordner_reihenfolge():
+    """Folders are put in any order with the mouse or the keys; it lasts, and new ones go to the end."""
+    with maindory() as k:
+        page, settings = k.page, "/userdata/page-settings.json"
+        chip = lambda x: page.locator(f"#folders button[data-tag='f:{x}']")
+
+        def drag(name, target, right):
+            box = chip(target).bounding_box()
+            chip(name).drag_to(chip(target), target_position={"x": box["width"] - 4 if right else 4, "y": 8})
+        wait = lambda *names: page.wait_for_function("names => JSON.stringify([...document.querySelectorAll('#folders button[data-tag^=\"f:\"]')].map(x => x.dataset.tag.slice(2))) === JSON.stringify(names)", arg=list(names))
+        k.create("Ein Baum")
+        k.stored["/userdata/picture-folders.json"] = {"Anna": list(k.pictures), "Berg": [], "Chor": [], "Dorf": [], "Anna/x": [], "Anna/y": []}
+        k.gallery()
+        wait("Anna", "Berg", "Chor", "Dorf")
+        drag("Dorf", "Berg", False)
+        wait("Anna", "Dorf", "Berg", "Chor")
+        drag("Anna", "Chor", True)
+        wait("Dorf", "Berg", "Chor", "Anna")
+        assert k.stored[settings]["folderOrder"] == ["Dorf", "Berg", "Chor", "Anna"] and page.get_attribute("#folders button[data-tag='all']", "aria-pressed") == "true"
+        assert not page.locator("#folders .before, #folders .after").count()
+        assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Dorf", "f:Berg", "f:Chor", "f:Anna", "f:Anna/x", "f:Anna/y"]
+        # Not into another row, a click still opens
+        chip("Anna").click()
+        wait("Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y")
+        drag("Anna/x", "Berg", True)
+        drag("Anna/x", "Anna/y", True)
+        wait("Dorf", "Berg", "Chor", "Anna", "Anna/y", "Anna/x")
+        # Keys, a new name and a new folder
+        chip("Chor").focus()
+        page.keyboard.press("Control+ArrowLeft")
+        wait("Dorf", "Chor", "Berg", "Anna", "Anna/y", "Anna/x")
+        page.keyboard.press("Control+ArrowLeft")
+        wait("Chor", "Dorf", "Berg", "Anna", "Anna/y", "Anna/x")
+        page.evaluate("prompt = () => 'Zoo'")
+        chip("Dorf").click()
+        page.click("#folderRename")
+        wait("Chor", "Zoo", "Berg", "Anna")
+        page.evaluate("prompt = () => 'Aal'")
+        page.click("#folderNew")
+        wait("Chor", "Zoo", "Berg", "Anna", "Aal")
+        # A colour of its own, which the new name keeps
+        chip("Berg").click()
+        page.evaluate("$('folderColor').value = '#e5484d'; $('folderColor').onchange()")
+        page.wait_for_selector("#folders button.own[data-tag='f:Berg']")
+        plain, tint = (chip(x).evaluate("x => getComputedStyle(x).backgroundColor") for x in ("Chor", "Berg"))
+        assert plain != tint and k.stored[settings]["folderColors"] == {"Berg": "#e5484d"} and page.locator("#folders .own").count() == 1
+        page.evaluate("prompt = () => 'Fels'")
+        page.click("#folderRename")
+        page.wait_for_selector("#folders button.own[data-tag='f:Fels']")
+        wait("Chor", "Zoo", "Fels", "Anna", "Aal")
+        page.evaluate("prompt = () => 'Berg'")
+        page.click("#folderRename")
+        page.wait_for_selector("#folders button.own[data-tag='f:Berg']")
+        page.click("#folderPlain")
+        page.wait_for_function("!document.querySelector('#folders .own')")
+        assert k.stored[settings]["folderColors"] == {} and page.is_hidden("#folderPlain")
+        # A hidden private folder keeps its place
+        k.stored["/userdata/private-folders.json"] = {"folders": ["Zoo"], "hidden": True}
+        page.reload()
+        k.ready()
+        k.gallery()
+        wait("Chor", "Berg", "Anna", "Aal")
+        drag("Aal", "Chor", False)
+        wait("Aal", "Chor", "Berg", "Anna")
+        assert k.stored[settings]["folderOrder"][-5:] == ["Aal", "Chor", "Zoo", "Berg", "Anna"], k.stored[settings]
+
+
 def test_private_ordner():
     """Hidden everywhere, also after a restart; showing them again asks for the start password."""
     with maindory() as k:

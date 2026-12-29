@@ -252,12 +252,24 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
+/* Where a dragged folder would land */
+#folders button { position: relative; }
+#folders :is(.before, .after)::before { content: ""; position: absolute; inset: -2px auto -2px -6px; width: 4px; background: var(--text); border-radius: 2px; }
+#folders .after::before { inset: -2px -6px -2px auto; }
 #folders .level { flex-basis: 100%; font-size: 13px; color: var(--second); }
 #folderTools select { width: auto; min-height: 32px; padding: 4px 8px; font-size: 13px; background: var(--raised); border-color: transparent; }
 /* Amber: these do something, the others are folders */
-#folderTools button, #folderTools select, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
+#folderTools button, #folderTools select, #folderColorBox, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
 #folders .start { --blue: light-dark(#1f5fa8, #93bdf0); background: color-mix(in srgb, var(--blue) 22%, var(--raised)); }
 #folders .start[aria-pressed=true] { background: var(--blue); }
+/* A colour of its own, only as a tint, so the name stays readable with every one */
+#folders .own { background: color-mix(in srgb, var(--own) 35%, light-dark(#fff, #141415)); }
+#folders .own:hover { background: color-mix(in srgb, var(--own) 50%, light-dark(#fff, #141415)); }
+#folders .own[aria-pressed=true] { color: var(--text); font-weight: 600; outline: 3px solid var(--accent); }
+#folders .own.start { box-shadow: inset 0 0 0 2px var(--blue); }
+#folderColorBox { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 12px; font-size: 13px; font-weight: 400; background: var(--raised); border-radius: 8px; cursor: pointer; }
+#folderColorBox[hidden] { display: none; }
+#folderColor { width: 28px; height: 20px; min-height: 0; padding: 0; background: none; border: 0; cursor: pointer; }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
 #pictureFilter .check { align-self: end; min-height: 40px; margin-bottom: 0; } /* on one line with the fields */
 #thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
@@ -975,7 +987,7 @@ document.getElementById("splash").focus();
   <summary>Bilder anzeigen</summary>
   <div id="folderBox">
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><label id="folderColorBox" title="Farbe dieses Ordners wählen" hidden>Farbe <input type="color" id="folderColor" list="folderColors" autocomplete="off"></label><datalist id="folderColors"><option value="#e5484d"></option><option value="#f28c28"></option><option value="#e6b800"></option><option value="#3fa34d"></option><option value="#1aa6a6"></option><option value="#3b82f6"></option><option value="#8b5cf6"></option><option value="#e84d9a"></option><option value="#8d6e63"></option></datalist><button type="button" id="folderPlain" hidden>Ohne Farbe</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -1367,7 +1379,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.54.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.55.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7021,9 +7033,13 @@ for (const x of document.querySelectorAll("[data-key]")) x.title = x.title ? `${
 const folders = loraStore("picture-folders.json");
 let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
 const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
+// By the order the user has chosen, then by name: a new folder goes to the end of a sorted row
+const folderOrder = () => pageSettings.all.folderOrder ?? [];
 const byPath = (a, b) => {
   const x = a.split("/"), y = b.split("/"), i = x.findIndex((part, n) => part !== y[n]);
-  return i < 0 ? x.length - y.length : i >= y.length ? 1 : x[i].localeCompare(y[i], "de", { numeric: true });
+  if (i < 0 || i >= y.length) return i < 0 ? x.length - y.length : 1;
+  const [p, q] = [x, y].map(parts => folderOrder().indexOf(parts.slice(0, i + 1).join("/")) >>> 0); // -1 becomes the largest number
+  return p - q || x[i].localeCompare(y[i], "de", { numeric: true });
 };
 const allFolders = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath), folderNames = () => allFolders().filter(x => !isShut(x));
 const parentFolder = name => name.split("/").slice(0, -1).join("/"), lastPart = name => name.split("/").at(-1), readablePath = name => name.replaceAll("/", " › ");
@@ -7065,6 +7081,7 @@ function readFolders() {
 }
 const showFolder = () => { $("moveShown").value = folderOf(pictures[current]); };
 function showFolders() {
+  if (sorting) return; // replacing the dragged button would end the dragging, afterwards this comes again
   const shown = pictures.filter(name => !isTrashed(name)), names = folderNames(), own = folder.startsWith("f:"), inside = openName(), inTrash = folder === "trash", hidden = pictures.length - shown.length;
   $("thumbs").classList.toggle("trash", inTrash);
   $("trashEmpty").hidden = !inTrash || !hidden;
@@ -7072,6 +7089,9 @@ function showFolders() {
   showBin($("trashSelected"), $("deleteSelected"), inTrash);
   $("folderRename").hidden = $("folderInto").hidden = $("folderDelete").hidden = !own;
   $("folderSub").hidden = !inside;
+  $("folderColorBox").hidden = !own;
+  $("folderPlain").hidden = !own || !folderColor(inside);
+  if (document.activeElement !== $("folderColor")) $("folderColor").value = folderColor(inside) ?? "#888888"; // not under an open choice
   for (const x of document.querySelectorAll("#moveSelected [value=sub], #moveShown [value=sub]")) {
     x.hidden = x.disabled = !inside;
     x.textContent = `Neuer Unterordner in „${lastPart(inside)}“ …`;
@@ -7088,9 +7108,79 @@ function showFolders() {
     button.classList.toggle("start", start);
     if (start) button.ariaLabel = button.textContent + ", Startordner";
     if (button.dataset.tag !== "trash") button.title = start ? "Startordner: Damit öffnet sich „Meine Bilder“. Ein Doppelklick auf „Alle“ stellt es zurück." : "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
+    button.draggable = button.dataset.tag.startsWith("f:");
+    const own = button.draggable && folderColor(chipPath(button));
+    button.classList.toggle("own", !!own);
+    if (own) button.style.setProperty("--own", own);
+    if (button.draggable) button.title += "\nZiehen: an eine andere Stelle setzen (Tasten Strg+← und Strg+→)";
   }
   if ($("explorer").open) showPanes();
 }
+// Folders change places with the others of their row
+let sorting = null; // the dragged button
+const sameRow = (a, b) => a !== b && parentFolder(a) === parentFolder(b);
+async function sortFolder(path, target, after) {
+  const row = allFolders().filter(x => sameRow(x, path)); // also the hidden ones, they keep their places
+  row.splice(row.indexOf(target) + after, 0, path);
+  try { await pageSettings.save("folderOrder", [...folderOrder().filter(x => !row.includes(x)), ...row]); } catch {
+    messageBox().textContent = "Die Reihenfolge konnte nicht gespeichert werden. Läuft das Programm noch?";
+    messageBox().hidden = false;
+  }
+  readFolders();
+  showFolders();
+}
+const chipPath = chip => chip.dataset.tag.slice(2);
+const showSpot = (chip, after) => { for (const x of $("folders").children) for (const side of ["before", "after"]) x.classList.toggle(side, x === chip && after === (side === "after")); };
+$("folders").ondragstart = e => {
+  sorting = e.target;
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+};
+$("folders").ondragover = e => {
+  if (!sorting) return;
+  const chip = e.target.closest("button");
+  if (chip) {
+    const { left, width } = chip.getBoundingClientRect();
+    showSpot(chip.draggable && sameRow(chipPath(chip), chipPath(sorting)) ? chip : null, e.clientX > left + width / 2);
+  } // in the gaps the last place stays
+  if ($("folders").querySelector(".before, .after")) e.preventDefault();
+};
+$("folders").ondragleave = e => { if (!$("folders").contains(e.relatedTarget)) showSpot(); };
+$("folders").ondrop = e => {
+  const chip = $("folders").querySelector(".before, .after");
+  if (!sorting || !chip) return;
+  e.preventDefault();
+  sortFolder(chipPath(sorting), chipPath(chip), chip.classList.contains("after"));
+};
+$("folders").ondragend = () => {
+  sorting = null;
+  showSpot();
+  showFolders();
+};
+$("folders").onkeydown = e => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], chip = e.target;
+  if (!step || !e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || !chip.draggable) return;
+  e.preventDefault();
+  const path = chipPath(chip), row = folderNames().filter(x => x === path || sameRow(x, path)), target = row[row.indexOf(path) + step];
+  if (target) sortFolder(path, target, step > 0);
+};
+const folderColor = path => pageSettings.all.folderColors?.[path];
+async function colorFolder(path, color) {
+  try { await pageSettings.change(all => {
+    all.folderColors = { ...all.folderColors, [path]: color };
+    if (!color) delete all.folderColors[path];
+  }); } catch {
+    messageBox().textContent = "Die Farbe konnte nicht gespeichert werden. Läuft das Programm noch?";
+    messageBox().hidden = false;
+  }
+  showFolders();
+}
+$("folderColor").onchange = () => colorFolder(openName(), $("folderColor").value);
+$("folderPlain").onclick = () => {
+  $("folderColor").focus(); // the button goes away
+  $("folderColor").value = "#888888";
+  colorFolder(openName(), "");
+};
 async function setStart(key) {
   try {
     await pageSettings.save("startFolder", key === "all" ? "" : key); // "all" is where it starts anyway
@@ -7221,6 +7311,16 @@ async function renameFolder(old, name) {
   }, () => openAfter(moved));
   if (marks.length) await dropMarks(done ? marks : later);
   if (done && moved(start) !== start) await setStart(moved(start));
+  // Its colour comes along; in another folder it starts at the end
+  const now = x => moved("f:" + x).slice(2);
+  if (done && [...folderOrder(), ...Object.keys(pageSettings.all.folderColors ?? {})].some(x => isBelow(x, old))) {
+    await pageSettings.change(all => {
+      all.folderOrder = (all.folderOrder ?? []).filter(x => x !== old || sameRow(old, name)).map(now);
+      all.folderColors = Object.fromEntries(Object.entries(all.folderColors ?? {}).map(([x, color]) => [now(x), color]));
+    }).catch(() => {});
+    readFolders();
+    showFolders();
+  }
   return done;
 }
 const liesIn = (key, top) => /^[fn]:/.test(key) && isBelow(key.slice(2), top);
