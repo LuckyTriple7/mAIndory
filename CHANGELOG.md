@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.62.1.0] - 2026-12-29
+### Modelle
+- **Krea 2 Turbo INT8** (`krea2_turbo_int8_convrot.safetensors`) wird als offizielles Modell erkannt und geht damit auch bei Fotos.
+
 ## [0.62.0.0] - 2026-12-29
 ### Modelle
 - Neu: **Modelle bewerten** mit ★ gut, ? noch testen und ✕ aussortieren, über das Zeichen neben **Modell** oder in der Übersicht. Die Zeichen stehen in der Modellliste rechts, gute Modelle zuerst, aussortierte zuletzt. In der Übersicht lässt sich danach filtern.

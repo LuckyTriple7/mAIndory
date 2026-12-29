@@ -765,7 +765,7 @@ document.getElementById("splash").focus();
   </div>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelMark"></button><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
-  <select id="model" class="marked"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="krea2_raw_int8_convrot.safetensors">Krea 2 Raw (sehr langsam, 14 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
+  <select id="model" class="marked"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="krea2_turbo_int8_convrot.safetensors">Krea 2, am genauesten (INT8, 14 GB)</option><option value="krea2_raw_int8_convrot.safetensors">Krea 2 Raw (sehr langsam, 14 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
   <div id="modelTags" class="tags"></div>
   <p id="modelFilterInfo" role="status" hidden></p>
   <p id="modelInfo" role="status" hidden></p>
@@ -1409,7 +1409,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.62.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.62.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1784,7 +1784,7 @@ const FLUX = ["flux3", "flux2klein"]; // both edit pictures in the same way
 // Loaded by the page itself where they are needed, so they are not in the list
 const PHOTO_LORA = /krea2_(identity|general)_edit|krea2_anypaint/i, FILL_LORA = "krea2_anypaint_rank32.safetensors", GENERAL_EDIT = "krea2_general_edit_v2_r128.safetensors";
 const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima"];
-const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2", "krea2_raw_int8_convrot.safetensors": "krea2raw",
+const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2", "krea2_turbo_int8_convrot.safetensors": "krea2", "krea2_raw_int8_convrot.safetensors": "krea2raw",
   "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "anima-turbo-v1.2.safetensors": "anima", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
 // Models found in the folder that are not in the list above: rebuilt by others, so like LoRAs not for real people
 const extraModels = {};
