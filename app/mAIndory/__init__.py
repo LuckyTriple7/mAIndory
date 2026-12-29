@@ -1,6 +1,7 @@
 """Serves web/index.html as a simple page at /extensions/mAIndory/index.html."""
 import asyncio
 import ctypes
+import glob
 import hashlib
 import json
 import os
@@ -19,11 +20,11 @@ import folder_paths
 import psutil
 from comfyui_version import __version__ as COMFY
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
-from PIL import Image
+from PIL import Image, ImageOps
 from server import PromptServer
 
 from .family import detect_file
-from .schutz import is_reserved, tresor
+from .schutz import is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -253,14 +254,16 @@ async def delete_file(request):
     return web.json_response({})
 
 
-def clean_copy(source, target):
-    """Saves the picture again without the stored prompt."""
+def clean_copy(source, target, clear=False):
+    """Saves the picture again without the stored prompt, on request with its transparency."""
     with Image.open(BytesIO(tresor.read(source))) as image:
-        copy = image.convert("RGB")
+        image = ImageOps.exif_transpose(image)  # the note about its direction goes, too
+        copy = image.convert("RGBA" if clear and ("A" in image.getbands() or "transparency" in image.info) else "RGB")
     copy.info = {}
     copy.save(target)
 
 
+@unbroken
 def save_training(name, pictures):
     """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder, packs them also as <name>.zip and returns that folder."""
     source = os.path.abspath(folder_paths.get_output_directory())
@@ -411,6 +414,13 @@ def stop_sharing():
         sharing.kill()
 
 
+# Readable copies of an upload during which the program was ended by force
+LEFT = "mAIndory-teilen-"
+for path in glob.glob(os.path.join(glob.escape(tempfile.gettempdir()), LEFT + "*")):
+    shutil.rmtree(path, ignore_errors=True)
+
+
+@unbroken
 def share(names, password, expires, downloads, keep):
     """Uploads pictures and returns what SkySend prints: its result, or its error. Without a valid login it opens the browser and waits."""
     global sharing
@@ -419,7 +429,7 @@ def share(names, password, expires, downloads, keep):
     # Only names the folder really contains, so no path can lead elsewhere
     if not all(name in known and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) for name in names):
         raise LookupError
-    with tempfile.TemporaryDirectory(prefix="mAIndory-") as folder:
+    with tempfile.TemporaryDirectory(prefix=LEFT) as folder:
         files = [os.path.join(source, name) for name in names]
         for number, path in enumerate(files):
             if not keep or key_id(path):
@@ -430,7 +440,7 @@ def share(names, password, expires, downloads, keep):
                         file.write(tresor.read(path))
                 else:
                     files[number] = os.path.join(folder, str(number), os.path.splitext(os.path.basename(path))[0] + ".png")
-                    clean_copy(path, files[number])
+                    clean_copy(path, files[number], clear=True)
         stop_sharing()  # one that still waits for a login nobody finished
         # shortcut: other programs of this Windows user can read the password while the upload runs, until SkySend takes it another way
         job = sharing = subprocess.Popen([skysend(), "upload", *files, "--json", "--server", SKYSEND, f"--password={password}", "--expires", f"{expires}s", "--downloads", str(downloads)],

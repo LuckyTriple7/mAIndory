@@ -1,5 +1,6 @@
 """Settings (mAIndory.ini), encrypted pictures and the start password, all behind the cog of the page."""
 import asyncio
+import functools
 import itertools
 import json
 import mimetypes
@@ -15,7 +16,7 @@ import nodes
 import numpy as np
 import torch
 from aiohttp import web
-from PIL import Image
+from PIL import Image, ImageOps
 from PIL.PngImagePlugin import PngInfo
 from server import PromptServer
 
@@ -26,7 +27,7 @@ INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
 NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
-UPLOADS = ("eingabe.png", "eingabe2.png", "maske.png", "haltung.png", "anordnung.png", "puppen.png", "werkzeug.png")  # what this page sends; each overwrites the one before
+UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
 WINDOWS = os.name == "nt"
 is_reserved = getattr(os.path, "isreserved", lambda name: False)  # names like "con", which only Windows refuses
@@ -101,10 +102,25 @@ async def post_settings(request):
     return web.json_response({})
 
 
+busy = []  # running functions that leave something behind if the program ends before them
+
+
+def unbroken(function):
+    """The program does not end by itself while this function runs."""
+    @functools.wraps(function)
+    def run(*values):
+        busy.append(function)
+        try:
+            return function(*values)
+        finally:
+            busy.remove(function)
+    return run
+
+
 @routes.post("/mAIndory/restart")
 async def restart(request):
     running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
-    if running or waiting or job["running"]:
+    if running or waiting or job["running"] or busy:
         return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
     threading.Timer(.5, os._exit, [AGAIN]).start()  # after the answer
     return web.json_response({})
@@ -121,7 +137,7 @@ async def end_soon():
         if PromptServer.instance.sockets or tresor.locked:  # every open page keeps a connection, except the one that asks for the password
             return
         running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
-        if not (running or waiting or job["running"] or time.monotonic() - opened < 10):
+        if not (running or waiting or job["running"] or busy or time.monotonic() - opened < 10):
             os._exit(0)
 
 
@@ -140,11 +156,11 @@ stop = threading.Event()
 
 def all_pictures():
     """Pictures of the page, its uploads and its previews. Training pictures stay readable, other programs need them."""
-    found = []
-    for folder in (folder_paths.get_output_directory(), folder_paths.get_temp_directory()):
+    found, uploads = [], folder_paths.get_input_directory()
+    for folder in (folder_paths.get_output_directory(), folder_paths.get_temp_directory(), uploads):
         if os.path.isdir(folder):
-            found += [x.path for x in os.scandir(folder) if x.is_file() and x.name.lower().endswith(PICTURES)]
-    return found + [x for x in (os.path.join(folder_paths.get_input_directory(), name) for name in UPLOADS) if os.path.isfile(x)]
+            found += [x.path for x in os.scandir(folder) if x.is_file() and (UPLOAD.fullmatch(x.name) if folder == uploads else x.name.lower().endswith(PICTURES))]
+    return found
 
 
 def keys_of(paths):
@@ -350,7 +366,8 @@ async def keep_upload(request):
     """Stores a picture sent by this page encrypted, without a readable file in between."""
     post = await request.post()  # ComfyUI gets the same one if this returns None
     image = post.get("image")
-    name = next((x for x in UPLOADS if x == getattr(image, "filename", "")), None)
+    known = UPLOAD.fullmatch(getattr(image, "filename", None) or "")
+    name = known and known[0]
     if not name or post.get("type", "input") != "input" or post.get("subfolder"):
         return None
 
@@ -408,6 +425,7 @@ def load_image(self, image):
     if not key_id(path):
         return plain_load(self, image)
     with Image.open(BytesIO(tresor.read(path))) as found:
+        found = ImageOps.exif_transpose(found)  # photos of a phone often lie on their side and only say so
         pixels = torch.from_numpy(np.array(found.convert("RGBA")).astype(np.float32) / 255.)[None]
         clear = "A" in found.getbands() or "transparency" in found.info
     return pixels[..., :3], 1. - pixels[..., 3] if clear else torch.zeros((1, 64, 64))

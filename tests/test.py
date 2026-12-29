@@ -2493,6 +2493,9 @@ def test_debian():
         install.write(home, {"Bilder": "/a b/$x", "Branch": "dev"})
         install.write(home, {"Modelle": "/m"})
         assert [install.entry(home, x) for x in ("Bilder", "Modelle", "SkySend", "Branch")] == ["/a b/$x", "/m", "", "dev"]
+        (home / "mAIndory.ini").write_text("; meine\nBilder=/x", encoding="utf-8")  # a line that is missing is added
+        install.write(home, {"Modelle": "/m", "Branch": "dev"})
+        assert [install.entry(home, x) for x in ("Bilder", "Modelle", "Branch")] == ["/x", "/m", "dev"]
 
 
 def test_startbildschirm():
@@ -2742,7 +2745,7 @@ def test_gesicht():
         k.gallery("foto.png")
         page.focus("#close")
         page.keyboard.press("g")
-        k.wait_text("#caption", "Gesicht ausgeschnitten")
+        page.wait_for_function("!working")  # the caption is still there from the picture before
         assert not page.evaluate("name => inventedPicture(name)", list(k.pictures)[-1])
         # Nobody there
         k.found = png(1024, 1024, spot=(0, 0, 0, 0))
@@ -4412,6 +4415,34 @@ def test_passwort():
 def test_tresor():
     from tresor_test import check
     check()
+
+
+def test_zwischenbilder():
+    """What the page uploads is encrypted, and a second window does not replace the pictures of the first one."""
+    page = (APP / "web" / "index.html").read_text(encoding="utf-8")
+    known = re.compile(re.search(r'UPLOAD = re\.compile\(r"(.+?)"\)', (APP / "schutz.py").read_text(encoding="utf-8"))[1])
+    names = set(re.findall(r'"([a-z]+[0-9]?\.png)"', page))
+    assert len(names) == 8 and all(known.fullmatch(x) for x in names), names
+    assert page.count("/api/upload/image") == 1, "sendPicture() alone knows the number of the window"
+    with maindory() as k:
+        other = k.page.context.new_page()
+        other.route("**/*", k.answer)
+        other.route_web_socket("**/ws*", lambda ws: None)
+        other.goto(k.page.url)
+        send = "sendPicture(new Blob(['x']), 'eingabe2.png')"
+        assert [k.page.evaluate(send), other.evaluate(send), k.page.evaluate(send)] == ["eingabe2.png", "eingabe2_2.png", "eingabe2.png"]
+        assert known.fullmatch("eingabe2_2.png")
+        # Two changes at once, in one window and in two
+        k.page.evaluate("Promise.all([pageSettings.save('a', 1), pageSettings.save('b', 2)])")
+        for x in (k.page, other):
+            x.evaluate("both = Promise.all(['c', 'd'].map(y => pageSettings.save(y + (windowNumber.x ??= Math.random()), 3))), 0")
+        for x in (k.page, other):
+            x.evaluate("both")
+        found = k.stored["/userdata/page-settings.json"]
+        assert found["a"] == 1 and found["b"] == 2 and len(found) == 6, found
+        # A name with "__" inside is no list; this once never ended
+        k.page.evaluate("wildcards.save('ab', { ab: ['rot'] })")
+        assert k.page.evaluate("document.querySelector('#random').value = '__ab__cd__', drawRandom(2)") == ["rotcd__"] * 2
 
 
 def test_dateien():

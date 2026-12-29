@@ -56,7 +56,9 @@ def write(home, values):
     ini = home / "mAIndory.ini"
     text = ini.read_text(encoding="utf-8-sig") if ini.exists() else TEMPLATE
     for name, value in values.items():
-        text = re.sub(rf"(?mi)^[ \t]*{name}[ \t]*=.*$", lambda _: f"{name}={value}", text)
+        text, found = re.subn(rf"(?mi)^[ \t]*{name}[ \t]*=.*$", lambda _: f"{name}={value}", text)
+        if not found:
+            text = f"{text.rstrip()}\n{name}={value}\n"
     ini.write_text(text, encoding="utf-8-sig")
 
 

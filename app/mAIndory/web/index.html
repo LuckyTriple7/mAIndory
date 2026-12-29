@@ -1344,7 +1344,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.49.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.49.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2034,29 +2034,39 @@ async function api(path, options) {
   return r.json();
 }
 
+// Every open window has a number and names of its own, or it would replace the picture an order of another one still waits for.
+// shortcut: windows of two different browsers do not know of each other, give each page a name of its own when someone uses both
+const windowNumber = (async () => {
+  for (let number = 1;; number++) if (await new Promise(done => navigator.locks.request("mAIndory-fenster-" + number, { ifAvailable: true }, lock => {
+    done(!!lock);
+    return lock && new Promise(() => {}); // kept until the window is closed
+  }))) return number;
+})();
+// The names are listed in schutz.py too, which encrypts them
+async function sendPicture(blob, name) {
+  const form = new FormData(), number = await windowNumber;
+  form.append("image", blob, number > 1 ? name.replace(".", `_${number}.`) : name);
+  form.append("overwrite", "true");
+  return (await api("/api/upload/image", { method: "POST", body: form })).name;
+}
 async function upload(file, mp, name = "eingabe.png") {
   const { blob, width, height } = await toImage(file, mp);
-  const form = new FormData();
-  form.append("image", blob, name);
-  form.append("overwrite", "true");
-  return { width, height, invented: await madeFromText(file), name: (await api("/api/upload/image", { method: "POST", body: form })).name };
+  return { width, height, invented: await madeFromText(file), name: await sendPicture(blob, name) };
 }
 
 const POSE_MODEL = "sdpose_wholebody_fp16.safetensors", PEOPLE_MODEL = "rt_detr_v4-x-hgnet_fp16.safetensors", POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors";
 // In the shape of the new picture, with a border where it does not fit, so nobody gets stretched
 async function uploadPose(file, size) {
   const { blob } = await toImage(file), picture = await createImageBitmap(blob), c = Object.assign(document.createElement("canvas"), size), pen = c.getContext("2d");
-  const by = Math.min(size.width / picture.width, size.height / picture.height), width = picture.width * by, height = picture.height * by, form = new FormData();
+  const by = Math.min(size.width / picture.width, size.height / picture.height), width = picture.width * by, height = picture.height * by;
   pen.fillStyle = "#808080";
   pen.fillRect(0, 0, size.width, size.height);
   pen.drawImage(picture, (size.width - width) / 2, (size.height - height) / 2, width, height);
-  form.append("image", await new Promise(r => c.toBlob(r, "image/png")), "haltung.png");
-  form.append("overwrite", "true");
-  return (await api("/api/upload/image", { method: "POST", body: form })).name;
+  return sendPicture(await new Promise(r => c.toBlob(r, "image/png")), "haltung.png");
 }
 // The dolls as a picture of stick figures, drawn like the pose LoRA knows them from SDPoseDrawKeypoints
 async function uploadDolls(places, { width, height }) {
-  const c = Object.assign(document.createElement("canvas"), { width, height }), pen = c.getContext("2d"), form = new FormData(), front = frontOf(places);
+  const c = Object.assign(document.createElement("canvas"), { width, height }), pen = c.getContext("2d"), front = frontOf(places);
   pen.fillRect(0, 0, width, height);
   for (const place of [places[1 - front], places[front]]) {
     const points = stickPoints(place, width, height);
@@ -2075,9 +2085,7 @@ async function uploadDolls(places, { width, height }) {
       pen.fill();
     }
   }
-  form.append("image", await new Promise(r => c.toBlob(r, "image/png")), "puppen.png");
-  form.append("overwrite", "true");
-  return (await api("/api/upload/image", { method: "POST", body: form })).name;
+  return sendPicture(await new Promise(r => c.toBlob(r, "image/png")), "puppen.png");
 }
 // The name of the original lets one picture be made again later
 const checkedSource = file => ({ title: INVENTED, source: file.name, crop: crops.get(file) });
@@ -2366,14 +2374,15 @@ function loraStore(file) {
       all[lora] = value;
       if (!value) delete all[lora];
     }),
-    async change(edit) {
+    // One after the other, also across windows, or the later one would undo the earlier one
+    change: edit => navigator.locks.request("mAIndory-" + file, async () => {
       await store.load();
       const next = Object.assign(Object.create(null), store.all); // so a name like "constructor" is just a name
       edit(next);
       const r = await fetch(url + "?overwrite=true", { method: "POST", body: JSON.stringify(next) });
       if (!r.ok) throw new Error();
       store.all = next;
-    },
+    }),
   };
   return store;
 }
@@ -3498,7 +3507,7 @@ const randomLines = () => $("random").value.split("\n").map(line => {
 // One option per line for each picture. All options of a line come once before one repeats
 function drawRandom(count) {
   const lines = randomLines().map(({ name, options }) => {
-    options = options.flatMap(x => { const list = /^__(.+?)__$/.exec(x); return list ? wildcardLines(list[1]) : x; });
+    options = options.flatMap(x => { const list = /^__(.+?)__$/.exec(x); const found = list && wildcardLines(list[1]); return found?.length ? found : x; }); // never empty, or it would draw forever
     const row = [];
     while (row.length < count) {
       const left = [...options], next = [];
@@ -4693,7 +4702,7 @@ const showLock = checked => {
   const blocked = checked && $("model").selectedOptions[0].disabled;
   if (blocked) $("model").value = Object.keys(MODELS).find(name => [...$("model").options].some(o => o.value === name && !o.disabled)) ?? $("model").options[0].value;
   $("modelInfo").hidden = !blocked;
-  $("modelInfo").textContent = "Das gewählte Modell geht mit diesem Foto nicht, deshalb steht jetzt Krea 2 da.";
+  $("modelInfo").textContent = `Das gewählte Modell geht mit diesem Foto nicht, deshalb steht jetzt „${shownModel($("model").value)}“ da.`;
   if (blocked) $("model").onchange();
   else { showFamily(); modeChanged(); }
 };
@@ -6314,14 +6323,7 @@ function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, 
     label: (sides ? "Bild erweitern: " : "Bereich ändern: ") + text, count: 1, german: english ? [text, x.negative ?? ""] : null,
     async picture(i, job, texts) {
       if (!await inventedPicture(name)) throw new Error("Das Original ist nicht mehr da oder nicht aus Text entstanden.");
-      let maskName = "";
-      if (mask) {
-        const form = new FormData();
-        form.append("image", mask, "maske.png");
-        form.append("overwrite", "true");
-        maskName = (await api("/api/upload/image", { method: "POST", body: form })).name;
-      }
-      const prompt = texts?.[0] ?? text;
+      const maskName = mask ? await sendPicture(mask, "maske.png") : "", prompt = texts?.[0] ?? text;
       const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
         { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
       return { url: await run(fill ? fillGraph(name, maskName, sides, prompt, whole) : partGraph(name, maskName, denoise, whole), job), seed, note: sides ? "Bild erweitert" : "Bereich geändert", english: texts ? prompt : "" };
@@ -8430,7 +8432,10 @@ addEventListener("keydown", e => {
 });
 addEventListener("beforeunload", e => { if (exporting || waiting.some(x => !reloading || !x.kept) || !reloading && !pageSettings.all.closeAtOnce) e.preventDefault(); });
 // Also sent when the page is loaded again; the program waits a moment before it ends
-addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigator.sendBeacon("/api/mAIndory/closed"); });
+addEventListener("pagehide", () => {
+  if (uploading) fetch("/api/mAIndory/share", { method: "DELETE", keepalive: true }).catch(() => {}); // nobody would get to see its link
+  if (!pageSettings.all.keepRunning) navigator.sendBeacon("/api/mAIndory/closed");
+});
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;

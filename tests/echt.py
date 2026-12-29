@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -73,9 +74,11 @@ def main():
         ini.write_text(f"\ufeff; Kommentar\nBilder={bilder}\nModelle={base / 'models'}\nSkySend=\nBranch=main\n", encoding="utf-8")
 
         # Stands in for the SkySend program: keeps what it would upload
-        (home / "skysend.py").write_text("import shutil, sys, pathlib\nfor x in sys.argv[2:]:\n    if x == '--json': break\n    shutil.copy(x, pathlib.Path(__file__).with_name('gesendet.png'))\nprint('{\"url\": \"https://share.example.com/x\"}')\n", encoding="utf-8")
+        (home / "skysend.py").write_text("import shutil, sys, pathlib, time\nfor x in sys.argv[2:]:\n    if x == '--json': break\n    shutil.copy(x, pathlib.Path(__file__).with_name('gesendet.png'))\nif pathlib.Path(__file__).with_name('langsam').exists(): time.sleep(12)\nprint('{\"url\": \"https://share.example.com/x\"}')\n", encoding="utf-8")
         (home / "skysend.cmd").write_text(f'@"{COMFY / "python_embeded" / "python.exe"}" "%~dp0skysend.py" %*\n')
-        env = {**os.environ, "USERPROFILE": str(home), "PATH": f"{home};{os.environ['PATH']}", "MAINDORY_SKYSEND": "https://share.example.com"}
+        env = {**os.environ, "USERPROFILE": str(home), "PATH": f"{home};{os.environ['PATH']}", "MAINDORY_SKYSEND": "https://share.example.com", "TEMP": str(home / "tmp"), "TMP": str(home / "tmp")}
+        (home / "tmp" / "mAIndory-teilen-alt" / "0").mkdir(parents=True)  # as if the last run had been killed while sharing
+        (home / "tmp" / "mAIndory-fremd").mkdir()
 
         def start():
             nonlocal server
@@ -108,6 +111,7 @@ def main():
             return ask("/api/mAIndory/vault", data)
 
         start()
+        assert [x.name for x in (home / "tmp").glob("mAIndory-*")] == ["mAIndory-fremd"]
         make = {"image": node("EmptyImage", width=64, height=48, batch_size=1, color=0x336699), "save": node("SaveImage", images=["image", 0], filename_prefix="alt")}
         old = run(make)
         plain = (bilder / old).read_bytes()
@@ -133,6 +137,9 @@ def main():
         assert upload("eingabe.png", seen)[1] == {"name": "eingabe.png", "subfolder": "", "type": "input"}
         assert (base / "input" / "eingabe.png").read_bytes().startswith(MAGIC)
         assert upload("fremd.png", plain)[0] == 200 and (base / "input" / "fremd.png").read_bytes() == plain, "only what the page sends"
+        for name in ("werkzeug2.png", "eingabe_2.png"):  # the second one comes from a second window
+            assert upload(name, seen)[1]["name"] == name and (base / "input" / name).read_bytes().startswith(MAGIC), name
+        assert upload("eingabe_x.png", plain)[0] == 200 and (base / "input" / "eingabe_x.png").read_bytes() == plain
         assert upload("maske.png", png(64, 48, white=True))[0] == 200
         mixed = run({"photo": node("LoadImage", image="eingabe.png"), "mask": node("LoadImageMask", image="maske.png", channel="red"), "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0),
                      "both": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["both", 0], filename_prefix="misch")})
@@ -237,6 +244,30 @@ def main():
             sent = (home / "gesendet.png").read_bytes()
             assert sent == seen if keep else sent.startswith(b"\x89PNG") and b"EmptyImage" not in sent, keep
 
+        # A photo that lies on its side and says so, and a picture with a clear background
+        turned, note, photo, cut = Image.new("RGB", (96, 48), "blue"), Image.Exif(), BytesIO(), BytesIO()
+        turned.paste("red", (0, 0, 24, 48))
+        note[0x112] = 6  # the left edge belongs to the top
+        turned.save(photo, "JPEG", exif=note, quality=95)
+        clear = Image.new("RGBA", (64, 64), (200, 200, 200, 0))
+        clear.paste((255, 0, 0, 255), (16, 16, 48, 48))
+        clear.save(cut, "PNG")
+        photo, cut = (good("/api/mAIndory/import?name=" + name, data.getvalue())["name"] for name, data in (("quer.jpg", photo), ("klar.png", cut)))
+        assert (bilder / photo).read_bytes().startswith(MAGIC)
+        used = run({"photo": node("LoadImage", image=f"{photo} [output]"), "save": node("SaveImage", images=["photo", 0], filename_prefix="gedreht")})
+
+        def upright(data):
+            with Image.open(BytesIO(data)) as image:
+                (r, _, b), (r2, _, b2) = image.convert("RGB").getpixel((24, 4)), image.convert("RGB").getpixel((24, 90))
+                return image.size == (48, 96) and r > 200 > b and b2 > 200 > r2 and image.getexif().get(0x112, 1) == 1
+        assert upright(good("/api/view?type=output&filename=" + used))
+        for name in (photo, cut):
+            assert good("/api/mAIndory/share", {"names": [name], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": False})["url"]
+            sent = (home / "gesendet.png").read_bytes()
+            assert upright(sent) if name == photo else Image.open(BytesIO(sent)).tobytes() == clear.tobytes(), name
+        folder2 = Path(good("/api/mAIndory/training", {"name": "u", "pictures": [{"name": x, "text": "x"} for x in (photo, cut)]})["folder"])
+        assert upright((folder2 / "001.png").read_bytes()) and Image.open(folder2 / "002.png").mode == "RGB"
+
         # Everything, there and back
         assert vault(action="encrypt")[0] == 200
         job = wait_job()
@@ -303,8 +334,19 @@ def main():
         # The program ends with its last page, but only if start.ps1 started it; test_schliessen has the page's part
         env["MAINDORY_BRANCH"] = "main"
         start()
+        # An upload under way is finished first, so no readable copy stays behind
+        (home / "langsam").touch()
+        sending = threading.Thread(target=ask, args=["/api/mAIndory/share", {"names": [new], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": False}])
+        sending.start()
+        for _ in range(50):
+            if list((home / "tmp").glob("mAIndory-teilen-*")):
+                break
+            time.sleep(.1)
+        assert ask("/api/mAIndory/restart", {})[0] == 409
         status = ask("/api/mAIndory/closed", {})
-        code = server.wait(25)
+        code = server.wait(40)
+        sending.join()
+        assert not list((home / "tmp").glob("mAIndory-teilen-*"))
         assert (status[0], code) == (200, 0), (status, code, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-1500:])
         print("ok")
     finally:

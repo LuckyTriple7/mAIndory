@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.49.1.0] - 2026-12-29
+### Datenschutz
+- Behoben: Mit eingeschalteter Verschlüsselung blieb beim **Verschönern** eines Fotos ein Zwischenbild (`werkzeug2.png`) unverschlüsselt im Eingabeordner liegen.
+- Behoben: Wurde mAIndory beim Teilen beendet, konnten lesbare Kopien im Temp-Ordner bleiben. mAIndory räumt jetzt erst auf und beendet sich danach. Reste nach einem Absturz verschwinden beim nächsten Start.
+- Behoben: Zwei gleichzeitig offene Fenster konnten sich gegenseitig die Vorlage eines wartenden Auftrags überschreiben. Jedes Fenster benutzt jetzt eigene Dateinamen.
+### Weitere Korrekturen
+- Behoben: Hochkant aufgenommene Handyfotos lagen beim Freistellen und Ausschneiden mit Verschlüsselung und beim Teilen ohne Prompt auf der Seite.
+- Behoben: Ein durchsichtiger Hintergrund bleibt beim Teilen ohne Prompt erhalten.
+- Behoben: Zwei Einstellungen, die im selben Moment gespeichert wurden, konnten sich überschreiben.
+- Behoben: Passt ein Modell nicht zum Foto, nennt der Hinweis jetzt das Modell, das wirklich gewählt wurde.
+- Behoben: Eine Wildcard mit `__` mitten im Namen konnte die Seite einfrieren.
+- Behoben (Linux): Fehlte in `mAIndory.ini` eine Zeile, wurde der neue Wert nicht gespeichert.
+
 ## [0.49.0.0] - 2026-12-29
 ### Presets
 - Neu: **Bearbeiten** öffnet ein Fenster, in dem sich jedes Preset ansehen, ändern, umbenennen und löschen lässt, ohne es vorher zu laden.
