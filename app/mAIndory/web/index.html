@@ -1172,7 +1172,8 @@ document.getElementById("splash").focus();
     <label for="iniBilder">Ordner für fertige Bilder</label>
     <input id="iniBilder" required autocomplete="off" spellcheck="false">
     <label for="iniModelle">Ordner mit Modellen und LoRAs</label>
-    <input id="iniModelle" required autocomplete="off" spellcheck="false">
+    <input id="iniModelle" required autocomplete="off" spellcheck="false" aria-describedby="iniModelleInfo">
+    <p id="iniModelleInfo">Ein anderer Ordner kommt als zweiter dazu, der eingebaute <b>ComfyUI\models</b> wird immer mitbenutzt. mAIndory legt den neuen mit allen Unterordnern an. Danach verschieben Pfeile unter „Modelle und LoRAs ansehen“ die Dateien zwischen beiden.</p>
     <label for="iniSkySend">SkySend-Server zum Teilen (optional)</label>
     <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
     <label for="iniBranch">Neue Versionen von mAIndory</label>
@@ -1366,7 +1367,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.53.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.54.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2360,10 +2361,13 @@ $("compare").onchange = $("strengths").oninput = () => {
   showCompare();
 };
 
+// The second model folder, and for each file that can move whether it lies there
+const storage = { second: "", loras: {}, models: {}, busy: false };
 async function listLoras() {
   try {
     // Missing until the program has been restarted after the update that added it
-    const { loras: made, models } = await api("/api/mAIndory/families").catch(() => ({ loras: {}, models: null }));
+    const { loras: made, models, places, second } = await api("/api/mAIndory/families").catch(() => ({ loras: {}, models: null }));
+    Object.assign(storage, { second, ...places });
     await knowPrivate();
     for (const [name, [family, isLora]] of Object.entries(models ?? {})) {
       if (isLora || !FAMILIES[family] || familyOf(name)) continue;
@@ -3044,7 +3048,7 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
@@ -3052,6 +3056,36 @@ function fileCard({ file, isModel, label, tags, note }) {
   if (signs.children.length) card.append(signs);
   if (isModel) card.onclick = e => { if (!e.target.closest("button, a")) cover.click(); }; // the picture is small there
   return card;
+}
+function moveButton(file, isModel, label) {
+  const there = storage[isModel ? "models" : "loras"][file];
+  if (!storage.second || there === undefined) return [];
+  const title = there ? `Zurückholen aus ${storage.second}` : `Auslagern nach ${storage.second}`;
+  const move = Object.assign(document.createElement("button"), { type: "button", className: "move", title, ariaLabel: `${label}: ${title}`, disabled: storage.busy, onclick: () => moveFile(file, isModel) });
+  move.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${there ? "M20 12H4M10 6l-6 6 6 6" : "M4 12h16M14 6l6 6-6 6"}"/></svg>`;
+  return [move];
+}
+async function moveFile(file, isModel) {
+  const info = $("browserInfo"), list = storage[isModel ? "models" : "loras"], there = list[file], label = () => `„${isModel ? modelOption(file)?.text ?? shownModel(file) : shownName(file)}“`; // may become private meanwhile
+  if (working) { info.textContent = "Gerade entsteht ein Bild. Verschiebe die Datei danach."; return; }
+  storage.busy = true;
+  showBrowser();
+  info.textContent = `${label()} wird ${there ? "zurückgeholt" : "ausgelagert"} …`;
+  let said;
+  try {
+    // A file in use could not be moved
+    await fetch("/api/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true,"free_memory":true}' }).catch(() => {});
+    await ask("move", { name: file, model: isModel });
+    for (let x; (x = await ask("move")).running || x.error; await sleep(300)) {
+      if (!x.running) throw new Error(x.error);
+      if (x.done) info.textContent = `${label()} wird ${there ? "zurückgeholt" : "ausgelagert"} … ${inGb(x.done)} von ${inGb(x.total)} GB`;
+    }
+    list[file] = !there;
+    said = `${label()} ${there ? "ist wieder im eingebauten Ordner" : `liegt jetzt in ${storage.second}`}.`;
+  } catch (err) { said = err.message; }
+  storage.busy = false;
+  if ($("browser").open) showBrowser();
+  info.textContent = said;
 }
 function binButton(file, isModel, label) {
   const last = isModel && $("model").options.length === 1, title = last ? "Das letzte Modell muss bleiben" : "In den Papierkorb";
@@ -3062,7 +3096,7 @@ function binButton(file, isModel, label) {
 // Name, tags and source stay saved, so they are back when the file is
 async function removeFile(file, isModel, label) {
   const info = $("browserInfo");
-  if (working) { info.textContent = "Gerade entsteht ein Bild. Lösche die Datei danach."; return; }
+  if (working || storage.busy) { info.textContent = working ? "Gerade entsteht ein Bild. Lösche die Datei danach." : "Gerade wird eine Datei verschoben. Lösche danach."; return; }
   if (!confirm(`${isModel ? "Modell" : "LoRA"} „${label}“ löschen?\n\nDie Datei ${file} kommt in den Papierkorb des PCs. Der Platz auf der Festplatte wird erst frei, wenn du den Papierkorb leerst.`)) return;
   info.textContent = `„${label}“ kommt in den Papierkorb …`;
   let status = 0;

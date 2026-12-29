@@ -59,6 +59,8 @@ class Maindory:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
+        self.moves = []  # what the next questions about a moving file are answered with
         self.pages = {}  # what a model page says: address -> its texts, or a status
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
@@ -88,7 +90,7 @@ class Maindory:
             return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/mAIndory/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
-                          "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
+                          "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
             return reply({"cpu": 5, "cpu_temp": 40, "ram": [1, 2]})
         if path == "/mAIndory/system":
@@ -135,6 +137,11 @@ class Maindory:
             if self.file_status == 200:
                 self.pictures[request.post_data_json["name"]] = self.found
             return reply({}, self.file_status)
+        if path == "/mAIndory/move":
+            if request.method == "GET":
+                return reply(self.moves.pop(0))
+            self.posts.append(("move", request.post_data_json))
+            return reply({})
         if path == "/mAIndory/delete-file":
             self.posts.append(("delete-file", request.post_data_json))
             return reply({}, self.file_status)

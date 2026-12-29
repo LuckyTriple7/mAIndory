@@ -1661,6 +1661,39 @@ def test_privates():
         page.wait_for_function("!marksOf('setups').length")
 
 
+def test_auslagern():
+    """Files move between the two model folders, with an arrow for each direction."""
+    with maindory() as k:
+        page = k.page
+        arrow = lambda name: page.locator(f'#browser .card[data-name="{name}"] .move')
+        page.click("#browserOpen")
+        page.wait_for_selector("#browser .card")
+        assert not page.locator("#browser .move").count(), "without a second folder"
+        page.click("#browserClose")
+        k.storage = {"second": "D:\\Modelle", "places": {"loras": {"zweite.safetensors": True}, "models": {KREA: False}}}
+        k.clear()
+        page.select_option("#model", KREA)
+        page.click("#browserOpen")
+        page.wait_for_selector("#browser .move")
+        assert page.locator("#browser .move").count() == 2, "only what can move"
+        assert arrow(KREA).get_attribute("title") == "Auslagern nach D:\\Modelle" and arrow("zweite.safetensors").get_attribute("title") == "Zurückholen aus D:\\Modelle"
+        run = {"running": True, "done": 2 ** 30, "total": 2 ** 32, "error": ""}
+        k.moves = [run, run, {**run, "running": False}]
+        arrow(KREA).click()
+        k.wait_text("#browserInfo", "ausgelagert … 1,0 von 4,0 GB")
+        assert arrow(KREA).is_disabled() and arrow("zweite.safetensors").is_disabled()
+        k.wait_text("#browserInfo", "liegt jetzt in D:\\Modelle")
+        assert k.posts[-1] == ("move", {"name": KREA, "model": True}) and arrow(KREA).get_attribute("title").startswith("Zurückholen") and k.value("#model") == KREA
+        k.moves = [{**run, "running": False, "error": "Kein Platz."}]
+        arrow("zweite.safetensors").click()
+        k.wait_text("#browserInfo", "Kein Platz.")
+        assert arrow("zweite.safetensors").get_attribute("title").startswith("Zurückholen") and arrow("zweite.safetensors").is_enabled()
+        k.moves = [{**run, "running": False}]
+        arrow("zweite.safetensors").click()
+        k.wait_text("#browserInfo", "wieder im eingebauten Ordner")
+        assert k.posts[-1] == ("move", {"name": "zweite.safetensors", "model": False}) and arrow("zweite.safetensors").get_attribute("title").startswith("Auslagern")
+
+
 def test_kopieren():
     with maindory() as k:
         k.create("Ein Baum")

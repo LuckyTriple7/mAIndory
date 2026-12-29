@@ -1,6 +1,7 @@
 """Encryption, settings and password with the real ComfyUI, on the processor and in a folder of its own.
 
 python echt.py C:\\ComfyUI     Nothing in that folder is changed, and no picture model is loaded.
+python echt.py C:\\ComfyUI D:\\  Also moves small files to another drive, in a folder that is gone afterwards.
 """
 import json
 import os
@@ -65,6 +66,7 @@ def node(kind, **inputs):
 
 def main():
     home = Path(tempfile.mkdtemp(prefix="mAIndory-echt-"))
+    second = Path(tempfile.mkdtemp(prefix="mAIndory-echt-", dir=sys.argv[2])) if len(sys.argv) > 2 else home
     base, server = home / "ComfyUI", None
     try:
         for name in ("custom_nodes", "input", "output", "temp", "user", "models/checkpoints", "models/loras"):
@@ -80,11 +82,11 @@ def main():
         (home / "tmp" / "mAIndory-teilen-alt" / "0").mkdir(parents=True)  # as if the last run had been killed while sharing
         (home / "tmp" / "mAIndory-fremd").mkdir()
 
-        def start():
+        def start(*more):
             nonlocal server
             log = open(home / "log.txt", "ab")
             server = subprocess.Popen([COMFY / "python_embeded" / "python.exe", "-s", "-B", COMFY / "ComfyUI" / "main.py", "--cpu", "--disable-auto-launch", "--offline", "--port", str(PORT),
-                                       "--base-directory", base, "--windows-standalone-build"], stdout=log, stderr=log, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
+                                       "--base-directory", base, "--windows-standalone-build", *more], stdout=log, stderr=log, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
             for _ in range(240):
                 assert server.poll() is None, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-3000:]
                 try:
@@ -329,7 +331,7 @@ def main():
         # Settings
         values = good("/api/mAIndory/settings")
         assert values == {"Bilder": str(bilder), "Modelle": str(base / "models"), "SkySend": "", "Branch": "main"}, values
-        for name, value in (("Bilder", "Bilder"), ("Modelle", r"C:\gibt\es\nicht"), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
+        for name, value in (("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
         text = ini.read_text(encoding="utf-8-sig")
@@ -339,6 +341,44 @@ def main():
         assert read[0].strip() == str(home / "Neuer Ördner") and read[1].strip() == "aus", read
         assert ini.read_text(encoding="utf-8-sig").count("Verschlüsselung=") == 1
         assert ask("/api/mAIndory/restart", {})[0] == 200 and server.wait(10) == 76
+
+        # A second model folder: made with everything in it, files move there and back and are never lost
+        def move(name, model=False):
+            status, answer = ask("/api/mAIndory/move", {"name": name, "model": model})
+            while status == 200 and (answer := good("/api/mAIndory/move"))["running"]:
+                time.sleep(.05)
+            return status, answer.get("error", "")
+        start()
+        assert good("/api/mAIndory/families")["second"] == "" and not any(good("/api/mAIndory/families")["places"].values())
+        other = second / "Zweite Mödelle"
+        assert ask("/api/mAIndory/settings", {**values, "Modelle": str(other)})[0] == 200 and len(list(other.iterdir())) == 8 and (other / "loras").is_dir()
+        server.kill()
+        server.wait()
+        yaml, own = home / "modellordner.yaml", base / "models"
+        yaml.write_text(f"mAIndory:\n  base_path: '{other}'\n" + "".join(f"  {x.name}: {x.name}\n" for x in other.iterdir()), encoding="utf-8")
+        (own / "loras" / "Stil").mkdir()
+        (base / "models_nur_text").mkdir()
+        (own / "diffusion_models").mkdir(exist_ok=True)
+        files = {("Stil\\a.safetensors", False): (own / "loras", other / "loras"), ("m.safetensors", True): (own / "diffusion_models", other / "diffusion_models"), ("n.safetensors", True): (base / "models_nur_text", other / "models_nur_text")}
+        content = os.urandom(3 * 2 ** 24 + 5)
+        for (name, _), (here, _) in files.items():
+            (here / name).write_bytes(b"\2\0\0\0\0\0\0\0{}" + content)
+        start("--extra-model-paths-config", yaml)
+        for (name, model), (here, there) in files.items():
+            kind = "models" if model else "loras"
+            for source, target, outside in ((here, there, False), (there, here, True)):
+                found = good("/api/mAIndory/families")
+                assert found["second"] == str(other) and found["places"][kind][name] is outside, found
+                with open(source / name, "rb"):  # in use
+                    assert "am alten Ort" in move(name, model)[1] and (source / name).exists() and not (target / name).exists()
+                assert move(name, model) == (200, "") and not (source / name).exists() and (target / name).read_bytes()[10:] == content, name
+                assert not list(target.rglob("*.teil"))
+        (other / "loras" / "Stil" / "a.safetensors").write_bytes(b"x")
+        assert move("Stil\\a.safetensors")[0] == 409 and (own / "loras" / "Stil" / "a.safetensors").stat().st_size > 9
+        for bad in ("../../mAIndory.ini", str(ini), "fehlt.safetensors", "", None):
+            assert move(bad)[0] == 410 and move(bad, True)[0] == 410, bad
+        server.kill()
+        server.wait()
 
         # The program ends with its last page, but only if start.ps1 started it; test_schliessen has the page's part
         env["MAINDORY_BRANCH"] = "main"
@@ -363,6 +403,7 @@ def main():
             server.kill()
             server.wait()
         shutil.rmtree(home, ignore_errors=True)
+        shutil.rmtree(second, ignore_errors=True)
 
 
 # Needs numpy, so it runs with the Python of ComfyUI. Picture part 3 x 1, text part 6 x .25 (alpha 1 of rank 2 halves it): 25 %

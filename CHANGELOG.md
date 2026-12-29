@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.54.0.0] - 2026-12-29
+### Modelle und LoRAs
+- Neu: Ist im Zahnrad ein zweiter Modellordner eingetragen, lassen sich Modelle und LoRAs in der Übersicht auslagern (Pfeil nach rechts) und zurückholen (Pfeil nach links). Das Original verschwindet erst, wenn die Kopie vollständig ist.
+- Neu: Einen neuen Modellordner legt mAIndory beim Speichern samt allen Unterordnern an.
+
 ## [0.53.0.0] - 2026-12-29
 ### LoRAs, Modelle und Presets
 - Neu: Auch LoRAs, Modelle und Presets lassen sich als **Privat** markieren, beim Stift und unter **Bearbeiten**. **Alt+P** blendet sie zusammen mit den privaten Ordnern aus und wieder ein. Bei sichtbaren Bildern steht statt des Namens dann „Private LoRA“ oder „Privates Modell“.

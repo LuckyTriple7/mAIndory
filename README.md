@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.53.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.54.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -159,7 +159,8 @@ Verschlüsselung=aus
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und mAIndory neu starten.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\mAIndory` gehen auch.
-- Vorhandene Dateien werden nicht verschoben. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
+- Einen neuen Modellordner legt das Zahnrad samt allen Unterordnern an.
+- Vorhandene Dateien werden nicht von selbst verschoben. Modelle und LoRAs lassen sich in der [Übersicht](#benutzen) einzeln auslagern und zurückholen. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
 - `ComfyUI\models` wird immer mitbenutzt, Modelle dürfen auf beide Ordner verteilt sein.
 - Fehlt die Datei, legt mAIndory sie beim nächsten Start neu an. Nach dem Verschieben des Installationsordners die Pfade anpassen.
 - Eine Aktualisierung lässt `mAIndory.ini` unverändert.
@@ -202,7 +203,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Stil:** Foto, Schwarz-Weiß, Ölgemälde, Anime und weitere. Die Auswahl hängt eine passende englische Beschreibung an den Prompt an, das Textfeld bleibt unverändert. Mit einem ausgewählten Bild wird dessen Stil geändert, das Textfeld darf dann leer bleiben.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
 - **Foto oder Bild bearbeiten:** Datei auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“. Mit Krea 2 und FLUX lässt sich auch ein anderes Bildformat wählen, das Modell ergänzt dann die Ränder. **Foto auffrischen** trägt einen fertigen Text für alte oder unscharfe Fotos ein. Das Modell malt das Foto dabei neu, Gesichter können leicht abweichen.
-- **Modelle und LoRAs ansehen:** Der Knopf neben **Modell** öffnet eine Übersicht: links alle Modelle, rechts die LoRAs, die zum gewählten Modell passen. Ein Klick links wählt das Modell, ein Klick rechts kreuzt eine LoRA an oder ab. Das Bild dazu ist dein neuestes Bild damit, ein Favorit geht vor. Beide Seiten haben ein eigenes Suchfeld. Die Suche rechts zeigt darunter auch Treffer bei anderen Modellen, ein Klick darauf wählt das passende Modell mit aus. **Schließen** führt zurück zum Prompt. Der Stift ändert Name, Tags und Quelle, der Mülleimer legt die Datei in den Papierkorb von Windows. LoRAs, für die kein Modell installiert ist, stehen links unten unter **Modell fehlt**. Modelle und LoRAs für Pony, Illustrious und NoobAI bekommen eigene Gruppen, wenn Civitai oder der Dateiname sie verrät.
+- **Modelle und LoRAs ansehen:** Der Knopf neben **Modell** öffnet eine Übersicht: links alle Modelle, rechts die LoRAs, die zum gewählten Modell passen. Ein Klick links wählt das Modell, ein Klick rechts kreuzt eine LoRA an oder ab. Das Bild dazu ist dein neuestes Bild damit, ein Favorit geht vor. Beide Seiten haben ein eigenes Suchfeld. Die Suche rechts zeigt darunter auch Treffer bei anderen Modellen, ein Klick darauf wählt das passende Modell mit aus. **Schließen** führt zurück zum Prompt. Der Stift ändert Name, Tags und Quelle, der Mülleimer legt die Datei in den Papierkorb von Windows. Ist im Zahnrad ein zweiter Modellordner eingetragen, lagert der Pfeil nach rechts die Datei dorthin aus und der Pfeil nach links holt sie zurück. Sie bleibt dabei benutzbar, lädt von einer langsamen Platte aber länger. LoRAs, für die kein Modell installiert ist, stehen links unten unter **Modell fehlt**. Modelle und LoRAs für Pony, Illustrious und NoobAI bekommen eigene Gruppen, wenn Civitai oder der Dateiname sie verrät.
 - **Was passt zu welchem Modell:** Das „i“ neben **Rechenverfahren** und **Scheduler** öffnet eine Tabelle für das gewählte Modell: was gut passt, was länger dauert und was du besser nicht nimmst.
 - **Werte vergleichen:** Unter **Genaue Werte** Schritte, Rechenverfahren oder Scheduler wählen. mAIndory macht je Wert ein Bild, sonst bleibt alles gleich. Den besten Wert übernimmt der Knopf **… als Standard merken** unter dem Bild.
 - **Presets:** Ganz oben auf **Speichern** klicken und einen Namen eingeben. Gemerkt werden Prompt, Szenen, Merkmale zum Abwechseln, Modell, LoRAs mit Stärke, die zwei Figuren samt Anordnung, Stil, Bildformat, Anzahl und genaue Werte. Der Startwert gehört nur dazu, wenn bei **Startwert behalten** ein Haken ist. Bilder gehören nicht dazu. Ohne den Haken bei **Prompt und Szenen mitspeichern** gilt das Preset für jeden Prompt. **Bearbeiten** öffnet ein Fenster zum Ändern, Umbenennen und Löschen, ohne das Preset zu laden. Auch aus einem fertigen Bild geht es: in **Meine Bilder** auf **Einstellungen ins Formular übernehmen** klicken und dann speichern.

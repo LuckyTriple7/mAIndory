@@ -26,7 +26,7 @@ from PIL import Image, ImageOps
 from server import PromptServer
 
 from .family import detect_file
-from .schutz import is_reserved, tresor, unbroken
+from .schutz import entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -36,7 +36,23 @@ WEB_DIRECTORY = "./web"
 for path in folder_paths.get_folder_paths("checkpoints"):
     folder_paths.add_model_folder_path("diffusion_models", path)
 # Only this page reads this folder: uncensored models that could also edit photos, offered here only for text and for pictures proven to be made from text
-folder_paths.add_model_folder_path("diffusion_models", os.path.join(folder_paths.base_path, "models_nur_text"))
+ONLY_TEXT = os.path.join(folder_paths.base_path, "models_nur_text")
+folder_paths.add_model_folder_path("diffusion_models", ONLY_TEXT)
+# The folder from mAIndory.ini, if it is another one than ComfyUI's own; start.ps1 has told ComfyUI about it. A change counts from the next start
+SECOND = os.path.normpath(os.path.expandvars(entry("Modelle") or folder_paths.models_dir))
+PAIRS = []  # the same folder here and there
+if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.models_dir)) and os.path.join(SECOND, "loras") in map(os.path.normpath, folder_paths.get_folder_paths("loras")):
+    PAIRS = [(os.path.join(folder_paths.models_dir, x), os.path.join(SECOND, x)) for x in ("checkpoints", "diffusion_models", "loras")] + [(ONLY_TEXT, os.path.join(SECOND, "models_nur_text"))]
+    folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
+
+
+def other_place(path):
+    """Where this file would lie in the other model folder, and whether it now lies in the second one. None for a file elsewhere."""
+    for own, second in PAIRS:
+        for here, there in ((own, second), (second, own)):
+            if os.path.normcase(path).startswith(os.path.normcase(here) + os.sep):
+                return there + path[len(here):], here == second
+    return None
 
 
 def scan(folder):
@@ -45,9 +61,14 @@ def scan(folder):
 
 def families():
     # SDXL loads from checkpoints, the newer models from diffusion_models; a file in the wrong one of the two could not be loaded
-    models = {name: found for name, found in scan("checkpoints").items() if found[0] == "SDXL"}
-    models.update({name: found for name, found in scan("diffusion_models").items() if found[0] != "SDXL"})
-    return {"loras": scan("loras"), "models": models}
+    full = {name: found for name, found in scan("checkpoints").items() if found[0] == "SDXL"}
+    newer = {name: found for name, found in scan("diffusion_models").items() if found[0] != "SDXL"}
+    loras = scan("loras")
+
+    def places(folder, names):
+        return {name: place[1] for name in names if (place := other_place(folder_paths.get_full_path(folder, name) or ""))}
+    return {"loras": loras, "models": {**full, **newer}, "second": SECOND if PAIRS else "",
+            "places": {"loras": places("loras", loras), "models": {**places("checkpoints", full), **places("diffusion_models", newer)}}}
 
 
 @PromptServer.instance.routes.get("/mAIndory/families")
@@ -261,6 +282,66 @@ async def delete_file(request):
         await asyncio.to_thread(recycle, path, 0x4000)  # Windows asks if the file is too big for the bin and would be gone for good
     except OSError:
         return web.json_response({}, status=500)
+    return web.json_response({})
+
+
+moving = {"running": False, "done": 0, "total": 0, "error": ""}
+
+
+@unbroken
+def move_file(path, target):
+    """The original goes only once the copy is complete, so a file is never lost on the way."""
+    part, folder = target + ".teil", os.path.dirname(target)  # ComfyUI does not list this ending
+    try:
+        os.makedirs(folder, exist_ok=True)
+        if os.stat(path).st_dev == os.stat(folder).st_dev:
+            return os.rename(path, target)
+        if shutil.disk_usage(folder).free < moving["total"] + 2 ** 29:
+            moving["error"] = "Auf dem anderen Laufwerk ist nicht genug Platz."
+            return
+        with open(path, "rb") as source, open(part, "wb") as copy:
+            while block := source.read(2 ** 24):
+                copy.write(block)
+                moving["done"] += len(block)
+            copy.flush()
+            os.fsync(copy.fileno())
+        if os.path.getsize(part) != moving["total"]:
+            raise OSError("incomplete copy")
+        os.replace(part, target)
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass  # someone else removed it, then the copy is the only one
+        except OSError:
+            os.remove(target)
+            raise
+    except OSError:
+        moving["error"] = "Die Datei ließ sich nicht verschieben und liegt noch am alten Ort. Vielleicht wird sie gerade benutzt oder das Laufwerk fehlt. Versuche es gleich noch einmal."
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+        moving["running"] = False
+
+
+@PromptServer.instance.routes.get("/mAIndory/move")
+async def get_move(request):
+    return web.json_response(moving)
+
+
+@PromptServer.instance.routes.post("/mAIndory/move")
+async def post_move(request):
+    data = await request.json()
+    path = await asyncio.to_thread(file_path, data.get("name"), data.get("model"))
+    place = other_place(path) if path else None
+    if not place:
+        return web.json_response({"error": "Diese Datei lässt sich nicht verschieben. Vielleicht liegt sie nicht mehr im Ordner."}, status=410)
+    if os.path.exists(place[0]):
+        return web.json_response({"error": "Im anderen Ordner liegt schon eine Datei mit diesem Namen."}, status=409)
+    running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
+    if running or waiting or moving["running"]:
+        return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
+    moving.update(running=True, done=0, total=os.path.getsize(path), error="")
+    threading.Thread(target=move_file, args=(path, place[0])).start()
     return web.json_response({})
 
 

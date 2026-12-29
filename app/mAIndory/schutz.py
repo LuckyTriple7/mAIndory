@@ -26,6 +26,7 @@ HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
 INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
 NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
+KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"  # as in start.ps1
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
@@ -76,12 +77,11 @@ def wrong(values):
         if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)" if WINDOWS else "/.", path):
             return f"{name} braucht einen vollständigen Ordner, zum Beispiel " + (f"D:\\mAIndory\\{name}" if WINDOWS else f"/home/ich/mAIndory/{name}")
         try:
-            if name == "Bilder":
-                os.makedirs(path, exist_ok=True)
+            for part in KINDS if name == "Modelle" else ("",):
+                os.makedirs(os.path.join(path, part), exist_ok=True)
         except OSError:
-            return f"Der Ordner für die Bilder lässt sich nicht anlegen: {path}"
-        if not os.path.isdir(path):
-            return f"Diesen Ordner gibt es nicht: {path}"
+            if not os.path.isdir(path):  # an existing one may be for reading only
+                return f"Dieser Ordner lässt sich nicht anlegen: {path}"
     if values["SkySend"] and not re.fullmatch(r"https://[^\s\"/?#]+(/[^\s\"?#]*)?", values["SkySend"]):
         return "SkySend braucht eine Adresse, die mit https:// beginnt."
     return "" if values["Branch"] in ("main", "dev") else "Der Zweig kann nur main oder dev sein."
