@@ -330,6 +330,19 @@ async def unlock(request):
     return web.json_response({"error": problem}, status=400)
 
 
+@routes.post("/mAIndory/reveal")
+async def reveal(request):
+    """Asked before the page shows its private folders again: without a password whether one is needed, else whether it is right."""
+    password = (await request.json()).get("password")
+    if password is None or not tresor.saved["password"]:
+        return web.json_response({"password": bool(tresor.saved["password"])})
+    async with one_try:
+        if await asyncio.to_thread(tresor.check, str(password)):
+            return web.json_response({})
+        await asyncio.sleep(1)
+    return web.json_response({"error": "Das Passwort stimmt nicht."}, status=400)
+
+
 # What ComfyUI itself reads and writes
 def sealed_path(request):
     """The picture a /view request means, if it is an encrypted one."""

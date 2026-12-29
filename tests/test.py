@@ -1408,6 +1408,125 @@ def test_startordner():
         assert k.shown() == [house, tree]
 
 
+def test_private_ordner():
+    """Hidden everywhere, also after a restart; showing them again asks for the start password."""
+    with maindory() as k:
+        page, press, asked = k.page, k.page.keyboard.press, []
+        page.on("dialog", lambda d: asked.append(d.message))
+        for text in ("Eins", "Zwei", "Drei", "Vier"):
+            k.create(text)
+        one, two, three, four = k.pictures
+        folders, private = "/userdata/picture-folders.json", "/userdata/private-folders.json"
+        k.stored[folders] = {"Geheim": [one], "Geheim/Tief": [two], "Wald": [], "Wald/Haus": [three]}
+        k.stored["/userdata/picture-trash.json"] = {two: True}
+        k.stored["/userdata/page-settings.json"] = {"startFolder": "f:Geheim"}
+        button, row = ".pane:first-child .lock", lambda place: page.locator(f'.pane:first-child [data-place="{place}"]')
+        press("Alt+p")
+        page.wait_for_timeout(200)
+        assert "Noch ist kein Ordner privat" in asked.pop() and private not in k.stored
+
+        # Marked in the explorer; what lies below belongs to it
+        k.gallery()
+        page.click("#explorerOpen")
+        assert page.get_attribute(button, "aria-pressed") == "false"
+        page.click(button)
+        k.wait_text("#explorerInfo", "jetzt privat")
+        assert k.stored[private] == {"folders": ["Geheim"]} and row("f:Geheim").locator(".shut").is_visible() and row("f:Geheim/Tief").locator(".shut").is_visible() and row("f:Wald").locator(".shut").is_hidden()
+        row("f:Geheim/Tief").click()
+        assert page.is_disabled(button) and "Geheim" in page.get_attribute(button, "title")
+        row("f:Wald/Haus").click()
+        page.click(button)
+        page.wait_for_function("privateNames().length === 2")
+
+        # Hidden at once; the explorer stays open and nothing in it names them
+        press("Alt+p")
+        page.wait_for_function("folderNames().length === 1")
+        page.wait_for_function("!document.querySelector('#explorer').innerText.includes('Geheim')")
+        saved = lambda: page.evaluate("navigator.locks.request('mAIndory-private-folders.json', () => {})")  # hidden first, then saved
+        saved()
+        assert k.stored[private]["hidden"] and page.is_visible("#explorer") and page.is_hidden(button)
+        assert page.evaluate("pictures") == [four] and row("trash").locator(".number").inner_text() == "0"
+        # Nothing hidden can be lost by accident, and its name is taken
+        row("f:Wald").click()
+        kept = json.dumps(k.stored[folders])
+        press("Delete")
+        k.wait_text("#explorerInfo", "Zahnrad")
+        page.evaluate("prompt = () => 'geheim'")
+        row("all").click()
+        press("F7")
+        assert "gibt es schon" in asked.pop() and not asked and json.dumps(k.stored[folders]) == kept
+        page.click("#explorerClose")
+        page.click("#settingsOpen")
+        assert page.is_visible("#privateBox")
+        page.click("#settingsClose")
+
+        # Also after a restart, although one of them is the first folder to open
+        page.reload()
+        k.ready()
+        page.wait_for_selector("#thumbs > div:not([hidden])")
+        assert k.shown() == [four] and "Geheim" not in page.inner_html("#gallery") and page.locator("#folders").inner_text().split("\n")[0] == "Alle (1)"
+        assert page.evaluate("listPictures()") == [four]
+
+        # Showing again needs the password, if there is one
+        k.password = "geheim1"
+        press("Alt+p")
+        page.wait_for_selector("#reveal[open]")
+        page.fill("#revealPassword", "falsch")
+        press("Enter")
+        k.wait_text("#revealInfo", "stimmt nicht")
+        assert k.stored[private]["hidden"] and k.shown() == [four]
+        page.fill("#revealPassword", "geheim1")
+        press("Enter")
+        page.wait_for_selector("#reveal", state="hidden")
+        page.wait_for_function("document.querySelectorAll('#thumbs > div').length === 4")
+        assert "hidden" not in k.stored[private] and k.shown() == [four, three, one] and page.input_value("#revealPassword") == ""
+
+        # The large view, the form, the tools and the last result go along
+        page.click(f'#thumbs > div[data-name="{one}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        page.click("#toTools")
+        page.wait_for_selector("#toolShown .picked")
+        page.click(f'#thumbs > div[data-name="{one}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        page.click("#toEdit") if page.is_visible("#toEdit") else page.evaluate("handOver('photo').then(() => $('photo').onchange())")
+        page.wait_for_function("document.querySelector('#photo').files.length")
+        page.evaluate("name => addResult({ url: pictureUrl(name), seed: '1', note: '' })", one)
+        page.click(f'#thumbs > div[data-name="{one}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        press("Alt+p")
+        page.wait_for_selector("#viewer", state="hidden")
+        page.wait_for_function("!document.querySelector('#photo').files.length && !document.querySelector('#toolFiles').files.length")
+        assert page.is_hidden("#link") and k.shown() == [four]
+        assert not page.evaluate("name => [...document.images].some(x => x.src.includes(encodeURIComponent(name)))", one)
+
+        # A second window follows
+        other = page.context.new_page()
+        other.route("**/*", k.answer)
+        other.goto(page.url)
+        other.wait_for_function("document.querySelectorAll('#thumbs > div').length === 1")
+        k.password = ""
+        press("Alt+p")
+        other.wait_for_function("document.querySelectorAll('#thumbs > div').length === 4")
+        other.close()
+
+        # The mark goes along with another name, and goes with the folder
+        page.evaluate("confirm = x => { window.question = x; return true; }")
+        page.evaluate("renameFolder('Geheim', 'Wald/Neu')")
+        page.wait_for_function("privateNames().join() === 'Wald/Haus,Wald/Neu'")
+        assert k.stored[folders]["Wald/Neu/Tief"] == [two]
+        page.evaluate("deleteFolder('Wald')")
+        page.wait_for_function("!privateNames().length")
+        assert "nicht mehr privat" in page.evaluate("question") and k.stored[private] == {"folders": []}
+
+        # If the list cannot be read, better no pictures at all
+        page.evaluate("() => { privacy.load = () => Promise.reject(new Error()); }")
+        page.evaluate("document.querySelector('#gallery').open = false")
+        page.wait_for_function("!document.querySelector('#thumbs').children.length")
+        page.evaluate("document.querySelector('#gallery').open = true")
+        k.wait_text("#galleryInfo", "nicht laden")
+        assert k.shown() == []
+
+
 def test_kopieren():
     with maindory() as k:
         k.create("Ein Baum")

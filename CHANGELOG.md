@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.52.0.0] - 2026-12-29
+### Meine Bilder
+- Neu: Ordner lassen sich im Explorer als **Privat** markieren, Unterordner gehören automatisch dazu. **Alt+P** blendet private Ordner und ihre Bilder in ganz mAIndory aus und wieder ein. Das Einblenden fragt nach dem Passwort vom Start, falls eins festgelegt ist. Ausgeblendetes bleibt auch nach einem Neustart ausgeblendet.
+- Behoben: Im Explorer war der Name des geöffneten Ordners kaum lesbar, solange die Maus darauf stand.
+
 ## [0.51.0.0] - 2026-12-29
 ### Hilfe
 - Neu: **Systeminfo** zeigt Grafikkarte, Grafikspeicher, Treiber, Prozessor, Arbeitsspeicher und die Versionen von Windows, ComfyUI, Python und PyTorch. Darunter steht, wie viel Speicherplatz Bilder, Trainingsbilder, Modelle, LoRAs und das Programm belegen und wie viel auf den Laufwerken frei ist.

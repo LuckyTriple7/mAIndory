@@ -100,7 +100,7 @@ class Maindory:
             return reply({"comfy": "0.50.0", "branch": "dev"})
         if path == "/mAIndory/share":
             return reply({"server": ""})
-        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart"):
+        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/reveal"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/mAIndory/key":
             return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
@@ -203,6 +203,11 @@ class Maindory:
             if data["old"] != self.password:
                 return reply({"error": "Das bisherige Passwort stimmt nicht."}, 400)
             self.password, vault["password"] = data["new"], bool(data["new"])
+        elif what == "reveal":
+            if "password" not in data:
+                return reply({"password": bool(self.password)})
+            if data["password"] != self.password:
+                return reply({"error": "Das Passwort stimmt nicht."}, 400)
         elif what == "vault":
             action = data["action"]
             if action in ("create", "code"):

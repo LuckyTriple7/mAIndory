@@ -309,11 +309,12 @@ dialog::backdrop { background: #0009; }
 .paneBody { display: grid; flex: 1; grid-template-columns: minmax(130px, 1fr) 3fr; gap: 12px; min-height: 0; }
 .tree, .paneList { min-height: 0; padding: 4px; overflow-y: auto; border-radius: 8px; }
 .tree > div { display: flex; gap: 4px; align-items: center; min-height: 32px; padding: 4px 8px 4px calc(16px * var(--level) - 16px); border-radius: 8px; cursor: pointer; user-select: none; }
-.tree > div:hover { background: var(--raised); }
+.tree > div:not([aria-selected=true]):hover { background: var(--raised); }
 .tree > [aria-selected=true] { background: var(--accent); color: var(--on); }
 .tree .twist { flex: none; width: 20px; text-align: center; }
 .tree [aria-expanded=true] > .twist { transform: rotate(90deg); }
 .tree .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tree .shut { flex: none; line-height: 0; }
 .tree .number { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
 .paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 100%), 1fr)); gap: 8px; align-content: start; background: var(--stage); }
 .paneList:empty::before { content: attr(data-empty); grid-column: 1 / -1; padding: 12px; font-size: 13px; color: var(--second); }
@@ -543,6 +544,9 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #setupForm > label { margin-top: 16px; }
 #setupActions { flex-wrap: wrap; position: sticky; bottom: -24px; padding: 12px 0; background: var(--page); }
 #picker { width: min(900px, calc(100% - 32px)); }
+#reveal { width: min(400px, calc(100% - 32px)); }
+#revealInfo:not(:empty) { margin: 8px 0 0; }
+#revealForm div { display: flex; gap: 8px; margin-top: 16px; }
 #pickerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 60vh; margin: 16px 0; padding: 4px; overflow-y: auto; }
 #pickerList button { padding: 0; background: var(--stage); }
 #pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
@@ -1181,6 +1185,7 @@ document.getElementById("splash").focus();
   <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
   <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
   <p id="closeInfo" role="status"></p>
+  <div id="privateBox" hidden><h3>Ordner</h3><p>Private Ordner sind ausgeblendet. Verschieben, umbenennen und löschen lassen sich Ordner mit privaten Unterordnern erst wieder, wenn sie eingeblendet sind.</p></div>
   <h3 id="vaultTitle">Bilder verschlüsseln</h3>
   <div id="vaultBox">
     <p>Verschlüsselte Bilder kann nur mAIndory an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
@@ -1329,6 +1334,15 @@ document.getElementById("splash").focus();
   <button type="button" id="pickerTake" class="primary" hidden></button>
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
+<dialog id="reveal" aria-labelledby="revealTitle">
+  <h2 id="revealTitle">Passwort eingeben</h2>
+  <form id="revealForm">
+    <label for="revealPassword">Dein Passwort vom Start</label>
+    <input id="revealPassword" type="password" required autocomplete="off">
+    <p id="revealInfo" role="status"></p>
+    <div><button class="primary">Weiter</button><button type="button" id="revealClose">Abbrechen</button></div>
+  </form>
+</dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
   <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild. In der Großansicht blättern ← und →, Entf legt das Bild in den Papierkorb.</p><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
@@ -1337,7 +1351,7 @@ document.getElementById("splash").focus();
 </dialog>
 <template id="paneParts"><section class="pane">
   <h3></h3>
-  <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button></div>
+  <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button><button type="button" class="lock">Privat</button></div>
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
   <div class="paneFilter" hidden><label>Modell<select class="byModel" autocomplete="off"></select></label><label>LoRA<select class="byLora" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
@@ -1346,7 +1360,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.51.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.52.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1525,6 +1539,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
   showClosing();
+  $("privateBox").hidden = !privacy.all.hidden;
   $("settings").showModal();
   $("settings").focus();
   $("settings").scrollTop = 0;
@@ -3042,7 +3057,7 @@ function showChosen() {
 // The newest favourite made with it, else the newest picture; for a LoRA rather one that shows it alone
 function showCovers() {
   if (!$("browser").open) return;
-  const known = coverPictures.filter(name => details.has(name) && !isTrashed(name));
+  const known = coverPictures.filter(name => details.has(name) && !isTrashed(name) && !isHidden(name));
   for (const card of browserCards()) {
     const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file) && worked(file, details.get(name).model));
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
@@ -6905,13 +6920,37 @@ const byPath = (a, b) => {
   const x = a.split("/"), y = b.split("/"), i = x.findIndex((part, n) => part !== y[n]);
   return i < 0 ? x.length - y.length : i >= y.length ? 1 : x[i].localeCompare(y[i], "de", { numeric: true });
 };
-const folderNames = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath);
+const allFolders = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath), folderNames = () => allFolders().filter(x => !isShut(x));
 const parentFolder = name => name.split("/").slice(0, -1).join("/"), lastPart = name => name.split("/").at(-1), readablePath = name => name.replaceAll("/", " › ");
 const isBelow = (name, top) => name === top || name.startsWith(top + "/");
+// Private folders, with everything below them, can be out of sight, also after a restart: { folders: [names], hidden: true }.
+// Only this page leaves them out, the files stay where they are
+const privacy = loraStore("private-folders.json"), privateNames = () => privacy.all.folders ?? [];
+const isPrivate = name => privateNames().some(top => isBelow(name, top)), isShut = name => !!privacy.all.hidden && isPrivate(name), isHidden = name => placed.has(name) && isShut(placed.get(name));
+const readPlaced = () => { placed = new Map(allFolders().flatMap(x => (folders.all[x] ?? []).map(name => [name, x]))); };
+let privacyKnown = null;
+// Before any list of pictures is shown. If it cannot be read, better no pictures than private ones
+const knowPrivate = () => privacyKnown ??= (async () => {
+  try {
+    await privacy.load();
+    await folders.load().catch(err => { if (privacy.all.hidden) throw err; });
+    readPlaced();
+  } catch {
+    privacyKnown = null;
+    throw new Error("Die Ordner ließen sich nicht laden. Läuft das Programm noch?");
+  }
+})();
+// Something hidden would be lost sight of, or come to light
+function holdsHidden(name) {
+  const found = allFolders().some(x => isBelow(x, name) && isShut(x)), info = messageBox();
+  if (found) info.textContent = "Dieser Ordner lässt sich gerade nicht ändern. Den Grund findest du in den Einstellungen (Zahnrad).";
+  if (found) info.hidden = false;
+  return found;
+}
 const openName = () => /^[fn]:/.test(folder) ? folder.slice(2) : "";
 const inFolder = (name, key) => key === "all" || (key.startsWith("f:") ? placed.has(name) && isBelow(placed.get(name), key.slice(2)) : folderOf(name) === key.replace(/^n:/, "f:"));
 function readFolders() {
-  placed = new Map(folderNames().flatMap(x => (folders.all[x] ?? []).map(name => [name, x])));
+  readPlaced();
   if (openName() && !folderNames().includes(openName()) || folder === "none" && !folderNames().length) folder = "all";
   const known = folderNames().map(x => new Option(readablePath(x), "f:" + x)), more = () => [new Option("Neuer Ordner …", "new"), new Option("Neuer Unterordner …", "sub")];
   $("moveSelected").replaceChildren(new Option("In Ordner legen …", ""), ...known, new Option("Aus dem Ordner nehmen", "none"), ...more());
@@ -6986,7 +7025,10 @@ function changeFolders(edit, open = () => folder) {
 // The wanted name in tidy form, or "" if nothing usable was entered; an existing folder is found in any spelling
 function askFolder(question, old = "", inside = parentFolder(old)) {
   const part = (prompt(question, lastPart(old)) ?? "").replaceAll("/", "-").trim().replace(/\s+/g, " ").slice(0, 60), name = part && inside ? `${inside}/${part}` : part;
-  return folderNames().find(x => x !== old && x.toLowerCase() === name.toLowerCase()) ?? name;
+  const known = allFolders().find(x => x !== old && x.toLowerCase() === name.toLowerCase());
+  if (!known || !isShut(known)) return known ?? name;
+  alert(`Einen Ordner „${readablePath(name)}“ gibt es schon.`);
+  return "";
 }
 const askSub = () => askFolder(`Name des neuen Unterordners in „${readablePath(openName())}“`, "", openName());
 async function movePictures(names, key) {
@@ -7051,9 +7093,16 @@ $("folderInto").onchange = () => {
 // Also puts it elsewhere; its subfolders come along
 async function renameFolder(old, name) {
   const info = messageBox(), start = pageSettings.all.startFolder ?? "", moved = key => liesIn(key, old) ? key.slice(0, 2) + name + key.slice(2 + old.length) : key;
-  if (!name || name === old) return;
-  if (folderNames().some(x => x !== old && x.toLowerCase() === name.toLowerCase())) {
+  if (!name || name === old || holdsHidden(old)) return;
+  if (allFolders().some(x => x !== old && x.toLowerCase() === name.toLowerCase())) {
     info.textContent = `Einen Ordner „${readablePath(name)}“ gibt es schon.`;
+    info.hidden = false;
+    return;
+  }
+  // Marked under the new name first, so nothing private is open in between
+  const marks = privateNames().filter(x => isBelow(x, old)), later = marks.map(x => name + x.slice(old.length));
+  try { if (marks.length) await privacy.change(all => { all.folders = [...all.folders, ...later]; }); } catch {
+    info.textContent = "Der Ordner konnte nicht gespeichert werden. Läuft das Programm noch?";
     info.hidden = false;
     return;
   }
@@ -7064,6 +7113,7 @@ async function renameFolder(old, name) {
     }
     all[name] ??= [];
   }, () => openAfter(moved));
+  if (marks.length) await dropMarks(done ? marks : later);
   if (done && moved(start) !== start) await setStart(moved(start));
   return done;
 }
@@ -7074,14 +7124,117 @@ function openAfter(change) {
   return change(folder);
 }
 $("folderDelete").onclick = () => deleteFolder(folder.slice(2));
+const dropMarks = names => privacy.change(all => { all.folders = all.folders.filter(x => !names.includes(x)); }).catch(() => {}); // a mark without its folder does no harm
 async function deleteFolder(name) {
-  const up = parentFolder(name), more = folderNames().some(x => parentFolder(x) === name) ? " mit allen Unterordnern" : "";
-  if (confirm(`Ordner „${readablePath(name)}“${more} löschen? ${up ? `Die Bilder liegen danach in „${readablePath(up)}“.` : "Die Bilder bleiben in „Meine Bilder“."}`)) return changeFolders(all => {
+  if (holdsHidden(name)) return;
+  const up = parentFolder(name), more = folderNames().some(x => parentFolder(x) === name) ? " mit allen Unterordnern" : "", marks = privateNames().filter(x => isBelow(x, name));
+  if (!confirm(`Ordner „${readablePath(name)}“${more} löschen? ${up ? `Die Bilder liegen danach in „${readablePath(up)}“.` : "Die Bilder bleiben in „Meine Bilder“."}${marks.length && !isPrivate(up) ? " Private Bilder sind dann nicht mehr privat." : ""}`)) return;
+  const done = await changeFolders(all => {
     for (const x of Object.keys(all).filter(x => isBelow(x, name))) {
       if (up) all[up] = [...all[up] ?? [], ...all[x]];
       delete all[x];
     }
   }, () => openAfter(key => !liesIn(key, name) ? key : up ? "f:" + up : "all"));
+  if (done && marks.length) await dropMarks(marks);
+  return done;
+}
+// Alt+P. Hiding works at once, showing asks for the start password if there is one
+const otherWindows = new BroadcastChannel("mAIndory-private");
+otherWindows.onmessage = async () => {
+  privacyKnown = null;
+  try { await knowPrivate(); await showPrivacy(); } catch { /* the program is stopped */ }
+};
+document.addEventListener("keydown", async e => {
+  if (e.code !== "KeyP" || !e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+  e.preventDefault();
+  if (e.repeat || $("reveal").open) return;
+  try {
+    await knowPrivate();
+    if (!privacy.all.hidden) await hidePrivate();
+    else if (!(await ask("reveal", {})).password) await revealPrivate();
+    else {
+      $("revealInfo").textContent = $("revealPassword").value = "";
+      $("reveal").showModal();
+    }
+  } catch (err) { alert(err.message); }
+});
+async function hidePrivate() {
+  if (!privateNames().length) throw new Error("Noch ist kein Ordner privat. Öffne den Explorer, klick auf einen Ordner und dann auf „Privat“.");
+  privacy.all = { ...privacy.all, hidden: true };
+  await showPrivacy(); // before it is saved: someone may already be looking
+  try { await privacy.change(all => { all.hidden = true; }); } catch { throw new Error("Das ließ sich nicht speichern. Nach dem Neuladen wäre wieder alles zu sehen. Läuft das Programm noch?"); }
+  otherWindows.postMessage("");
+}
+async function revealPrivate() {
+  try { await privacy.change(all => { delete all.hidden; }); } catch { throw new Error("Das ließ sich nicht speichern. Läuft das Programm noch?"); }
+  otherWindows.postMessage("");
+  await showPrivacy();
+}
+$("revealForm").onsubmit = async e => {
+  e.preventDefault();
+  const button = $("revealForm").querySelector("button");
+  button.disabled = true;
+  try {
+    await ask("reveal", { password: $("revealPassword").value });
+    await revealPrivate();
+    $("reveal").close();
+  } catch (err) {
+    $("revealInfo").textContent = err.message;
+    $("revealPassword").select();
+  }
+  button.disabled = false;
+};
+$("revealClose").onclick = () => $("reveal").close();
+$("reveal").onclose = () => { $("revealPassword").value = ""; };
+async function showPrivacy() {
+  const shown = pictures[current];
+  readPlaced();
+  if (privacy.all.hidden) {
+    pictures = pictures.filter(name => !isHidden(name));
+    for (const box of [...$("thumbs").children]) if (isHidden(box.dataset.name)) box.remove();
+    clearPrivate();
+  } else if ($("gallery").open) {
+    const found = await listPictures();
+    if (!$("gallery").open) return;
+    pictures = found;
+    $("thumbs").replaceChildren(...pictures.map(pictureBox));
+    readDetails();
+  }
+  current = Math.max(0, pictures.indexOf(shown));
+  showSelection();
+  readFolders();
+  showFilterChoices();
+  filterPictures();
+}
+// Everything outside the overview that could still show a hidden picture or name
+function clearPrivate() {
+  const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
+  for (const id of ["picker", "series"]) if ($(id).open) $(id).close();
+  dragged = null;
+  undoSteps.length = 0;
+  $("explorerInfo").hidden = $("deleteInfo").hidden = true;
+  $("importInfo").textContent = exportSaid = "";
+  if (isHidden(bodyPicture)) setBody("");
+  const gone = [...$("variants").children].filter(x => meant(x.querySelector("img").src));
+  for (const x of gone) x.remove();
+  $("variants").hidden = $("variants").children.length < 2;
+  if (gone.some(x => x.ariaPressed === "true")) {
+    $("link").hidden = $("translated").hidden = true;
+    $("variants").lastElementChild?.click();
+    hold(false);
+  }
+  const holds = id => [...$(id).files].some(x => isHidden(x.name));
+  for (const id of ["second", "photo", "pose"]) if (holds(id)) document.querySelector(`.picked button[data-field=${id}]`).click();
+  if (holds("toolFiles") || meant($("bigLink").href)) {
+    $("toolFiles").value = "";
+    chooseFiles(false);
+    $("bigLink").hidden = $("toolFound").hidden = $("toolPicks").hidden = true;
+  }
+  if (!$("explorer").open) for (const pane of panes) for (const box of [pane.tree, pane.list]) box.replaceChildren(); // an open one is drawn anew
+  for (const img of document.images) if (meant(img.src) && !$("panes").contains(img)) {
+    img.closest("dialog[open]")?.close();
+    img.removeAttribute("src");
+  }
 }
 
 // Day, model, LoRAs and searchable text of each picture
@@ -7174,7 +7327,7 @@ const countPictures = () => { const all = pictures.filter(name => isTrashed(name
   folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : folder.startsWith("n:") ? "Alle Bilder liegen in Unterordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
   : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
-const listPictures = async () => (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x));
+const listPictures = async () => { await knowPrivate(); return (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x) && !isHidden(x)); };
 // In the bin view the same symbol really deletes, after a question
 const nameBin = (bin, name) => { bin.title = folder === "trash" ? "Endgültig löschen" : "In den Papierkorb"; bin.ariaLabel = `${name}: ${bin.title}`; };
 function pictureBox(name) {
@@ -7237,8 +7390,9 @@ async function loadGallery() {
   showSelection();
   if (!$("gallery").open) return false;
   $("galleryInfo").textContent = "Wird geladen …";
+  privacyKnown = null; // read again
   try {
-    await Promise.allSettled([favourites.load(), folders.load(), trash.load(), pageSettings.load()]); // saving reports it
+    await Promise.allSettled([favourites.load(), knowPrivate(), trash.load(), pageSettings.load()]); // saving reports it
     folder = pageSettings.all.startFolder ?? folder;
     readFolders();
     pictures = await listPictures();
@@ -7343,6 +7497,7 @@ function showPanes() {
       row.ariaExpanded = more ? String(!pane.closed.has(path)) : null;
       row.ariaSelected = String(place === key);
       row.querySelector(".twist").textContent = more ? "▸" : "";
+      row.querySelector(".shut").hidden = !isPrivate(path);
       row.querySelector(".number").textContent = counts.get(place) ?? 0;
       return row;
     }));
@@ -7361,6 +7516,11 @@ function showPanes() {
       return tile;
     })]));
     part(".rename").disabled = part(".remove").disabled = !pathOf(key);
+    const top = privateNames().find(x => x !== pathOf(key) && isBelow(pathOf(key), x));
+    part(".lock").hidden = !!privacy.all.hidden;
+    part(".lock").disabled = !pathOf(key) || !!top;
+    part(".lock").ariaPressed = String(isPrivate(pathOf(key)));
+    part(".lock").title = top ? `Liegt im privaten Ordner „${readablePath(top)}“` : "Mit allen Unterordnern. Alt+P blendet private Ordner aus und wieder ein";
     part(".every").disabled = !shown.length;
     part(".bin").disabled = !pane.marked.size;
     part(".bin").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
@@ -7373,9 +7533,10 @@ function showPanes() {
 function treeRow(pane, place) {
   const row = Object.assign(document.createElement("div"), { role: "treeitem", tabIndex: -1, draggable: !!pathOf(place), title: placeName(place), onclick: () => openPane(pane, place) });
   row.dataset.place = place;
-  row.append(...["twist", "label", "number"].map(className => Object.assign(document.createElement("span"), { className })));
+  row.append(...["twist", "label", "shut", "number"].map(className => Object.assign(document.createElement("span"), { className })));
   row.children[0].ariaHidden = "true";
   row.children[0].onclick = e => { if (row.ariaExpanded) { e.stopPropagation(); foldTree(pane, pathOf(place), row.ariaExpanded === "true"); } };
+  row.children[2].innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="privat"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   row.children[1].textContent = pathOf(place) ? lastPart(pathOf(place)) : placeName(place);
   return row;
 }
@@ -7575,6 +7736,15 @@ const explorerActions = {
   async remove(pane) {
     if (!await deleteFolder(pathOf(pane.key))) return;
     undoSteps.length = 0; // the steps before may name the folder that is gone
+    showPanes();
+  },
+  async lock(pane) {
+    const path = pathOf(pane.key), on = !isPrivate(path);
+    try {
+      await privacy.change(all => { all.folders = [...(all.folders ?? []).filter(x => x !== path), ...on ? [path] : []]; });
+      sayInExplorer(on ? `„${lastPart(path)}“ ist jetzt privat, mit allen Unterordnern. Alt+P blendet private Ordner aus und wieder ein.` : `„${lastPart(path)}“ ist nicht mehr privat.`);
+      otherWindows.postMessage("");
+    } catch { sayInExplorer("Das ließ sich nicht speichern. Läuft das Programm noch?"); }
     showPanes();
   },
   every(pane) {
@@ -8454,7 +8624,7 @@ function keep(order) {
 }
 const forget = order => { keepQueue = keepQueue.then(() => inDb(all => all.delete(order.id))).catch(() => {}); };
 async function restoreOrders() {
-  await Promise.all([lorasReady, samplersReady, trash.load()]);
+  await Promise.all([lorasReady, samplersReady, trash.load(), knowPrivate().catch(() => {})]);
   const { key } = await orderKey();
   const left = await navigator.locks.request("mAIndory-restore", async () => {
     const open = new Set((await navigator.locks.query()).held.map(x => x.name)), found = (await inDb(all => all.getAll())).filter(x => x.page === pageBefore || !open.has(x.page));
@@ -8463,7 +8633,7 @@ async function restoreOrders() {
   });
   for (const { id, iv, data } of left) try {
     const saved = unpack(iv ? await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data) : data), whole = newOrder(saved.kind, saved.data);
-    saved.made = saved.made?.filter(x => !isTrashed(new URL(x.url, location).searchParams.get("filename")));
+    saved.made = saved.made?.filter(x => { const name = new URL(x.url, location).searchParams.get("filename"); return !isTrashed(name) && !isHidden(name); });
     const order = Object.assign(saved.only ? once(whole, saved.only) : whole, { id, kept: true });
     Object.assign(order.saved, saved);
     waiting.push(order);

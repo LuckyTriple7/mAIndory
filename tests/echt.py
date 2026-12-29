@@ -285,12 +285,13 @@ def main():
         assert not [x for x in base.rglob("*.neu")] and (folder / "001.png").read_bytes().startswith(b"\x89PNG")
 
         # Password, after a new start
-        assert ask("/api/mAIndory/password", {"old": "", "new": "abc"})[0] == 400
+        assert ask("/api/mAIndory/password", {"old": "", "new": "abc"})[0] == 400 and good("/api/mAIndory/reveal", {}) == {"password": False}
         assert ask("/api/mAIndory/password", {"old": "", "new": "geheim1"})[0] == 200
+        assert good("/api/mAIndory/reveal", {}) == {"password": True} and ask("/api/mAIndory/reveal", {"password": "falsch"})[0] == 400 and good("/api/mAIndory/reveal", {"password": "geheim1"}) == {}
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
         assert all(b"mAIndory ist gesperrt" in good(f"/extensions/mAIndory/{x}.html") for x in ("index", "editor"))
-        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space",
+        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
                      "/mAIndory/settings", "/api/mAIndory/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/mAIndory/../../view", "/mAIndory/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/api/prompt", {"prompt": make})[0] == ask("/api/mAIndory/password", {"old": "", "new": ""})[0] == ask("/api/mAIndory/vault", {"action": "decrypt"})[0] == 423
