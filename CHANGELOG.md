@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.87.0.0] - 2026-12-30
+### Chat
+- Neu: Chats bleiben gespeichert. Unter **Gespeicherte Chats** lassen sie sich wieder öffnen und fortsetzen, auch nach einem Neustart.
+- Neu: **Löschen** entfernt den geöffneten Chat, **Alle löschen** alle auf einmal.
+
 ## [0.86.1.2] - 2026-12-30
 ### Absturz
 - Behoben: Nach manchen Fehlern der Grafikkarte, zum Beispiel „illegal memory access“, blieb mAIndory beendet und schrieb keine `absturz.txt`. Jetzt prüft es nach so einem Fehler, ob die Grafikkarte noch antwortet. Wenn nicht, schreibt es die Datei und startet neu.

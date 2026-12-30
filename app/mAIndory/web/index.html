@@ -233,8 +233,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #stageBox { margin-top: 20px; }
 #stage { display: block; width: 100%; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); cursor: grab; touch-action: none; }
 #stage:active { cursor: grabbing; }
-#stageKept { display: flex; flex-wrap: wrap; gap: 8px; }
-#stageKept select { flex: 1 1 160px; width: auto; }
+#stageKept, #chatKept { display: flex; flex-wrap: wrap; gap: 8px; }
+#stageKept select, #chatKept select { flex: 1 1 160px; width: auto; }
 #stageWho { display: flex; flex-wrap: wrap; gap: 8px; }
 #stageWho button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
 #stageWho button:not([id])::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #3d85c6; }
@@ -1510,7 +1510,9 @@ document.getElementById("splash").focus();
 </dialog>
 <dialog id="chat" aria-labelledby="chatTitle">
   <h2 id="chatTitle">Chat</h2>
-  <p id="chatHelp">Gemma 4 von Google, läuft nur auf diesem Rechner. Der Verlauf wird nicht gespeichert und ist nach dem Neuladen der Seite weg.</p>
+  <p id="chatHelp">Gemma 4 von Google, läuft nur auf diesem Rechner. Auch die Chats werden nur hier gespeichert.</p>
+  <label for="chatList">Gespeicherte Chats</label>
+  <div id="chatKept"><select id="chatList" autocomplete="off"><option value="">Neuer Chat</option></select><button type="button" id="chatDelete" hidden>Löschen</button><button type="button" id="chatDeleteAll" hidden>Alle löschen</button></div>
   <div id="chatLines" role="log" tabindex="0" aria-label="Verlauf"></div>
   <form id="chatForm">
     <div id="chatPicture" hidden><img alt="Angehängtes Bild"><button type="button">Entfernen</button></div>
@@ -1560,7 +1562,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.86.1.2</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.87.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4379,7 +4381,34 @@ const CHAT_RULES = `Du bist der Chat von mAIndory, einem Programm, das auf dem R
 - Sollst du einen Prompt schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
 - Du selbst kannst keine Bilder erzeugen und nicht ins Internet. Weißt du etwas nicht sicher, dann sag das.
 - Sag bei Bildern nie, wer eine Person ist.`;
-let turns = [], chatPicture = "", chatJob = null;
+// Every talk by its number: { changed: time of the last answer, turns }
+const chats = loraStore("chats.json");
+let turns = [], chatPicture = "", chatJob = null, chatId = ""; // no number: not saved yet
+function chatTitle(id) {
+  const text = chats.all[id].turns[0].text.replace(/\s+/g, " ");
+  return text.length > 60 ? text.slice(0, 60) + "…" : text;
+}
+// A talk about a hidden picture is left out
+const listedChats = () => Object.keys(chats.all).filter(id => !chats.all[id].turns.some(x => x.picture && isHidden(x.picture))).sort((a, b) => chats.all[b].changed - chats.all[a].changed);
+function listChats() {
+  const ids = listedChats();
+  if (!ids.includes(chatId)) chatId = ""; // deleted in another window
+  $("chatList").replaceChildren(new Option("Neuer Chat", ""), ...ids.map(id => new Option(`${chatTitle(id)} · ${new Date(chats.all[id].changed).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`, id)));
+  $("chatList").value = chatId;
+  $("chatDelete").hidden = !chatId;
+  $("chatDeleteAll").hidden = !ids.length;
+}
+async function saveChat() {
+  const kept = turns, id = chatId || String(Date.now());
+  await chats.change(all => { all[id] = { changed: Date.now(), turns: kept }; });
+  if (turns === kept) chatId = id; // a new one may have been started meanwhile
+  listChats();
+}
+async function deleteChats(ids) {
+  try { await chats.change(all => { for (const id of ids) delete all[id]; }); } catch { $("chatInfo").textContent = "Das Löschen hat nicht geklappt. Läuft das Programm noch?"; return; }
+  if (ids.includes(chatId)) newChat();
+  listChats();
+}
 function chatLine({ who, text, picture }) {
   const line = document.createElement("div");
   if (who === "user") line.className = "mine";
@@ -4398,7 +4427,7 @@ function attachPicture(name) {
   if (name) $("chatPicture").firstElementChild.src = smallUrl(name);
 }
 function showChat() {
-  $("chatGo").hidden = $("chatPick").disabled = !!chatJob;
+  $("chatGo").hidden = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
   $("chatStop").hidden = !chatJob;
   $("chatStop").disabled = false;
 }
@@ -4406,6 +4435,8 @@ function newChat() {
   if (chatJob) cancel(chatJob);
   chatJob = null;
   turns = [];
+  chatId = "";
+  listChats();
   $("chatLines").replaceChildren();
   $("chatText").value = $("chatInfo").textContent = "";
   attachPicture("");
@@ -4419,7 +4450,10 @@ $("chatOpen").onclick = async () => {
   try {
     await findChatModels();
     if (!chatModels.length) said = NO_CHAT;
-  } catch (err) { said = err.message; }
+    await knowPrivate();
+    await chats.load();
+    listChats();
+  } catch (err) { said = err.message || "Die gespeicherten Chats konnten nicht geladen werden. Läuft das Programm noch?"; }
   if (!chatJob) $("chatInfo").textContent = said;
 };
 $("chatText").onkeydown = e => {
@@ -4450,6 +4484,7 @@ $("chatForm").onsubmit = async e => {
     lines[1].replaceWith(chatLine(answer));
     list.scrollTop = list.scrollHeight;
     info.textContent = "";
+    await saveChat().catch(() => { if (chatJob === job) info.textContent = "Der Chat konnte nicht gespeichert werden. Läuft das Programm noch?"; });
   } catch (err) {
     if (chatJob !== job) return;
     for (const x of lines) x.remove();
@@ -4472,6 +4507,25 @@ $("chatPick").onclick = async () => {
   $("chatText").focus();
 };
 $("chatPicture").lastElementChild.onclick = () => { attachPicture(""); $("chatText").focus(); };
+$("chatList").onchange = async () => {
+  const id = $("chatList").value, info = $("chatInfo");
+  if (!id) return newChat();
+  try {
+    const there = new Set(await listPictures());
+    if (chatJob) return listChats(); // asked something meanwhile
+    turns = chats.all[id].turns.map(x => ({ ...x, picture: there.has(x.picture) ? x.picture : "" })); // a picture deleted since then could not be loaded
+    chatId = id;
+    $("chatLines").replaceChildren(...turns.map(chatLine));
+    $("chatLines").scrollTop = $("chatLines").scrollHeight;
+    info.textContent = "";
+  } catch { info.textContent = "Der Chat konnte nicht geöffnet werden. Läuft das Programm noch?"; }
+  listChats();
+};
+$("chatDelete").onclick = () => { if (confirm(`Chat „${chatTitle(chatId)}“ löschen? Rückgängig machen lässt sich das nicht.`)) deleteChats([chatId]); };
+$("chatDeleteAll").onclick = () => {
+  const ids = listedChats();
+  if (confirm(`${ids.length === 1 ? "Den gespeicherten Chat" : `Alle ${ids.length} gespeicherten Chats`} löschen? Rückgängig machen lässt sich das nicht.`)) deleteChats(ids);
+};
 $("chatNew").onclick = () => { newChat(); $("chatText").focus(); };
 $("chatClose").onclick = () => $("chat").close();
 $("chat").onclose = letGo;
@@ -8005,7 +8059,7 @@ const GOALS = [
   ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+M"],
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
-  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki", "chatOpen", "Alt+C"],
+  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen", "chatOpen", "Alt+C"],
   ["Sprachmodell für den Chat", "Einstellungen", "gemma", "chatModel"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+E"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
@@ -8688,6 +8742,7 @@ function clearPrivate() {
   const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
   for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit", "groupEdit", "describer", "chat"]) if ($(id).open) $(id).close(); // they list names
   if ([chatPicture, chatJob?.picture, ...turns.map(x => x.picture)].some(x => x && isHidden(x))) newChat();
+  listChats();
   $("notes").hidden = true;
   $("defaultInfo").textContent = "";
   // What a picture was made with; read again it says "Private LoRA"

@@ -3154,6 +3154,13 @@ def test_chat():
         assert second["clip"] == first["clip"] and second["photo0"]["inputs"]["image"] == name + " [output]" and second["answer"]["inputs"]["images.image1"] == ["photo0", 0]
         assert "<|turn>model\nHallo<turn|>" in second["answer"]["inputs"]["prompt"] and page.is_hidden("#chatPicture")
         assert not [x for x in k.posts if x[0] == "/free"], "it stays loaded"
+        # It is kept, and opened again it goes on
+        assert [len(x["turns"]) for x in k.stored["/userdata/chats.json"].values()] == [4]
+        page.click("#chatNew")
+        assert page.locator("#chatLines p").count() == 0 and page.is_hidden("#chatDelete")
+        page.select_option("#chatList", index=1)
+        page.wait_for_function("turns.length === 4")
+        assert page.locator("#chatLines p").all_inner_texts()[-1] == "Zwei" and page.locator("#chatLines img").count() == 1
         page.evaluate("window.confirm = () => true")
         page.locator("#chatLines button", has_text="Als Prompt").last.click()
         assert k.value("#scene") == "Zwei" and page.is_hidden("#chat")
@@ -3166,6 +3173,11 @@ def test_chat():
         page.wait_for_function("document.querySelector('#chatInfo').textContent.includes('läuft nicht mehr')")
         page.click("#chatClose")
         page.unroute("**/api/object_info/CLIPLoader")
+        page.keyboard.press("Alt+c")
+        page.click("#chatDelete")
+        page.wait_for_function("!turns.length && document.querySelector('#chatList').options.length === 1")
+        assert k.stored["/userdata/chats.json"] == {}
+        page.click("#chatClose")
 
         # The description, first of a picture made from text, then of a photo
         k.answer = "Ein Strand"
