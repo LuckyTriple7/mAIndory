@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.86.1.2] - 2026-12-30
+### Absturz
+- Behoben: Nach manchen Fehlern der Grafikkarte, zum Beispiel „illegal memory access“, blieb mAIndory beendet und schrieb keine `absturz.txt`. Jetzt prüft es nach so einem Fehler, ob die Grafikkarte noch antwortet. Wenn nicht, schreibt es die Datei und startet neu.
+
 ## [0.86.1.1] - 2026-12-30
 ### Chat
 - Behoben: Der Chat und **Bild beschreiben** brachten mAIndory beim ersten Wort zum Absturz. Schuld war der Compiler von ComfyUI, ein Beschleuniger. Er ist jetzt für Gemma 4 aus, für Bilder bleibt er an.

@@ -10,8 +10,9 @@ import psutil
 
 class Errors(logging.Handler):
     """Keeps the last errors ComfyUI reports with their way through the program: the first one tells the cause, the worker often dies of a later one. Other messages could quote a prompt."""
-    def __init__(self, step):
+    def __init__(self, step, check=lambda: None):
         super().__init__(logging.ERROR)
+        self.check = check  # looks after an error of the driver whether the card still answers
         self.step = step  # asked at once: ComfyUI forgets it before the worker dies
         self.last = collections.deque(maxlen=3)
 
@@ -20,6 +21,8 @@ class Errors(logging.Handler):
             text = record.getMessage()
             if text.startswith("Traceback"):
                 self.last.append(f"{time.strftime('%H:%M:%S')}, Schritt {self.step() or 'unbekannt'}:\n{text}")
+                if "CUDA error" in text:
+                    self.check()
         except Exception:
             self.handleError(record)  # like every handler: a wrong message must not stop the program
 

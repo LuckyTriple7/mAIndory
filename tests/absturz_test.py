@@ -13,13 +13,16 @@ import absturz
 
 def check():
     folder = tempfile.mkdtemp(prefix="mAIndory-test-")
-    errors, log = absturz.Errors(lambda: "prompt"), logging.getLogger("mAIndory-test")
+    checks = []
+    errors, log = absturz.Errors(lambda: "prompt", lambda: checks.append(len(errors.last))), logging.getLogger("mAIndory-test")
     log.propagate = False
     log.addHandler(errors)
     try:
         path = os.path.join(folder, "absturz.txt")
         log.error("Failed to validate prompt: Ein Geheimnis")
         log.error("Traceback (most recent call last):\nRuntimeError: CUDA error: unknown error")
+        log.error("Traceback (most recent call last):\nValueError: etwas anderes")
+        assert checks == [1], "only a driver error asks the card, after it was noted"
         try:
             raise RuntimeError("das Ende" + "x" * 1000)
         except RuntimeError as err:

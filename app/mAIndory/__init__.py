@@ -699,24 +699,36 @@ async def get_space(request):
 # start.ps1 starts it on this exit code.
 RESTART = 75
 report_thread = threading.excepthook
-errors = absturz.Errors(lambda: PromptServer.instance.last_node_id)
-logging.getLogger().addHandler(errors)
+
+
+def end(error):
+    try:
+        cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu")
+        absturz.write(os.path.join(HOME, "absturz.txt"), error, PromptServer.instance.last_node_id, errors.last, cards)
+    except Exception as err:  # starting again matters more
+        print("absturz.txt:", err)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(RESTART)
 
 
 def end_without_worker(crash):
     report_thread(crash)
     if crash.thread and "prompt_worker" in crash.thread.name:
-        try:
-            cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu")
-            absturz.write(os.path.join(HOME, "absturz.txt"), crash.exc_value, PromptServer.instance.last_node_id, errors.last, cards)
-        except Exception as err:  # starting again matters more
-            print("absturz.txt:", err)
-        sys.stdout.flush()
-        sys.stderr.flush()
-        os._exit(RESTART)
+        end(crash.exc_value)
+
+
+def end_without_card():
+    """If the driver error sticks, ComfyUI's next clean-up aborts the whole process, too hard for the hook above. So it ends here, in order."""
+    try:
+        torch.cuda.synchronize()
+    except RuntimeError as err:
+        end(err)
 
 
 threading.excepthook = end_without_worker
+errors = absturz.Errors(lambda: PromptServer.instance.last_node_id, end_without_card)
+logging.getLogger().addHandler(errors)
 
 
 async def always_fresh(request, response):
