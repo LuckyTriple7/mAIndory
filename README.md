@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.71.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.71.2.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -301,7 +301,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. mAIndory prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
-3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Darauf sollte die Figur vom Kopf bis zu den Füßen zu sehen sein, mit Platz über dem Kopf und in weichem Licht. Auch dieses Bild muss in mAIndory aus Text entstanden sein. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann ankreuzen, welche Bilder entstehen sollen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht:
+3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Darauf sollte die Figur vom Kopf bis zu den Füßen zu sehen sein, mit Platz über dem Kopf und in weichem Licht. Auch dieses Bild muss in mAIndory aus Text entstanden sein. Nahaufnahmen vom Gesicht entstehen weiter nur aus dem Porträt. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann ankreuzen, welche Bilder entstehen sollen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht:
    - **Alltag** (24): Gesicht, Oberkörper und ganze Figur mit wechselnder Kleidung und Umgebung
    - **Unterwäsche** (8): schlicht und einfarbig, nur für erwachsene Figuren
    - **Körper rundherum** (7): die ganze Figur von allen Seiten. Geht nur mit einem Bild vom ganzen Körper.

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.71.2.0] - 2026-12-30
+### Trainingsbilder
+- Behoben: Mit einem **Bild mit dem ganzen Körper** war die Figur auf Nahaufnahmen manchmal doppelt zu sehen. Porträts entstehen jetzt nur noch aus dem Gesichtsbild, auch mit **Durch neues ersetzen** bei älteren Bildern.
+
 ## [0.71.1.0] - 2026-12-30
 ### Oberfläche
 - Behoben: Das grüne ✓ und die Bewertung ★, ? und ✕ stehen jetzt in allen Listen mit Modellen und LoRAs: in den Einstellungen, bei **Charaktere** und **Szenen**, **Gesicht verschönern**, **Zwei Figuren**, beim Vergleichen, Filtern, Bearbeiten von Presets und Übernehmen von Einstellungen.

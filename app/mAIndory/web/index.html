@@ -1441,7 +1441,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.71.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.71.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1994,6 +1994,9 @@ function stageText(places, width, height) {
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
+const FACE_AND_BODY = SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. ";
+// Scenes that start like this are made from the face alone: the body picture pulled the camera back and was sometimes painted in beside the person
+const PORTRAIT = "close-up portrait";
 // Scenes that start like this show only a part of the body, in runs from before 0.34. They are made from the body picture alone: with the face as an original, a portrait came out
 const CLOSE_VIEW = "close view of only";
 const BODY_PART = "A close photo of one part of the body of the person from the picture. The picture is cropped so that only this part fills the whole frame.";
@@ -2002,6 +2005,17 @@ const bodyPart = base => `${BODY_PART} It is the same body with the same build, 
 const ALONE = "One single picture of only one person, alone, shown once and centered.";
 const ROOM = { "full body": " The camera is far away, so the whole figure from the hair to the soles of the feet is small in the middle of the picture, with wide empty space above the head and below the feet.", "upper body": " The camera is a little further away, so there is wide empty space above the head." };
 const roomFor = (base, scene = "") => base.includes(ALONE) && ROOM[Object.keys(ROOM).find(start => scene.startsWith(start))] || "";
+// Takes the body picture out of a stored order
+function faceOnly(g) {
+  const words = g.prompt.inputs, field = "text" in words ? "text" : "prompt", edit = g.edit?.inputs ?? {};
+  words[field] = words[field].replace(FACE_AND_BODY, "");
+  if (edit.source_latent_b) Object.assign(edit, { ref_boost_a: 1, ref_position: edit.ref_boost >= PINNED ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" });
+  for (const { inputs } of Object.values(g)) for (const [key, from] of Object.entries(inputs)) {
+    if (from?.[0] === "edit2") inputs[key] = ["edit", 0];
+    if (["photo2", "source2"].includes(from?.[0])) delete inputs[key];
+  }
+  for (const key of ["photo2", "source2", "edit2"]) delete g[key];
+}
 const isBodyPart = g => (g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? "").startsWith(BODY_PART);
 // The likeness is a number from 1 to 4. Presets and orders saved before 0.59 only know true (3) and false (2)
 function likeOf(saved) { return saved === true ? 3 : Math.min(4, Math.max(1, Number(saved) || 2)); }
@@ -6314,7 +6328,7 @@ async function loadRun(names) {
     return g && { name, g, title: g.save._meta.title };
   }))).filter(Boolean);
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
-  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own[0] ?? rows[0], x = settingsOf(g), scene = Object.values(ROOM).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
+  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own.find(y => y.g.photo2) ?? own[0] ?? rows[0], x = settingsOf(g), scene = Object.values(ROOM).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
   await trainQueue;
   await trainStore.load().catch(() => {}); // then it asks
@@ -6415,7 +6429,9 @@ function remakeOrder({ g, name, text, files }, { after, begin, done, failed } = 
         words[field] = words[field].replace(old, () => text);
         next.save._meta.title = text;
       }
+      if (next.photo2 && words[field].includes(FACE_AND_BODY) && text.startsWith(PORTRAIT)) faceOnly(next);
       for (const [key, file] of Object.entries(files)) {
+        if (!next[key]) continue;
         const sent = await upload(file, size ? size.width * size.height / 2 ** 20 : (words.resolution / 1024) ** 2, key === "photo" ? "eingabe.png" : "eingabe2.png");
         if (!sent.invented) throw new Error("Die Vorlage ist nicht aus Text entstanden.");
         next[key].inputs.image = sent.name;
@@ -7184,7 +7200,7 @@ $("seriesForm").onsubmit = async e => {
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}${ALONE} It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+  if (await fillSeries(`${files ? FACE_AND_BODY : ""}${ALONE} It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // 3 lays the original onto the new picture: good for a face, but a whole figure keeps its pose. 2 shows the figure twice now and then
     region ? 2 : 3, files))
     showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
@@ -9233,7 +9249,8 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
-        text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
+        face = base.includes(FACE_AND_BODY) && ownScenes[Math.floor(at / each)]?.startsWith(PORTRAIT),
+        text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : face ? base.replace(FACE_AND_BODY, "") : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (body) chosen[0] = 2; // a strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       // LoRAs named by the scene or the drawn line, for this picture only; a ticked one keeps its strength
@@ -9241,7 +9258,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       chosen[4] = [...chosen[4], ...[...more.values()].filter(x => !pair?.includes(x.name) && !chosen[4].some(y => y.name === x.name))];
       const value = values?.list[i % k], shown = value && `${value}${values.id === "steps" ? " Schritte" : ""}`;
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at], ...named.flatMap(x => x.notes)].filter(Boolean).join(" · ");
-      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
+      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body || face ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
         value: value && { id: values.id, slot: values.slot, model: settings[5], value: String(value), shown } };
     },
   };

@@ -2206,6 +2206,20 @@ def test_ganzer_koerper():
         page.click("#variants button >> nth=0")
         again, = k.create(button="#again")
         right(again, full, "again")
+        # Portraits need no body: with it the camera moved back and the figure was sometimes there twice. A stored one with both loses it when it is made again
+        portrait = "close-up portrait, laughing"
+        page.fill("#scenes", portrait + "\n" + lines[0])
+        for model in (FLUX, KLEIN, QWEN, KREA):
+            page.select_option("#model", model)
+            close, both = k.create(jobs=2)
+            assert both["photo2"] and "same single person" in words(both), (model, both)
+            assert "photo2" not in str(close) and "source2" not in str(close) and close["photo"]["_meta"]["source"] == face and "image 1" not in words(close) and portrait in words(close), (model, close)
+            old = page.evaluate("([g, line, portrait]) => { const words = g.prompt.inputs, field = 'text' in words ? 'text' : 'prompt'; words[field] = words[field].replace(line, portrait).replace(ROOM['full body'], ''); faceOnly(g); return g; }", [both, lines[0], portrait])
+            for x in (old, close):
+                del x["save"], x["sample"]["inputs"]["seed"]
+            assert old == close, (model, old, close)
+        page.fill("#scenes", "\n".join([lines[-1], lines[0], portrait]))
+        k.create(jobs=3)
         k.open()
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         k.gallery()
@@ -2213,7 +2227,10 @@ def test_ganzer_koerper():
         page.select_option("#byRun", index=2)
         page.click("#runOpen")
         k.wait_text("#notes", "Trainingslauf mit")
-        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and "same single person" in k.value("#scene") and set(k.value("#scenes").split("\n")) == {lines[0], lines[-1]}
+        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and "same single person" in k.value("#scene") and set(k.value("#scenes").split("\n")) == {lines[0], lines[-1], portrait}
+        page.click(f'#variants button[title="{portrait}"]')
+        again, = k.create(button="#again")
+        assert "photo2" not in again and again["photo"]["_meta"]["source"] == face and "image 1" not in words(again), again
         page.click(f'#variants button[title="{lines[-1]}"]')
         again, = k.create(button="#again")
         right(again, full, "loaded")
