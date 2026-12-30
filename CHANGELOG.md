@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.82.0.0] - 2026-12-30
+### Speicher
+- Neu: Häkchen **Vor jedem neuen Auftrag automatisch** unter **Speicher freigeben**. Ab Werk ist es aus. Bei mehreren Bildern wird nur einmal am Anfang freigegeben. **Nochmal erstellen** und **Durch neues ersetzen** lösen es nicht aus, und wenn in einem anderen Fenster gerade ein Bild entsteht, fällt es aus.
+
 ## [0.81.0.0] - 2026-12-30
 ### Auslastung
 - Neu: Der Balken für den RAM wird über 90 % rot und blinkt über 95 %. Die Temperatur der Grafikkarte wird über 80 °C rot und blinkt ab 85 °C. Sind die Animationseffekte in Windows ausgeschaltet, bleibt es rot ohne Blinken.

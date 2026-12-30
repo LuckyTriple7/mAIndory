@@ -2605,6 +2605,33 @@ def test_auslastung():
             assert [x[0] for x in found] == marked and all(" °C" in x[1] or x[1].startswith("RAM") for x in found), found
 
 
+def test_speicher_vor_auftrag():
+    """Emptied once before a new order if wanted, but not between its pictures nor for one made again."""
+    with maindory() as k:
+        page, freed = k.page, lambda: [x[0] for x in k.posts].count("/free")
+        k.create("Ein Baum")
+        assert freed() == 0 and not page.is_checked("#freeFirst")
+        page.check("#freeFirst")
+        k.wait_text("#freeInfo", "Gespeichert")
+        assert k.stored["/userdata/page-settings.json"] == {"freeFirst": True}
+        k.open()
+        assert page.is_checked("#freeFirst")
+        page.select_option("#count", "3")
+        k.create("Ein Baum", jobs=3)
+        assert freed() == 1
+        page.click("#again")
+        page.wait_for_function("!working && document.querySelectorAll('#variants button').length === 4")
+        assert freed() == 1
+        k.running = True  # another window is at work
+        assert page.evaluate("freeMemory()") is False and freed() == 1
+        k.running = False
+        page.uncheck("#freeFirst")
+        page.wait_for_function("!pageSettings.all.freeFirst")
+        page.select_option("#count", "1")
+        k.create("Ein Baum")
+        assert freed() == 1
+
+
 def test_werte_vergleichen():
     """One picture per value, everything else alike; the best one becomes the default of the model."""
     with maindory() as k:

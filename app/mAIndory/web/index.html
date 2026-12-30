@@ -953,6 +953,7 @@ document.getElementById("splash").focus();
 <label class="check"><input type="checkbox" id="notify" autocomplete="off"> Meldung am PC, wenn alles fertig ist</label>
 <p id="notifyInfo" role="status"></p>
 <div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
+<label class="check" title="Nur einmal am Anfang, auch bei vielen Bildern. Das erste Bild dauert dann etwas länger. „Nochmal erstellen“ und „Durch neues ersetzen“ lösen es nicht aus."><input type="checkbox" id="freeFirst" autocomplete="off"> Vor jedem neuen Auftrag automatisch</label>
 </section>
 </main>
 <section>
@@ -1452,7 +1453,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.81.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.82.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2563,6 +2564,7 @@ async function listLoras() {
     showFamily();
     await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
     markStart();
+    $("freeFirst").checked = !!pageSettings.all.freeFirst;
     // Also after a reload: the browser does not reliably bring back what was chosen
     const start = begun ? null : [...$("model").options].find(o => o.value === pageSettings.all.startModel);
     if (start && !start.disabled && !start.selected) {
@@ -5359,17 +5361,25 @@ const lockFree = new MutationObserver(() => {
   if ($("free").disabled) $("freeInfo").textContent = "";
 });
 for (const id of ["refine", "toolGo"]) lockFree.observe($(id), { attributeFilter: ["disabled"] });
+// Returns whether it was possible: another window may be at work
+async function freeMemory() {
+  const queue = await api("/api/queue");
+  if (queue.queue_running.length || queue.queue_pending.length) return false;
+  const answer = await fetch("/api/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true,"free_memory":true}' });
+  if (!answer.ok) throw new Error();
+  return true;
+}
 $("free").onclick = async () => {
   try {
-    const queue = await api("/api/queue"); // another window may be at work
-    if (queue.queue_running.length || queue.queue_pending.length) {
-      $("freeInfo").textContent = "Gerade läuft noch ein Auftrag. Versuche es danach noch einmal.";
-      return;
-    }
-    const answer = await fetch("/api/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true,"free_memory":true}' });
-    if (!answer.ok) throw new Error();
-    $("freeInfo").textContent = "VRAM und RAM werden geleert. Das nächste Bild braucht länger, weil das Modell neu geladen wird.";
+    $("freeInfo").textContent = await freeMemory() ? "VRAM und RAM werden geleert. Das nächste Bild braucht länger, weil das Modell neu geladen wird." : "Gerade läuft noch ein Auftrag. Versuche es danach noch einmal.";
   } catch { $("freeInfo").textContent = "Das hat nicht geklappt. Läuft das Programm noch?"; }
+};
+$("freeFirst").onchange = async () => {
+  try {
+    await pageSettings.save("freeFirst", $("freeFirst").checked);
+    $("freeInfo").textContent = "Gespeichert.";
+  } catch { $("freeInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  $("freeFirst").checked = !!pageSettings.all.freeFirst;
 };
 
 // The picture of the output folder a graph starts from, or undefined
@@ -7395,7 +7405,7 @@ const GOALS = [
   ["Collage", "Tools", "nebeneinander beschriftung", "collage"],
   ["Prompt auslesen", "Tools", "metadaten civitai", "read"],
   ["Bilder hinzufügen", "Meine Bilder", "importieren", "importGo"],
-  ["Speicher freigeben", "Unter dem Bild", "grafikkarte vram voll langsam", "free"],
+  ["Speicher freigeben", "Unter dem Bild", "grafikkarte vram voll langsam automatisch", "free"],
   ["Einstellungen", "Einstellungen", "zahnrad optionen", "settingsTitle"],
   ["Ordner für fertige Bilder", "Einstellungen", "speicherort", "iniBilder"],
   ["Zweiter Ordner für Modelle und LoRAs", "Einstellungen", "auslagern festplatte laufwerk", "iniModelle"],
@@ -9558,6 +9568,8 @@ async function work() {
     running = order;
     strangers ||= order.saved.kind === "maker";
     showWaiting();
+    // The program only empties its memory while nothing waits, so the order comes a moment later. A stopped program is reported by the order itself
+    if (pageSettings.all.freeFirst && !order.more && await freeMemory().catch(() => false)) await sleep(500);
     const { done, error } = await makePictures(order);
     running = null;
     made += done;
