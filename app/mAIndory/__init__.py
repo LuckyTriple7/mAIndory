@@ -28,7 +28,7 @@ from server import PromptServer
 
 from . import absturz
 from .family import detect_file
-from .schutz import HOME, entry, is_reserved, tresor, unbroken
+from .schutz import ARCHIVE, HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -158,16 +158,16 @@ def recycle(path, warn=0):
 
 
 def picture_path(name):
-    """Where a picture of the output folder lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
+    """Where a picture of the output folder or the archive lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
     folder = os.path.abspath(folder_paths.get_output_directory())
-    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else None
+    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else archived(name)
 
 
 def recycle_picture(name):
-    """Recycles one picture of the output folder; False if there is no such picture."""
+    """Recycles one picture of the output folder or the archive; False if there is no such picture."""
     path = picture_path(name)
     if path:
-        recycle(path)
+        recycle(path, 0x4000 if os.path.dirname(path) == ARCHIVE else 0)  # Windows asks if that drive has no bin
     return bool(path)
 
 
@@ -359,19 +359,17 @@ def clean_copy(source, target, clear=False):
 @unbroken
 def save_training(name, pictures):
     """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder, packs them also as <name>.zip and returns that folder."""
-    source = os.path.abspath(folder_paths.get_output_directory())
-    known = set(os.listdir(source))
-    # Only names the folder really contains, so no path can lead elsewhere
-    if not all(picture["name"] in known for picture in pictures):
+    sources = [picture_path(picture["name"]) for picture in pictures]
+    if not all(sources):
         raise LookupError
-    target = os.path.join(source, "Training", name)
+    target = os.path.join(os.path.abspath(folder_paths.get_output_directory()), "Training", name)
     if os.path.exists(target + ".zip"):
         raise FileExistsError
     os.makedirs(target)  # fails if it exists, so nothing is ever overwritten
     try:
-        for number, picture in enumerate(pictures, 1):
+        for number, (source, picture) in enumerate(zip(sources, pictures), 1):
             path = os.path.join(target, f"{number:03}")
-            clean_copy(os.path.join(source, picture["name"]), path + ".png")
+            clean_copy(source, path + ".png")
             with open(path + ".txt", "w", encoding="utf-8") as file:
                 file.write(" ".join(picture["text"].split()))
         shutil.make_archive(target, "zip", target)
@@ -517,13 +515,10 @@ for path in glob.glob(os.path.join(glob.escape(tempfile.gettempdir()), LEFT + "*
 def share(names, password, expires, downloads, keep):
     """Uploads pictures and returns what SkySend prints: its result, or its error. Without a valid login it opens the browser and waits."""
     global sharing
-    source = os.path.abspath(folder_paths.get_output_directory())
-    known = set(os.listdir(source))
-    # Only names the folder really contains, so no path can lead elsewhere
-    if not all(name in known and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) for name in names):
+    files = [picture_path(name) for name in names]
+    if not all(files):
         raise LookupError
     with tempfile.TemporaryDirectory(prefix=LEFT) as folder:
-        files = [os.path.join(source, name) for name in names]
         for number, path in enumerate(files):
             if not keep or key_id(path):
                 os.mkdir(os.path.join(folder, str(number)))  # a.png and a.jpg would both become a.png
@@ -659,6 +654,7 @@ def space():
         "encoders": paths("text_encoders", "vae"),
         "others": [folder_paths.models_dir, *paths(*(x for x in folder_paths.folder_names_and_paths if x != "custom_nodes"))],
         "training": [os.path.join(pictures, "Training")],
+        **({"archive": [ARCHIVE]} if ARCHIVE else {}),
         "pictures": [pictures],
         "uploads": [folder_paths.get_input_directory(), folder_paths.get_temp_directory()],
         "program": [folder_paths.base_path, *([sys.prefix] if sys.prefix.startswith(home + os.sep) else [])],  # a Python from elsewhere belongs to the computer

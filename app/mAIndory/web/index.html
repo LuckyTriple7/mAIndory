@@ -283,7 +283,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #folders .level { flex-basis: 100%; font-size: 13px; color: var(--second); }
 #folderTools select { width: auto; min-height: 32px; padding: 4px 8px; font-size: 13px; background: var(--raised); border-color: transparent; }
 /* Amber: these do something, the others are folders */
-#folderTools button, #folderTools select, #folderColorBox, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
+#folderTools button, #folderTools select, #folderColorBox, #folders :is([data-tag=trash], [data-tag=archive]) { --raised: light-dark(#f3dfba, #4d3b1c); }
 #folders .start { --blue: light-dark(#1f5fa8, #93bdf0); background: color-mix(in srgb, var(--blue) 22%, var(--raised)); }
 #folders .start[aria-pressed=true] { background: var(--blue); }
 /* A colour of its own, only as a tint, so the name stays readable with every one */
@@ -310,6 +310,10 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #star[aria-pressed=true] { background: var(--accent); color: var(--on); }
 #thumbs .restore { top: auto; bottom: 4px; }
 #thumbs:not(.trash) .restore { display: none; }
+/* Without a folder for it in the settings there is no archive */
+html:not(.archive) .toArchive { display: none; }
+/* ComfyUI only finds what lies in the folder of the pictures */
+#viewer.stored :is(#repaint, #widen, #cutOut, #cutFace), #viewer:not(.stored) #storedHint { display: none; }
 #thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
 #thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
 #thumbs > div:has(:checked) .open { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -1051,7 +1055,7 @@ document.getElementById("splash").focus();
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="archiveSelected" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
@@ -1134,9 +1138,10 @@ document.getElementById("splash").focus();
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="archiveShown" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
+  <p id="storedHint">Dieses Bild liegt im Archiv. Um es zu erweitern, etwas freizustellen oder einen Bereich zu ändern, hole es zuerst zurück.</p>
   <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
@@ -1150,7 +1155,7 @@ document.getElementById("splash").focus();
 <dialog id="zoom" aria-label="Bild in groß">
   <div id="zoomArea"><img id="zoomed" alt=""></div>
   <button type="button" id="zoomClose">Schließen</button>
-  <div id="zoomBar" hidden><span id="zoomInfo" role="status"></span><button type="button" id="zoomBin"></button></div>
+  <div id="zoomBar" hidden><span id="zoomInfo" role="status"></span><button type="button" id="zoomArchive" class="toArchive" title="Taste I">Ins Archiv</button><button type="button" id="zoomBin"></button></div>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
   <h2 id="painterTitle">Bereich ändern</h2>
@@ -1244,6 +1249,9 @@ document.getElementById("splash").focus();
     <label for="iniModelle">Zweiter Ordner für Modelle und LoRAs (optional)</label>
     <input id="iniModelle" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\KI\Modelle" aria-describedby="iniModelleInfo">
     <p id="iniModelleInfo">Zum Auslagern, zum Beispiel auf eine andere Festplatte. Der Ordner wird beim Speichern mit allen Unterordnern angelegt. Nach dem Neustart steht unter „Modelle und LoRAs ansehen“ neben jeder Datei ein Pfeil: → lagert sie aus, ← holt sie zurück.<br>Der erste Ordner bleibt immer: <b id="iniOwn"></b></p>
+    <label for="iniArchiv">Archivordner (optional)</label>
+    <input id="iniArchiv" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\mAIndory-Archiv" aria-describedby="iniArchivInfo">
+    <p id="iniArchivInfo">Für Bilder, die du behalten willst, aber nicht ständig brauchst. „Ins Archiv“ verschiebt sie hierher und verschlüsselt sie immer. Das Archiv wird erst gelesen, wenn du es öffnest. Denk bei deinem Backup auch an diesen Ordner.</p>
     <label for="iniSkySend">SkySend-Server zum Teilen (optional)</label>
     <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
     <label for="iniBranch">Neue Versionen von mAIndory</label>
@@ -1451,12 +1459,12 @@ document.getElementById("splash").focus();
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
   <div class="paneFilter" hidden><label>Modell<select class="byModel marked" autocomplete="off"></select></label><label>LoRA<select class="byLora marked" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
-  <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
+  <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="put toArchive" title="Taste I">Ins Archiv</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.83.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.84.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1476,6 +1484,7 @@ document.getElementById("splash").focus();
     <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
     <dt>Entf</dt><dd>Geöffnetes Bild oder angehakte Bilder in den Papierkorb von „Meine Bilder“, ohne Rückfrage</dd>
     <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb des PCs</dd>
+    <dt>I</dt><dd>Geöffnetes Bild oder angehakte Bilder ins Archiv verschieben, wenn in den Einstellungen ein Archivordner steht. Geht auch im Explorer</dd>
     <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
     <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
     <dt>F, E, B, A, W, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
@@ -1580,7 +1589,7 @@ async function attempt(info, action) {
   $(info).textContent = "";
   try { await action(); } catch (err) { $(info).textContent = err.message; } finally { buttons.forEach(x => { x.disabled = false; }); }
 }
-const INI = ["Bilder", "Modelle", "SkySend", "Branch"];
+const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch"];
 let vault = null, vaultWatch = false;
 function showVault() {
   const { available = true, on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
@@ -1601,7 +1610,7 @@ function showVault() {
     : `mAIndory fragt dann bei jedem Start danach und bleibt offen, bis du das Programm beendest. ${available ? "Deine Bilddateien schützt nur die Verschlüsselung oben." : "Deine Bilddateien schützt es nicht."}`;
 }
 async function readVault() {
-  vault = await ask("vault");
+  vault = await ask($("settings").open ? "vault?archive" : "vault"); // the keys of the archive are only looked at here
   showVault();
   if (vault.job.running) watchVault();
 }
@@ -1643,7 +1652,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   $("settings").scrollTop = 0;
   await attempt("iniInfo", async () => {
     const values = await ask("settings");
-    for (const name of INI) $("ini" + name).value = values[name];
+    for (const name of INI) $("ini" + name).value = values[name] ?? "";
     $("iniBranch").value ||= "main"; // empty means the same
     $("iniOwn").textContent = values.own ?? "ComfyUI\\models";
     await readVault();
@@ -1779,7 +1788,7 @@ $("updateCheck").onclick = async () => {
 };
 $("helpClose").onclick = () => $("help").close();
 const inGb = bytes => (bytes / 2 ** 30).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); // counted as Windows does
-const SPACE = { pictures: "Meine Bilder, auch im Papierkorb", training: "Trainingsbilder", models: "Modelle", loras: "LoRAs", encoders: "Textencoder und VAE", others: "Weitere Modelle", uploads: "Hochgeladenes und Zwischenbilder", program: "Programm (ComfyUI, Python)" };
+const SPACE = { pictures: "Meine Bilder, auch im Papierkorb", archive: "Archiv", training: "Trainingsbilder", models: "Modelle", loras: "LoRAs", encoders: "Textencoder und VAE", others: "Weitere Modelle", uploads: "Hochgeladenes und Zwischenbilder", program: "Programm (ComfyUI, Python)" };
 $("systemOpen").onclick = async () => {
   const fill = (id, rows) => $(id).replaceChildren(...rows.filter(([, value]) => value).flatMap(row => row.map((text, i) => Object.assign(document.createElement(i ? "dd" : "dt"), { textContent: text }))));
   const size = bytes => bytes < 2 ** 30 ? `${Math.ceil(bytes / 2 ** 20)} MB` : `${inGb(bytes)} GB`, files = n => `${n.toLocaleString("de-DE")} ${n === 1 ? "Datei" : "Dateien"}`;
@@ -1796,7 +1805,7 @@ $("systemOpen").onclick = async () => {
       ["Prozessor", x.cpu], ["Kerne", cores ? `${cores}, mit ${threads} Threads` : ""], ["Arbeitsspeicher", size(x.ram)], ["System", x.system],
       ["mAIndory", $("version").textContent], ["ComfyUI", x.comfy], ["Python", x.python], ["PyTorch", x.torch + (x.cuda ? `, CUDA ${x.cuda}` : "")]]);
     const { groups, drives } = await counted, sum = i => Object.values(groups).reduce((all, group) => all + group[i], 0);
-    fill("spaceList", [...Object.entries(SPACE).map(([id, name]) => [name, size(groups[id][0]), files(groups[id][1])]), ["Zusammen", size(sum(0)), files(sum(1))]]);
+    fill("spaceList", [...Object.entries(SPACE).filter(([id]) => groups[id]).map(([id, name]) => [name, size(groups[id][0]), files(groups[id][1])]), ["Zusammen", size(sum(0)), files(sum(1))]]);
     fill("driveList", drives.map(({ name, free, total }) => [name, `${size(free)} frei von ${size(total)}`]));
     $("spaceInfo").textContent = "";
   } catch {
@@ -5893,7 +5902,9 @@ async function showPicture(i) {
   $("facts").replaceChildren();
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
-  showBin($("trashShown"), $("delete"), isTrashed(name));
+  showBin($("trashShown"), $("delete"), awayOf(name));
+  $("archiveShown").hidden = isArchived(name);
+  $("viewer").classList.toggle("stored", isArchived(name));
   if (!$("viewer").open) $("viewer").showModal();
   let rows, person = null, settings = null, cut = null, read = false, comment = null;
   try {
@@ -6241,7 +6252,7 @@ async function removePictures(names) {
     if (names.length > 1) $("selected").textContent = `Lösche ${i + 1} von ${names.length} …`;
     let status = 0;
     try { status = (await fetch("/api/mAIndory/delete", { method: "POST", body: JSON.stringify({ name }) })).status; } catch { /* reported below */ }
-    if (status === 200) { gone.push(name); dropPicture(name); continue; }
+    if (status === 200) { gone.push(name); dropPicture(name); archived.delete(name); continue; }
     failed++;
     // 405 comes from a program that was started before this page could delete
     reason = status === 405 ? "„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
@@ -6274,6 +6285,79 @@ function trashPictures(names, on, hideInfo = true) {
     return done;
   });
 }
+// The archive is a folder of its own, so there the files really move. It is only read once someone opens it; until then "pictures" lacks what lies there.
+// Its pictures keep their address: the program looks there for what is no longer in the first folder
+const archived = new Set(), isArchived = name => archived.has(name);
+const AWAY = ["trash", "archive"], awayOf = name => isArchived(name) ? "archive" : isTrashed(name) ? "trash" : "", awayView = () => AWAY.includes(folder) ? folder : "";
+let hasArchive = false, archiveRead = null, archiveKnown = false, archiveProblem = "", archiveQueue = Promise.resolve();
+api("/api/mAIndory/archive").then(x => {
+  hasArchive = x.on;
+  document.documentElement.classList.toggle("archive", hasArchive);
+  if ($("gallery").open) showFolders();
+}).catch(() => {}); // missing until the program has been restarted after this update
+const emptyArchive = () => archiveKnown ? "Das Archiv ist leer." : archiveProblem || "Das Archiv wird gelesen …";
+function forgetArchive() {
+  archived.clear();
+  archiveRead = null;
+  archiveKnown = false;
+}
+const readArchive = () => archiveRead ??= (async () => {
+  const before = pictures;
+  archiveProblem = "";
+  try {
+    const { names } = await ask("archive?names"), known = new Set(before);
+    if (pictures !== before) return void (archiveRead = null); // the list was made anew meanwhile
+    const more = names.filter(x => !known.has(x) && !isHidden(x)), earlier = [...archived];
+    for (const name of more) archived.add(name);
+    pictures.push(...more);
+    $("thumbs").append(...more.map(pictureBox));
+    arrange(earlier);
+    archiveKnown = true;
+  } catch (err) {
+    archiveRead = null;
+    archiveProblem = err.message;
+  }
+  filterPictures();
+  if (archiveKnown) readDetails();
+})();
+// Puts moved pictures where their time belongs among the others; both lists stay in the same order
+function arrange(names) {
+  const shown = pictures[current];
+  for (const name of names) {
+    const from = pictures.indexOf(name), box = $("thumbs").children[from];
+    if (from < 0) continue;
+    pictures.splice(from, 1);
+    box?.remove();
+    const at = pictures.findIndex(x => isArchived(x) === isArchived(name) && timeKey(x) < timeKey(name)), to = at < 0 ? pictures.length : at;
+    if (box) $("thumbs").insertBefore(box, $("thumbs").children[to] ?? null);
+    pictures.splice(to, 0, name);
+  }
+  current = Math.max(0, pictures.indexOf(shown));
+}
+// Returns the names that arrived; what is wrong with the others is said
+function archivePictures(names, on) {
+  const info = messageBox();
+  return archiveQueue = archiveQueue.then(async () => {
+    const moved = [], problems = new Set();
+    info.hidden = true;
+    for (const [i, name] of names.entries()) {
+      if (names.length > 1) {
+        info.textContent = `${on ? "Ins Archiv" : "Aus dem Archiv"}: Bild ${i + 1} von ${names.length} …`;
+        info.hidden = false;
+      }
+      try { await ask("archive", { name, back: !on }); } catch (err) { problems.add(err.message); continue; }
+      moved.push(name);
+      archived[on ? "add" : "delete"](name);
+      deleted.delete(name);
+    }
+    arrange(moved);
+    if (on && moved.some(isTrashed)) await trashPictures(moved, false, false);
+    info.textContent = names.length === 1 ? [...problems][0] ?? "" : `${names.length - moved.length} von ${names.length} Bildern nicht verschoben. ${[...problems].join(" ")}`;
+    info.hidden = !problems.size;
+    filterPictures();
+    return moved;
+  });
+}
 // What was put away by hand, the last one at the end; a picture replaced by a new one is not among them
 const binned = [];
 async function putAway(names) {
@@ -6281,33 +6365,51 @@ async function putAway(names) {
   if (done) binned.push(names);
   return done;
 }
+async function putInArchive(names) {
+  const moved = await archivePictures(names, true);
+  if (moved.length) binned.push(moved);
+  return moved.length > 0;
+}
+// From the bin or the archive, wherever they are now
+async function bringBack(names) {
+  const stored = names.filter(isArchived), thrown = names.filter(x => !isArchived(x));
+  const back = !stored.length || (await archivePictures(stored, false)).length > 0;
+  return (!thrown.length || await trashPictures(thrown, false, !stored.length)) && back;
+}
 async function takeBack() {
   let names = [];
-  while (binned.length && !names.length) names = binned.pop().filter(x => isTrashed(x) && pictures.includes(x));
+  while (binned.length && !names.length) names = binned.pop().filter(x => awayOf(x) && pictures.includes(x));
   if (!names.length) return;
-  if (!await trashPictures(names, false)) return void binned.push(names);
+  if (!await bringBack(names)) return void binned.push(names);
   const large = $("viewer").open, info = $(large ? "viewerInfo" : "importInfo");
   if (large && passes(names[0])) showPicture(pictures.indexOf(names[0])); // hides the old message at once
+  names = names.filter(x => !awayOf(x)); // the reason for the others is already there
   info.textContent = names.length === 1 ? "1 Bild zurückgeholt." : `${names.length} Bilder zurückgeholt.`;
   info.hidden = false;
 }
-function showBin(bin, remove, inTrash) {
-  bin.textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
-  bin.title = inTrash ? "" : "Taste Entf, Strg+Z holt es zurück";
-  remove.title = `In den Papierkorb des PCs (Taste ${inTrash ? "Entf" : "Umschalt+Entf"})`;
+const backWord = away => away === "archive" ? "Zurückholen" : "Wiederherstellen";
+// away: "trash", "archive" or ""
+function showBin(bin, remove, away) {
+  bin.textContent = away ? backWord(away) : "In den Papierkorb";
+  bin.title = away ? "" : "Taste Entf, Strg+Z holt es zurück";
+  remove.title = `In den Papierkorb des PCs (Taste ${away ? "Entf" : "Umschalt+Entf"})`;
 }
-$("trashSelected").onclick = () => {
-  const names = ticked().map(x => x.closest("div").dataset.name);
-  return folder === "trash" ? trashPictures(names, false) : putAway(names);
-};
-$("trashShown").onclick = async () => {
-  const name = pictures[current];
-  $("trashShown").disabled = true; // or a fast second key would skip a picture
-  const done = await (isTrashed(name) ? trashPictures([name], false) : putAway([name]));
-  $("trashShown").disabled = false;
-  if (done && $("viewer").open && pictures[current] === name) moveOn(current);
-};
-$("trashEmpty").onclick = () => removePictures(pictures.filter(isTrashed));
+const tickedNames = () => ticked().map(x => x.closest("div").dataset.name);
+$("trashSelected").onclick = () => (awayView() ? bringBack : putAway)(tickedNames());
+$("archiveSelected").onclick = () => putInArchive(tickedNames());
+// The next one is chosen before, as a picture in the archive has another place in the list
+async function putShown(action) {
+  const name = pictures[current], older = neighbour(current, 1), next = pictures[older < 0 ? neighbour(current, -1) : older];
+  $("trashShown").disabled = $("archiveShown").disabled = true; // or a fast second key would skip a picture
+  const done = await action([name]);
+  $("trashShown").disabled = $("archiveShown").disabled = false;
+  if (!done || !$("viewer").open || pictures[current] !== name) return;
+  if (pictures.includes(next)) showPicture(pictures.indexOf(next));
+  else $("viewer").close();
+}
+$("trashShown").onclick = () => putShown(awayOf(pictures[current]) ? bringBack : putAway);
+$("archiveShown").onclick = () => putShown(putInArchive);
+$("trashEmpty").onclick = () => removePictures(pictures.filter(x => awayOf(x) === "trash"));
 
 // The large view leaves a picture that is gone: to the next older one, else to a newer one
 function moveOn(from) {
@@ -7221,9 +7323,9 @@ async function askPicture(title, names, several = null, photos = false) {
   marked = several;
   photosToo = photos;
   $("pickerTitle").textContent = title;
-  pickable = names.filter(x => !isTrashed(x));
+  pickable = names.filter(x => !awayOf(x));
   $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(readablePath(x), "f:" + x)));
-  $("pickerFolder").value = openName() ? "f:" + openName() : folder === "trash" ? "all" : folder;
+  $("pickerFolder").value = openName() ? "f:" + openName() : awayView() ? "all" : folder;
   $("picker").showModal();
   showPicker();
   return new Promise(r => { pickDone = r; });
@@ -7421,6 +7523,7 @@ const GOALS = [
   ["Einstellungen", "Einstellungen", "zahnrad optionen", "settingsTitle"],
   ["Ordner für fertige Bilder", "Einstellungen", "speicherort", "iniBilder"],
   ["Zweiter Ordner für Modelle und LoRAs", "Einstellungen", "auslagern festplatte laufwerk", "iniModelle"],
+  ["Archivordner", "Einstellungen", "archiv aufheben auslagern", "iniArchiv"],
   ["SkySend-Server", "Einstellungen", "teilen link senden", "iniSkySend"],
   ["Neue Versionen von mAIndory", "Einstellungen", "update aktualisieren", "iniBranch"],
   ["Modell beim Start", "Einstellungen", "standard vorgabe default", "startModel"],
@@ -7620,7 +7723,7 @@ document.onkeydown = e => {
     return void (key === "z" ? takeBack() : $("selectAll").click());
   }
   if (!large && !bar) return;
-  const gone = e.shiftKey || (large ? isTrashed(pictures[current]) : folder === "trash");
+  const gone = e.shiftKey || (large ? awayOf(pictures[current]) : awayView());
   const button = e.key === "Delete" ? $(large ? gone ? "delete" : "trashShown" : gone ? "deleteSelected" : "trashSelected")
     : e.shiftKey ? null : large && e.key === "ArrowLeft" ? $("newer") : large && e.key === "ArrowRight" ? $("older") : bar && e.key === "Escape" ? $("unselect")
     : [...$(large ? "viewer" : "selection").querySelectorAll("[data-key]")].find(x => x.dataset.key.toLowerCase() === key);
@@ -7633,7 +7736,7 @@ document.onkeydown = e => {
 for (const x of document.querySelectorAll("[data-key]")) x.title = x.title ? `${x.title} (Taste ${x.dataset.key})` : "Taste " + x.dataset.key;
 
 // Folders exist only here: the files stay where they are, because changed parts refer to their original by its name.
-// Kept as folder name -> file names, a subfolder as "Folder/Subfolder". Keys: "all", "none", "trash", "f:" + name with everything below it and "n:" + name for what lies in no subfolder of it
+// Kept as folder name -> file names, a subfolder as "Folder/Subfolder". Keys: "all", "none", "trash", "archive", "f:" + name with everything below it and "n:" + name for what lies in no subfolder of it
 const folders = loraStore("picture-folders.json");
 let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
 const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
@@ -7686,11 +7789,12 @@ function readFolders() {
 const showFolder = () => { $("moveShown").value = folderOf(pictures[current]); };
 function showFolders() {
   if (sorting) return; // replacing the dragged button would end the dragging, afterwards this comes again
-  const shown = pictures.filter(name => !isTrashed(name)), names = folderNames(), own = folder.startsWith("f:"), inside = openName(), inTrash = folder === "trash", hidden = pictures.length - shown.length;
-  $("thumbs").classList.toggle("trash", inTrash);
-  $("trashEmpty").hidden = !inTrash || !hidden;
-  $("folderNew").hidden = $("moveSelected").hidden = inTrash;
-  showBin($("trashSelected"), $("deleteSelected"), inTrash);
+  const shown = pictures.filter(name => !awayOf(name)), names = folderNames(), own = folder.startsWith("f:"), inside = openName(), away = awayView(), count = place => pictures.filter(name => awayOf(name) === place).length, hidden = count("trash");
+  $("thumbs").classList.toggle("trash", !!away);
+  $("trashEmpty").hidden = away !== "trash" || !hidden;
+  $("folderNew").hidden = $("moveSelected").hidden = !!away;
+  $("archiveSelected").hidden = away === "archive";
+  showBin($("trashSelected"), $("deleteSelected"), away);
   $("folderRename").hidden = $("folderInto").hidden = $("folderDelete").hidden = !own;
   $("folderSub").hidden = !inside;
   $("folderColorBox").hidden = !own;
@@ -7704,14 +7808,14 @@ function showFolders() {
   $("folderInto").hidden ||= $("folderInto").options.length < 2;
   // Below the folders one row for every open folder that has subfolders
   const levels = inside.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")).map(top => [top, names.filter(x => top && parentFolder(x) === top)]).filter(([, below]) => below.length);
-  tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.filter(x => !parentFolder(x)).map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : [], ...levels.flatMap(([top, below]) => ["n:" + top, ...below.map(x => "f:" + x)])] : [], x => x === folder || x.startsWith("f:") && isBelow(inside, x.slice(2)), openFolder,
-    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.startsWith("n:") ? "Ohne Unterordner" : lastPart(x.slice(2))} (${x === "trash" ? hidden : shown.filter(name => inFolder(name, x)).length})`);
+  tagButtons($("folders"), names.length || hidden || away || hasArchive ? ["all", ...names.length ? ["none", ...names.filter(x => !parentFolder(x)).map(x => "f:" + x)] : [], ...hidden || away === "trash" ? ["trash"] : [], ...hasArchive ? ["archive"] : [], ...levels.flatMap(([top, below]) => ["n:" + top, ...below.map(x => "f:" + x)])] : [], x => x === folder || x.startsWith("f:") && isBelow(inside, x.slice(2)), openFolder,
+    x => x === "archive" ? "Archiv" + (archiveKnown ? ` (${count(x)})` : "") : `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.startsWith("n:") ? "Ohne Unterordner" : lastPart(x.slice(2))} (${x === "trash" ? hidden : shown.filter(name => inFolder(name, x)).length})`);
   for (const [top] of levels) [...$("folders").children].find(x => x.dataset.tag === "n:" + top).before(Object.assign(document.createElement("span"), { className: "level", textContent: `In „${readablePath(top)}“` }));
   for (const button of $("folders").querySelectorAll("button")) {
     const start = button.dataset.tag === pageSettings.all.startFolder;
     button.classList.toggle("start", start);
     if (start) button.ariaLabel = button.textContent + ", Startordner";
-    if (button.dataset.tag !== "trash") button.title = start ? "Startordner: Damit öffnet sich „Meine Bilder“. Ein Doppelklick auf „Alle“ stellt es zurück." : "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
+    if (!AWAY.includes(button.dataset.tag)) button.title = start ? "Startordner: Damit öffnet sich „Meine Bilder“. Ein Doppelklick auf „Alle“ stellt es zurück." : "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
     button.draggable = button.dataset.tag.startsWith("f:");
     const own = button.draggable && folderColor(chipPath(button));
     button.classList.toggle("own", !!own);
@@ -7801,7 +7905,8 @@ function openFolder(key) {
   lastClick = { key, time: twice ? 0 : now };
   folder = key;
   filterPictures();
-  if (twice && key !== "trash") setStart(key);
+  if (key === "archive") readArchive();
+  if (twice && !AWAY.includes(key)) setStart(key);
 }
 // One change after the other, each based on the saved file
 function changeFolders(edit, open = () => folder) {
@@ -7869,7 +7974,7 @@ $("importFiles").onchange = async () => {
   }
   $("importGo").disabled = false;
   if (added.length) {
-    if (folder === "trash") openFolder("all");
+    if (awayView()) openFolder("all");
     for (const x of added) { seen.add(x); deleted.delete(x); }
     if (openName()) await movePictures(added, "f:" + openName());
     await addNewPictures().catch(() => {}); // otherwise the regular look does it
@@ -8043,8 +8148,10 @@ async function showPrivacy() {
     const found = await listPictures();
     if (!$("gallery").open) return;
     pictures = found;
+    forgetArchive();
     $("thumbs").replaceChildren(...pictures.map(pictureBox));
     readDetails();
+    if (folder === "archive" || panes.some(x => x.key === "archive")) readArchive();
   }
   current = Math.max(0, pictures.indexOf(shown));
   showSelection();
@@ -8103,7 +8210,7 @@ function suits(name, { run, model, lora, text, star }) {
     && text.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
 }
 function passes(name) {
-  if (isTrashed(name) !== (folder === "trash") || folder !== "trash" && !inFolder(name, folder)) return false;
+  if (awayOf(name) !== awayView() || !awayView() && !inFolder(name, folder)) return false;
   if (!filtering()) return true;
   const x = details.get(name);
   let from = $("byFrom").value, to = $("byTo").value;
@@ -8148,9 +8255,9 @@ function showFilterChoices() {
   }
 }
 // Each run of training pictures by its first picture, newest first. Older ones carry no number, there the same text and model belong together.
-// A run whose pictures are all in the bin is only listed there
+// A run whose pictures are all in the bin or the archive is only listed there
 function showRuns() {
-  const first = new Map(), chosen = $("byRun").value, known = pictures.filter(name => isTrashed(name) === (folder === "trash")).map(name => details.get(name)).filter(Boolean);
+  const first = new Map(), chosen = $("byRun").value, known = pictures.filter(name => awayOf(name) === awayView()).map(name => details.get(name)).filter(Boolean);
   for (const x of known) if (x.run && !(first.get(x.run) && first.get(x.run).day + first.get(x.run).time <= x.day + x.time)) first.set(x.run, x);
   const runs = [...first].sort(([, a], [, b]) => (b.day + b.time).localeCompare(a.day + a.time)).map(([run, x]) => [`${x.day.split("-").reverse().join(".")}${x.time} · ${shownModel(x.model)}`, run]);
   const options = [["Egal", ""], ["Nur Trainingsbilder", "all"], ...runs];
@@ -8173,18 +8280,18 @@ function filterPictures() {
 }
 // The list names the runs of all folders, so the pictures are looked for in all of them
 $("byRun").onchange = () => {
-  if ($("byRun").value && folder !== "trash") folder = "all";
+  if ($("byRun").value && !awayView()) folder = "all";
   filterPictures();
 };
 $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
+const countPictures = () => { const all = pictures.filter(name => awayOf(name) === awayView()).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || !!awayView() || !pictures.some(passes); $("galleryInfo").textContent = folder === "archive" && !(all && filtering()) ? all ? `${plural(all, "Bild", "Bilder")} im Archivordner, verschlüsselt. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig.` : emptyArchive() : pictures.length && !filtering() && folder !== "all" ?
   folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : folder.startsWith("n:") ? "Alle Bilder liegen in Unterordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
-  : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
+  : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? `Alle Bilder liegen im Papierkorb${archived.size ? " oder im Archiv" : ""}.` : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
 const listPictures = async () => { await knowPrivate(); return (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x) && !isHidden(x)); };
-// In the bin view the same symbol really deletes, after a question
-const nameBin = (bin, name) => { bin.title = folder === "trash" ? "Endgültig löschen" : "In den Papierkorb"; bin.ariaLabel = `${name}: ${bin.title}`; };
+// In the bin and the archive the same symbol really deletes, after a question
+const nameBin = (bin, name) => { bin.title = awayView() ? "Endgültig löschen" : "In den Papierkorb"; bin.ariaLabel = `${name}: ${bin.title}`; };
 function pictureBox(name) {
   const box = document.createElement("div"), button = document.createElement("button"), img = document.createElement("img"), bin = document.createElement("button"), back = document.createElement("button");
   box.dataset.name = name;
@@ -8192,10 +8299,10 @@ function pictureBox(name) {
   button.className = "open";
   // Once something is ticked, a click anywhere on a picture ticks it too
   button.onclick = () => ticked().length ? tick.click() : showPicture(pictures.indexOf(name));
-  Object.assign(bin, { className: "delete bin", onclick: () => folder === "trash" ? removePictures([name]) : putAway([name]) });
+  Object.assign(bin, { className: "delete bin", onclick: () => awayView() ? removePictures([name]) : putAway([name]) });
   nameBin(bin, name);
   box.hidden = !passes(name); // before the details are read, so nothing from the bin shows up meanwhile
-  Object.assign(back, { className: "delete restore", title: "Wiederherstellen", ariaLabel: name + " wiederherstellen", onclick: () => trashPictures([name], false) });
+  Object.assign(back, { className: "delete restore", title: "Wiederherstellen", ariaLabel: name + " wiederherstellen", onclick: () => bringBack([name]) });
   back.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
   bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
   const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: "Favorit", ariaLabel: name + " als Favorit", ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
@@ -8248,9 +8355,10 @@ async function loadGallery() {
   privacyKnown = null; // read again
   try {
     await Promise.allSettled([favourites.load(), knowPrivate(), trash.load(), pageSettings.load()]); // saving reports it
-    folder = pageSettings.all.startFolder ?? folder;
+    folder = pageSettings.all.startFolder ?? (folder === "archive" ? "all" : folder);
     readFolders();
     pictures = await listPictures();
+    forgetArchive();
     countPictures();
     $("thumbs").replaceChildren(...pictures.map(pictureBox));
     detailsRead = readDetails(pictures, showRead); // takes long, only the start screen waits for it
@@ -8298,8 +8406,8 @@ const panes = [0, 1].map(() => {
 let activePane = panes[0], dragged = null; // dragged: { folder } or { names, from }
 const undoSteps = [];
 const pathOf = key => key.startsWith("f:") ? key.slice(2) : "";
-const placeName = key => key === "all" ? "Alle" : key === "none" ? "Ohne Ordner" : key === "trash" ? "Papierkorb" : readablePath(pathOf(key));
-const placeOf = name => isTrashed(name) ? "trash" : folderOf(name);
+const placeName = key => key === "all" ? "Alle" : key === "none" ? "Ohne Ordner" : key === "trash" ? "Papierkorb" : key === "archive" ? "Archiv" : readablePath(pathOf(key));
+const placeOf = name => awayOf(name) || folderOf(name);
 // Sortable as text: from the name, or the time of the file once it has been read
 const timeKey = name => nameTime(name)?.[0] ?? details.get(name)?.at ?? "", dayOf = name => timeKey(name).slice(0, 10);
 function dayName(day) {
@@ -8307,7 +8415,7 @@ function dayName(day) {
   return !day ? "Ohne Datum" : ["Heute", "Gestern"][daysAgo] ?? day.split("-").reverse().join(".");
 }
 const wantedIn = ({ part }) => ({ run: part(".byRun").value, model: part(".byModel").value, lora: part(".byLora").value, star: part(".byStar").checked, text: part(".byText").value.trim() });
-const placedIn = pane => pictures.filter(name => pane.key === "all" ? !isTrashed(name) : placeOf(name) === pane.key);
+const placedIn = pane => pictures.filter(name => pane.key === "all" ? !awayOf(name) : placeOf(name) === pane.key);
 // What a pane shows, in its order; only that can be marked
 function inPane(pane) {
   const wanted = wantedIn(pane), any = Object.values(wanted).some(Boolean);
@@ -8322,7 +8430,7 @@ function twoMarked(pane) {
 }
 const cached = (map, key, make) => map.get(key) ?? map.set(key, make(key)).get(key);
 function canTake(what, key) {
-  if (!what.folder) return what.names.length > 0 && key !== what.from && (key !== "all" || what.from === "trash");
+  if (!what.folder) return what.names.length > 0 && key !== what.from && (key !== "all" || AWAY.includes(what.from)) && !(key === "trash" && what.from === "archive");
   return (key === "all" || !!pathOf(key)) && !isBelow(pathOf(key), what.folder) && parentFolder(what.folder) !== pathOf(key);
 }
 // Same elements in the same order stay untouched, otherwise scrolling and the cursor would be lost
@@ -8339,18 +8447,19 @@ function showPanes() {
   if (dragged) return; // replacing the dragged element would end the dragging, afterwards this comes again
   const names = folderNames(), counts = new Map();
   for (const name of pictures) counts.set(placeOf(name), (counts.get(placeOf(name)) ?? 0) + 1);
-  counts.set("all", pictures.length - (counts.get("trash") ?? 0));
+  counts.set("all", pictures.filter(name => !awayOf(name)).length);
+  if (!archiveKnown) counts.set("archive", "");
   for (const pane of panes) if (pathOf(pane.key) && !names.includes(pathOf(pane.key))) pane.key = "all";
   for (const pane of panes) {
     showPaneFilter(pane);
-    const { box, key, part } = pane, shown = inPane(pane), total = placedIn(pane).length, filtered = Object.values(wantedIn(pane)).some(Boolean), other = panes[1 - panes.indexOf(pane)], inTrash = key === "trash";
+    const { box, key, part } = pane, shown = inPane(pane), total = placedIn(pane).length, filtered = Object.values(wantedIn(pane)).some(Boolean), other = panes[1 - panes.indexOf(pane)], away = AWAY.includes(key) ? key : "";
     pane.marked = new Set(markedIn(pane));
     box.classList.toggle("active", pane === activePane);
     part("h3").textContent = placeName(key) + " ";
     part("h3").title = placeName(key);
     part("h3").append(Object.assign(document.createElement("span"), { textContent: (filtered ? `${shown.length} von ${plural(total, "Bild", "Bildern")}` : plural(total, "Bild", "Bilder")) + (pane.marked.size ? `, ${pane.marked.size} markiert` : "") }));
     const open = names.filter(x => ![...pane.closed].some(top => x !== top && isBelow(x, top)));
-    fillPane(pane.tree, ["all", "none", ...open.map(x => "f:" + x), "trash"].map(place => {
+    fillPane(pane.tree, ["all", "none", ...open.map(x => "f:" + x), "trash", ...hasArchive ? ["archive"] : []].map(place => {
       const row = cached(pane.rows, place, () => treeRow(pane, place)), path = pathOf(place), more = !!path && names.some(x => parentFolder(x) === path), level = path ? path.split("/").length : 1;
       row.ariaLevel = String(level);
       row.style.setProperty("--level", level);
@@ -8361,7 +8470,7 @@ function showPanes() {
       row.querySelector(".number").textContent = counts.get(place) ?? 0;
       return row;
     }));
-    pane.list.dataset.empty = filtered && total ? "Kein Bild passt zum Filter." : inTrash ? "Der Papierkorb ist leer." : names.some(x => x !== pathOf(key) && pathOf(key) && isBelow(x, pathOf(key))) ? "Hier liegt kein Bild direkt, nur in den Unterordnern." : "Keine Bilder. Zieh welche hierher.";
+    pane.list.dataset.empty = filtered && total ? "Kein Bild passt zum Filter." : away === "archive" ? emptyArchive() : away ? "Der Papierkorb ist leer." : names.some(x => x !== pathOf(key) && pathOf(key) && isBelow(x, pathOf(key))) ? "Hier liegt kein Bild direkt, nur in den Unterordnern." : "Keine Bilder. Zieh welche hierher.";
     const days = Map.groupBy(shown, dayOf);
     fillPane(pane.list, [...days].flatMap(([day, names]) => [dayRow(pane, day, names.length), ...names.map(name => {
       const tile = cached(pane.tiles, name, () => paneTile(pane, name));
@@ -8384,8 +8493,10 @@ function showPanes() {
     part(".every").disabled = !shown.length;
     part(".bin").disabled = !pane.marked.size;
     part(".versus").disabled = !twoMarked(pane);
-    part(".bin").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
-    part(".bin").title = inTrash ? "" : "Taste Entf";
+    part(".bin").textContent = away ? backWord(away) : "In den Papierkorb";
+    part(".bin").title = away ? "" : "Taste Entf";
+    part(".put").hidden = away === "archive";
+    part(".put").disabled = !pane.marked.size;
     part(".move").textContent = pane === panes[0] ? `Nach rechts: ${placeName(other.key)} →` : `← Nach links: ${placeName(other.key)}`;
     part(".move").disabled = !canTake({ names: [...pane.marked], from: key }, other.key);
   }
@@ -8483,7 +8594,8 @@ function showSifted(name, said = "") {
   if (name !== sifting.name) $("zoomed").src = pictureUrl(name);
   sifting.name = name;
   $("zoomInfo").textContent = [`Bild ${names.indexOf(name) + 1} von ${names.length}`, said].filter(Boolean).join(" · ");
-  showBin($("zoomBin"), {}, pane.key === "trash");
+  showBin($("zoomBin"), {}, AWAY.includes(pane.key) ? pane.key : "");
+  $("zoomArchive").hidden = pane.key === "archive";
   $("zoomBar").hidden = false;
 }
 async function sift(action, said) {
@@ -8499,7 +8611,8 @@ async function sift(action, said) {
   if (next) showSifted(next, !failed ? said : $("explorerInfo").hidden ? "" : $("explorerInfo").textContent);
   else $("zoom").close();
 }
-const siftBin = () => sifting.pane.key === "trash" ? sift(what => take(what, "all"), "Wiederhergestellt") : sift(what => take(what, "trash"), "In den Papierkorb gelegt, Strg+Z holt es zurück");
+const siftArchive = () => sift(what => take(what, "archive"), "Ins Archiv gelegt, Strg+Z holt es zurück");
+const siftBin = () => AWAY.includes(sifting.pane.key) ? sift(what => take(what, "all"), sifting.pane.key === "archive" ? "Zurückgeholt" : "Wiederhergestellt") : sift(what => take(what, "trash"), "In den Papierkorb gelegt, Strg+Z holt es zurück");
 async function unsift() {
   const now = sifting, name = now.gone.at(-1);
   if (!name || $("zoomBin").disabled) return;
@@ -8511,12 +8624,14 @@ async function unsift() {
   if (sifting === now) showSifted(back ? name : now.name, back ? "Zurückgeholt" : $("explorerInfo").textContent);
 }
 $("zoomBin").onclick = siftBin;
+$("zoomArchive").onclick = siftArchive;
 document.addEventListener("keydown", e => {
   if (!sifting || e.altKey || e.metaKey || e.repeat) return;
   if (e.key === "Delete" && !e.ctrlKey) {
-    if (e.shiftKey || sifting.pane.key === "trash") sift(({ names }) => removePictures(names), "Gelöscht");
+    if (e.shiftKey || AWAY.includes(sifting.pane.key)) sift(({ names }) => removePictures(names), "Gelöscht");
     else siftBin();
   } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z") unsift();
+  else if (!e.ctrlKey && e.key.toLowerCase() === "i" && hasArchive && sifting.pane.key !== "archive") siftArchive();
   else return;
   e.preventDefault();
 });
@@ -8537,6 +8652,7 @@ function openPane(pane, key) {
   pane.key = key;
   for (const top of pane.closed) if (pathOf(key) !== top && isBelow(pathOf(key), top)) pane.closed.delete(top);
   showPanes();
+  if (key === "archive") readArchive();
 }
 function foldTree(pane, path, shut) {
   pane.closed[shut ? "add" : "delete"](path);
@@ -8561,8 +8677,14 @@ function sayInExplorer(text) {
 // Puts pictures or a folder into a place, and remembers how to take that back
 async function take(what, key) {
   if (!canTake(what, key)) return;
-  const { folder: old, names, from } = what, path = pathOf(key);
-  let done, back;
+  const { folder: old, from } = what, path = pathOf(key);
+  let { names } = what, done, back, trouble = "";
+  const archive = async on => {
+    const moved = await archivePictures(names, on);
+    if (moved.length < names.length) trouble = " " + $("explorerInfo").textContent;
+    names = moved;
+    return moved.length > 0;
+  }, all = moved => moved.length === names.length;
   if (old) {
     const name = (path ? path + "/" : "") + lastPart(old);
     done = await renameFolder(old, name);
@@ -8570,18 +8692,22 @@ async function take(what, key) {
   } else if (key === "trash") {
     done = await putAway(names);
     back = () => trashPictures(names, false);
+  } else if (key === "archive") {
+    done = await archive(true);
+    back = async () => all(await archivePictures(names, false)) && (from !== "trash" || trashPictures(names, true));
   } else {
+    if (from === "archive" && !await archive(false)) return;
     const before = new Map(names.map(name => [name, placed.get(name)]));
     done = (from !== "trash" || await trashPictures(names, false)) && (key === "all" || await movePictures(names, key));
     back = async () => await changeFolders(all => {
       for (const x in all) all[x] = all[x].filter(name => !before.has(name));
       for (const [name, x] of before) if (x) (all[x] ??= []).push(name);
-    }) && (from !== "trash" || trashPictures(names, true));
+    }) && (from !== "trash" || trashPictures(names, true)) && (from !== "archive" || all(await archivePictures(names, true)));
   }
   if (!done) return; // the reason is already there
   undoSteps.push(back);
   showPanes();
-  sayInExplorer(`${old ? `Ordner „${lastPart(old)}“` : plural(names.length, "Bild", "Bilder")} verschoben: ${old && !path ? "ganz nach oben" : placeName(key)}.`);
+  sayInExplorer(`${old ? `Ordner „${lastPart(old)}“` : plural(names.length, "Bild", "Bilder")} verschoben: ${old && !path ? "ganz nach oben" : placeName(key)}.${trouble}`);
 }
 const explorerActions = {
   async make(pane) {
@@ -8611,7 +8737,8 @@ const explorerActions = {
     pane.marked = new Set(inPane(pane));
     showPanes();
   },
-  bin: pane => take({ names: markedIn(pane), from: pane.key }, pane.key === "trash" ? "all" : "trash"),
+  bin: pane => take({ names: markedIn(pane), from: pane.key }, AWAY.includes(pane.key) ? "all" : "trash"),
+  put: pane => take({ names: markedIn(pane), from: pane.key }, "archive"),
   move: pane => take({ names: markedIn(pane), from: pane.key }, panes[1 - panes.indexOf(pane)].key),
   versus: pane => openDuo(twoMarked(pane), true),
 };
@@ -8625,7 +8752,7 @@ for (const pane of panes) {
   const refresh = () => { pane.list.scrollTop = 0; showPanes(); };
   pane.part(".byText").oninput = pane.part(".byModel").onchange = pane.part(".byLora").onchange = pane.part(".byStar").onchange = refresh;
   // The list names the runs of all folders, so the pictures are looked for in all of them, as in "Meine Bilder"
-  pane.part(".byRun").onchange = () => pane.part(".byRun").value && pane.key !== "trash" ? openPane(pane, "all") : refresh();
+  pane.part(".byRun").onchange = () => pane.part(".byRun").value && !AWAY.includes(pane.key) ? openPane(pane, "all") : refresh();
   pane.part(".clear").onclick = () => { clearPaneFilter(pane); refresh(); pane.part(".byText").focus(); };
   pane.part(".more").onclick = () => {
     const hidden = pane.part(".paneFilter").hidden = !pane.part(".paneFilter").hidden;
@@ -8691,11 +8818,12 @@ $("explorer").onkeydown = e => {
   if (e.ctrlKey && e.key.toLowerCase() === "z" && !e.shiftKey) $("explorerUndo").click();
   else if (e.ctrlKey && e.key.toLowerCase() === "a") button(".every");
   else if (!e.ctrlKey && e.key.toLowerCase() === "v") button(".versus");
+  else if (!e.ctrlKey && e.key.toLowerCase() === "i" && hasArchive && pane.key !== "archive") button(".put");
   else if (["F2", "F6", "F7"].includes(e.key)) button({ F2: ".rename", F6: ".move", F7: ".make" }[e.key]);
   else if (e.key === "Delete" && inTree) button(".remove");
   else if (e.key === "Delete") {
     if (!pane.marked.size) return;
-    if (e.shiftKey || pane.key === "trash") removePictures(markedIn(pane));
+    if (e.shiftKey || AWAY.includes(pane.key)) removePictures(markedIn(pane));
     else button(".bin");
   } else if (!item) return;
   else if (e.key === " ") inTree ? item.click() : markIn(pane, item.dataset.name, { ctrlKey: true });
@@ -8723,7 +8851,7 @@ $("explorer").onkeydown = e => {
 };
 // Works on what "Meine Bilder" has loaded, so that is opened for as long as the explorer needs it
 let closeGallery = false;
-// A small backup: everything outside the bin, in real folders. Done again into the same place it only adds what is missing there
+// A small backup: everything outside the bin and the archive, in real folders. Done again into the same place it only adds what is missing there
 let exporting = null, exportSaid = ""; // exportSaid: the result, if the explorer was closed by then
 // Windows does not allow every name
 const windowsName = part => part.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/[. ]+$/, "").replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=$|\.)/i, "_$1") || "_";
@@ -8736,7 +8864,7 @@ async function exportAll() {
   try {
     await Promise.all([folders.load(), trash.load()]); // without them the pictures would lose their folders
     readFolders();
-    const names = pictures.filter(name => !isTrashed(name)), places = new Map(names.map(name => [name, placed.get(name) ?? ""])), made = new Map([["", target]]);
+    const names = pictures.filter(name => !awayOf(name)), places = new Map(names.map(name => [name, placed.get(name) ?? ""])), made = new Map([["", target]]);
     const open = async path => {
       if (!made.has(path)) made.set(path, await (await open(parentFolder(path))).getDirectoryHandle(windowsName(lastPart(path)), { create: true }));
       return made.get(path);

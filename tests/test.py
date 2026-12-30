@@ -917,6 +917,163 @@ def test_bilder():
         assert k.deleted == [tree]
 
 
+def test_archiv():
+    """Pictures move into the archive and back, one by one, ticked or in the large view. Its folder is only read when it is opened."""
+    with maindory() as k:
+        page, posts = k.page, lambda: [x[1] for x in k.posts if x[0] == "archive"]
+        a, b, c, d = names = [f"bild_2026-12-20_1{i}-00-00_00001_.png" for i in (1, 2, 3, 4)]
+        for name in names:
+            k.pictures[name] = png()
+        k.gallery()
+        assert page.locator("#folders button").count() == 0
+        page.check(f'[data-name="{a}"] input')
+        assert page.is_hidden("#archiveSelected"), "without a folder there is no archive"
+        old = "bild_2026-12-20_12-30-00_00001_.png"
+        k.archive = {old: png()}
+        k.stored["/userdata/picture-folders.json"] = {"Mia": [b]}
+        k.stored["/userdata/favorites.json"] = {b: True}
+        k.stored["/userdata/picture-trash.json"] = {a: True}
+        page.reload()
+        k.ready()
+        k.gallery()
+        page.wait_for_function("details.size === 4")
+        assert k.shown() == [d, c, b] and not posts() and old not in page.content()
+
+        # Several at once; the archive is still unread
+        for name in (b, d):
+            page.check(f'[data-name="{name}"] input')
+        page.keyboard.press("i")
+        page.wait_for_function("document.querySelectorAll('#thumbs > div:not([hidden])').length === 1")
+        assert k.shown() == [c] and sorted(k.archive) == sorted([old, b, d]) and page.is_hidden("#selection")
+        assert page.locator('#folders [data-tag="archive"]').inner_text() == "Archiv" and "names" not in posts()
+        page.click('#folders [data-tag="archive"]')
+        k.wait_text("#galleryInfo", "3 Bilder im Archivordner")
+        assert k.shown() == [d, old, b] and page.locator('#folders [data-tag="archive"]').inner_text() == "Archiv (3)"
+        assert page.is_hidden("#archiveSelected") and page.is_hidden("#trashEmpty")
+        page.wait_for_function("details.size === 5")
+
+        # Large: what needs the file in its folder is not offered; back again, the next one follows
+        page.click(f'[data-name="{old}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.is_visible("#storedHint") and page.is_hidden("#cutOut") and page.is_hidden("#archiveShown") and k.text("#trashShown") == "Zurückholen"
+        page.click("#trashShown")
+        page.wait_for_function("name => pictures[current] === name", arg=b)
+        assert sorted(k.archive) == sorted([b, d])
+        page.click("#trashShown")
+        page.wait_for_function("name => pictures[current] === name", arg=d)
+        page.click("#close")
+        page.click('#folders [data-tag="all"]')
+        assert k.shown() == [c, old, b], "each at the place of its time"
+        assert page.evaluate("name => [folderOf(name), isStar(name)]", b) == ["f:Mia", True]
+
+        # From the large view into the archive, taken back with a key
+        page.click(f'[data-name="{old}"] .open')
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.is_hidden("#storedHint") and page.is_visible("#cutOut")
+        page.keyboard.press("i")
+        page.wait_for_function("name => pictures[current] === name", arg=b)
+        page.keyboard.press("Escape")
+        page.keyboard.press("Control+z")
+        k.wait_text("#importInfo", "1 Bild zurückgeholt")
+        assert k.shown() == [c, old, b] and list(k.archive) == [d]
+
+        # What is in the bin can be kept after all; emptying the bin spares the archive
+        page.click('#folders [data-tag="trash"]')
+        page.check(f'[data-name="{a}"] input')
+        page.click("#archiveSelected")
+        page.wait_for_function("!Object.keys(trash.all).length")
+        assert sorted(k.archive) == sorted([a, d]) and not k.deleted
+
+        # Really deleted only from its own view
+        page.click('#folders [data-tag="archive"]')
+        page.hover(f'[data-name="{a}"]')
+        page.click(f'[data-name="{a}"] .bin')
+        k.wait_text("#galleryInfo", "1 Bild im Archivordner")
+        assert k.deleted == [a] and list(k.archive) == [d]
+
+        # A missing drive: said, nothing lost, and the picture stays where it is
+        k.archive_error = "Der Archivordner ist nicht erreichbar."
+        page.click('#folders [data-tag="all"]')
+        page.check(f'[data-name="{c}"] input')
+        page.check(f'[data-name="{b}"] input')
+        page.click("#archiveSelected")
+        k.wait_text("#deleteInfo", "2 von 2 Bildern nicht verschoben. Der Archivordner ist nicht erreichbar.")
+        assert k.shown() == [c, old, b] and page.locator("#thumbs :checked").count() == 2
+        page.click("#unselect")
+        page.reload()
+        k.ready()
+        k.gallery()
+        page.click('#folders [data-tag="archive"]')
+        k.wait_text("#galleryInfo", "nicht erreichbar")
+        k.archive_error = ""
+        page.click('#folders [data-tag="archive"]')
+        k.wait_text("#galleryInfo", "1 Bild im Archivordner")
+        k.errors.clear()  # the browser itself reports the 500
+
+
+def test_archiv_explorer():
+    """The archive as a place in both panes: by dragging, with the button and in the large view, each step can be taken back."""
+    with maindory() as k:
+        page = k.page
+        a, b, c = names = [f"bild_2026-12-20_1{i}-00-00_00001_.png" for i in (3, 2, 1)]
+        for name in reversed(names):
+            k.pictures[name] = png()
+        old = "bild_2026-12-19_10-00-00_00001_.png"
+        k.archive = {old: png()}
+        k.stored["/userdata/picture-folders.json"] = {"Mia": [a], "Geheim": [old]}
+        k.stored["/userdata/private-folders.json"] = {"folders": ["Geheim"]}
+        page.reload()
+        k.ready()
+        k.gallery()
+        page.click("#explorerOpen")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+
+        def row(pane, place):
+            return pane.locator(f'[data-place="{place}"]')
+
+        def tile(pane, name):
+            return pane.locator(f'[data-name="{name}"]')
+
+        def shown(pane, *wanted):
+            page.wait_for_function("([i, names]) => JSON.stringify([...document.querySelectorAll('.pane')[i].querySelectorAll('.paneList > div')].map(x => x.dataset.name)) === JSON.stringify(names)", arg=[0 if pane is left else 1, list(wanted)])
+        assert row(left, "archive").locator(".number").inner_text() == ""
+        tile(left, a).drag_to(row(left, "archive"))
+        k.wait_text("#explorerInfo", "1 Bild verschoben: Archiv.")
+        shown(left, b, c)
+        row(right, "archive").click()
+        shown(right, a, old)
+        assert row(left, "archive").locator(".number").inner_text() == "2" and right.locator(".put").is_hidden() and right.locator(".bin").inner_text() == "Zurückholen"
+        # Out of it into a folder, and that taken back: again in the archive, with its old folder
+        row(left, "none").click()
+        tile(right, a).drag_to(left.locator(".paneList"))
+        shown(right, old)
+        page.wait_for_function("name => !placed.has(name)", arg=a)
+        page.click("#explorerUndo")
+        k.wait_text("#explorerInfo", "Rückgängig gemacht")
+        shown(right, a, old)
+        assert page.evaluate("name => placed.get(name)", a) == "Mia" and sorted(k.archive) == sorted([a, old])
+        # Never from the archive into the bin of the page
+        tile(right, a).drag_to(row(right, "trash"))
+        page.wait_for_timeout(100)
+        shown(right, a, old)
+        # Large view
+        row(left, "all").click()
+        tile(left, b).dblclick()
+        page.wait_for_selector("#zoom[open]")
+        page.keyboard.press("i")
+        k.wait_text("#zoomInfo", "Ins Archiv gelegt")
+        assert b in k.archive and b not in k.pictures
+        page.keyboard.press("Control+z")
+        k.wait_text("#zoomInfo", "Zurückgeholt")
+        assert b in k.pictures
+        page.keyboard.press("Escape")
+        # Private pictures stay hidden there too, and come back with Alt+P
+        page.keyboard.press("Alt+p")
+        shown(right, a)
+        page.keyboard.press("Alt+p")
+        shown(right, a, old)
+
+
 def test_unterordner():
     with maindory() as k:
         page, stored = k.page, lambda: k.stored["/userdata/picture-folders.json"]
@@ -5499,9 +5656,10 @@ def test_zahnrad():
         k.wait_text("#iniInfo", "gibt es nicht")
         assert page.is_hidden("#restart")
         page.fill("#iniBilder", " E:\\Neu ")
+        page.fill("#iniArchiv", "F:\\Archiv")
         page.click("#iniSave")
         k.wait_text("#iniInfo", "Gespeichert")
-        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": "main"}, k.settings
+        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main"}, k.settings
         with page.expect_navigation():
             page.click("#restart")
         k.ready()
@@ -5647,6 +5805,7 @@ def test_systeminfo():
             assert text in rows, (text, rows)
         room = page.locator("#spaceList").inner_text().split("\n")
         assert room[:3] == ["Meine Bilder, auch im Papierkorb", "2,5 GB", "5 Dateien"] and room[-3:] == ["Zusammen", "14,0 GB", "28 Dateien"], room
+        assert "Archiv" not in room, "only with an archive"
         assert room[room.index("Modelle") + 1:][:2] == ["512 MB", "1 Datei"] and k.text("#spaceInfo") == ""
         page.click("#systemClose")
         assert page.is_visible("#help")

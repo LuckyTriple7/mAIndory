@@ -56,10 +56,12 @@ class Maindory:
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.failure = None  # what the next job reports instead of a picture
-        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": ""}
+        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.archive = None  # name: file, as soon as there is an archive
+        self.archive_error = ""
         self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
         self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
@@ -128,7 +130,20 @@ class Maindory:
         if path == "/mAIndory/delete":
             name = request.post_data_json["name"]
             self.deleted.append(name)
-            return reply({}, 200 if self.pictures.pop(name, None) else 404)
+            return reply({}, 200 if self.pictures.pop(name, None) or (self.archive or {}).pop(name, None) else 404)
+        if path == "/mAIndory/archive":
+            if request.method == "GET" and "names" not in query:
+                return reply({"on": self.archive is not None})
+            self.posts.append(("archive", request.post_data_json if request.method == "POST" else "names"))
+            if self.archive_error:
+                return reply({"error": self.archive_error}, 500)
+            if request.method == "GET":
+                return reply({"names": list(reversed(self.archive))})
+            name, back = request.post_data_json["name"], request.post_data_json["back"]
+            source, target = (self.archive, self.pictures) if back else (self.pictures, self.archive)
+            if name in source:
+                target[name] = source.pop(name)
+            return reply({}, 200 if name in target else 410)
         if path == "/mAIndory/closed":
             return reply({})
         if path == "/mAIndory/import":
@@ -193,10 +208,11 @@ class Maindory:
         if path == "/internal/files/output":
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
-            found = self.pictures.get(query["filename"]) if query.get("type") == "output" else self.found
+            found = {**(self.archive or {}), **self.pictures}.get(query["filename"]) if query.get("type") == "output" else self.found
             return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
         if path == "/mAIndory/heads":  # the whole file does as well; the time as in /view
-            return reply({x: [1798369500, base64.b64encode(self.pictures[x]).decode()] for x in request.post_data_json if x in self.pictures})
+            known = {**(self.archive or {}), **self.pictures}
+            return reply({x: [1798369500, base64.b64encode(known[x]).decode()] for x in request.post_data_json if x in known})
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")

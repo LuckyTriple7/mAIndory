@@ -26,7 +26,7 @@ from .tresor import Tresor, TresorError, derive, key_id
 HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
 INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
-NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
+NAMES = ("Bilder", "Modelle", "Archiv", "SkySend", "Branch")
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"  # as in start.ps1
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
@@ -67,13 +67,14 @@ def write_ini(values):
 
 
 switched_on = entry(SWITCH).lower() in ("an", "ein", "ja")
+ARCHIVE = os.path.normpath(os.path.expandvars(entry("Archiv"))) if entry("Archiv") else ""  # a change counts from the next start, like the other folders
 
 
 def wrong(values):
     """What is wrong with new settings, or "". A mistake here would keep mAIndory from starting."""
     if set(values) != set(NAMES) or not all(isinstance(x, str) and len(x) < 1000 and x.isprintable() and '"' not in x for x in values.values()):
         return "Die Angaben sind unvollständig oder enthalten verbotene Zeichen."
-    for name in ("Bilder", "Modelle"):
+    for name in ("Bilder", "Modelle", *(["Archiv"] if values["Archiv"] else [])):
         path = os.path.expandvars(values[name])
         if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)" if WINDOWS else "/.", path):
             return f"{name} braucht einen vollständigen Ordner, zum Beispiel " + (f"D:\\mAIndory\\{name}" if WINDOWS else f"/home/ich/mAIndory/{name}")
@@ -83,6 +84,9 @@ def wrong(values):
         except OSError:
             if not os.path.isdir(path):  # an existing one may be for reading only
                 return f"Dieser Ordner lässt sich nicht anlegen: {path}"
+    pictures, archive = (os.path.realpath(os.path.expandvars(values[x])) for x in ("Bilder", "Archiv"))
+    if values["Archiv"] and os.path.normcase(pictures) == os.path.normcase(archive):
+        return "Das Archiv braucht einen eigenen Ordner, nicht den für fertige Bilder."
     if values["SkySend"] and not re.fullmatch(r"https://[^\s\"/?#]+(/[^\s\"?#]*)?", values["SkySend"]):
         return "SkySend braucht eine Adresse, die mit https:// beginnt."
     return "" if values["Branch"] in ("main", "dev") else "Der Zweig kann nur main oder dev sein."
@@ -170,6 +174,98 @@ def all_pictures():
     return found
 
 
+def archived(name):
+    """Where a picture of the archive lies, or None. Only a bare file name, so no path can lead elsewhere."""
+    if not ARCHIVE or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
+        return None
+    path = os.path.join(ARCHIVE, name)
+    return path if os.path.isfile(path) else None
+
+
+def list_archive():
+    """The names of all pictures in the archive, newest first like ComfyUI lists the others."""
+    found = [(x.stat().st_mtime, x.name) for x in os.scandir(ARCHIVE) if x.is_file() and x.name.lower().endswith(PICTURES)] if ARCHIVE else []
+    return [name for _, name in sorted(found, reverse=True)]
+
+
+moving = threading.Lock()
+
+
+@unbroken
+def archive_picture(name, back):
+    """Moves one picture into the archive or back; False if it is in neither place. The original goes only once the copy was read back."""
+    folder = os.path.abspath(folder_paths.get_output_directory())
+    source, target = (ARCHIVE, folder) if back else (folder, ARCHIVE)
+    if not ARCHIVE or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
+        return False
+    source, target = os.path.join(source, name), os.path.join(target, name)
+    with moving:
+        if not os.path.isdir(ARCHIVE):
+            raise OSError("drive missing")
+        if not os.path.isfile(source):
+            return os.path.isfile(target)  # done before, for example by another window
+        sealed = WINDOWS and (switched_on or not back)  # in the archive always; elsewhere there is no encryption yet
+        with open(source, "rb") as file:
+            data = file.read()
+        plain = tresor.decrypt(data)
+        if bool(key_id(source)) != sealed:
+            if sealed and not tresor.ready:
+                raise TresorError("Im Archiv ist alles verschlüsselt, dafür fehlt noch der Schlüssel. Schalte zuerst im Zahnrad „Bilder verschlüsseln“ ein.")
+            data = tresor.encrypt(plain) if sealed else plain
+        there = os.path.exists(target)
+        if not there:
+            tresor.replace(target, data, plain, os.stat(source))
+        elif tresor.read(target) != plain:
+            raise FileExistsError
+        else:  # left over from a move that was cut off
+            tresor.convert(target, sealed)
+        for attempt in range(10):
+            try:
+                os.remove(source)
+                return True
+            except FileNotFoundError:
+                return True
+            except PermissionError:  # the page is just loading it
+                if attempt == 9:
+                    if not there:
+                        os.remove(target)
+                    raise
+                time.sleep(.2)
+
+
+@routes.get("/mAIndory/archive")
+async def get_archive(request):
+    """Whether there is an archive. Its folder is only read when someone opens it."""
+    if "names" not in request.query:
+        return web.json_response({"on": bool(ARCHIVE)})
+    try:
+        return web.json_response({"names": await asyncio.to_thread(list_archive)})
+    except OSError:
+        return web.json_response({"error": "Der Archivordner ist nicht erreichbar. Ist das Laufwerk angeschlossen?"}, status=500)
+
+
+@routes.post("/mAIndory/archive")
+async def post_archive(request):
+    data = await request.json()
+    try:
+        found = await asyncio.to_thread(archive_picture, data.get("name"), bool(data.get("back")))
+        return web.json_response({} if found else {"error": "Die Datei ist nicht mehr im Ordner."}, status=200 if found else 410)
+    except TresorError as err:
+        return web.json_response({"error": str(err)}, status=400)
+    except FileExistsError:
+        return web.json_response({"error": "Am Ziel liegt schon ein anderes Bild mit diesem Namen."}, status=409)
+    except OSError:
+        return web.json_response({"error": "Die Datei ließ sich nicht verschieben und liegt noch am alten Ort. Ist das Laufwerk angeschlossen und genug Platz frei?"}, status=500)
+
+
+def archive_keys():
+    """The ids of the keys the archive needs. A missing drive needs none."""
+    try:
+        return keys_of(os.path.join(ARCHIVE, name) for name in list_archive())
+    except OSError:
+        return []
+
+
 def keys_of(paths):
     found = []
     for path in paths:
@@ -199,9 +295,9 @@ def convert_all(encrypt):
         job["running"] = False
 
 
-def state():
+def state(archive=False):
     keys = keys_of(all_pictures())
-    needed = {x.hex() for x in keys if x}
+    needed = {x.hex() for x in keys + (archive_keys() if archive else []) if x}
     return {"available": WINDOWS, "on": switched_on, "ready": tresor.ready, "has_key": bool(tresor.saved["current"]), "encrypted": sum(map(bool, keys)), "total": len(keys),
             "missing": bool(needed - set(tresor.secrets)) or bool(tresor.saved["current"] and not tresor.ready), "password": bool(tresor.saved["password"]), "job": dict(job)}
 
@@ -212,7 +308,7 @@ def act(data):
     if not WINDOWS and action not in ("off", "stop"):
         raise TresorError("Die Verschlüsselung gibt es bisher nur unter Windows.")
     if action == "create":
-        if not tresor.saved["current"] and any(keys_of(all_pictures())):
+        if not tresor.saved["current"] and any(keys_of(all_pictures()) + archive_keys()):
             raise TresorError("Es gibt schon verschlüsselte Bilder. Gib zuerst ihren Wiederherstellungsschlüssel ein.")
         return {"code": tresor.create()}
     if action == "code":
@@ -220,7 +316,7 @@ def act(data):
             raise TresorError("Das Passwort stimmt nicht.")
         return {"code": tresor.code()}
     if action == "recover":
-        tresor.recover(str(data.get("code")), {x.hex() for x in keys_of(all_pictures()) if x})
+        tresor.recover(str(data.get("code")), {x.hex() for x in keys_of(all_pictures()) + archive_keys() if x})
     elif action in ("on", "encrypt"):
         if not tresor.ready:
             raise TresorError("Der Schlüssel fehlt.")
@@ -243,7 +339,7 @@ def act(data):
 
 @routes.get("/mAIndory/vault")
 async def get_vault(request):
-    return web.json_response(await asyncio.to_thread(state) if "job" not in request.query else dict(job))
+    return web.json_response(await asyncio.to_thread(state, "archive" in request.query) if "job" not in request.query else dict(job))
 
 
 @routes.post("/mAIndory/vault")
@@ -294,6 +390,8 @@ def keep_import(name, data):
         stem = "bild"
     for number in itertools.count(1):
         file = f"{stem} ({number}){ending}" if number > 1 else stem + ending
+        if archived(file):
+            continue  # it may come back
         try:
             with open(os.path.join(folder_paths.get_output_directory(), file), "xb") as target:
                 target.write(data)
@@ -352,13 +450,17 @@ async def reveal(request):
 
 # What ComfyUI itself reads and writes
 def view_path(request):
-    """The file a /view request means, or None."""
+    """The file a /view request means, or None. A picture that is no longer in its folder may lie in the archive."""
     name, folder = folder_paths.annotated_filepath(request.query.get("filename", ""))
     folder = folder or folder_paths.get_directory_by_type(request.query.get("type", "output"))
     if not name or not folder:
         return None
     path = os.path.abspath(os.path.join(folder, request.query.get("subfolder", ""), os.path.basename(name)))
-    return path if os.path.commonpath((os.path.abspath(folder), path)) == os.path.abspath(folder) and os.path.isfile(path) else None
+    if os.path.commonpath((os.path.abspath(folder), path)) != os.path.abspath(folder):
+        return None
+    if os.path.isfile(path):
+        return path
+    return archived(os.path.basename(name)) if path == os.path.join(os.path.abspath(folder_paths.get_output_directory()), os.path.basename(name)) else None
 
 
 def version(path):
@@ -385,8 +487,10 @@ async def post_heads(request):
 
     def read():
         there, found = {x for x in os.listdir(folder) if x.lower().endswith(PICTURES)}, {}
-        for name in there.intersection(names):
-            path = os.path.join(folder, name)
+        for name in names:
+            path = os.path.join(folder, name) if name in there else archived(name)
+            if not path:
+                continue
             try:
                 found[name] = os.path.getmtime(path), head(path, version(path))
             except (OSError, TresorError):
@@ -422,8 +526,8 @@ def small(request):
 def shown(request):
     try:
         path = view_path(request)
-        if not path or not key_id(path):
-            return None  # ComfyUI answers
+        if not path or not key_id(path) and os.path.dirname(path) != ARCHIVE:
+            return None  # ComfyUI answers, but it does not know the archive
     except (OSError, ValueError):
         return None
     # The browser must not keep a readable copy on the disk

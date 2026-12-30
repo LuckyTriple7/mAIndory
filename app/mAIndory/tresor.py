@@ -261,9 +261,9 @@ class Tresor:
         self.replace(path, new, old if encrypted else new)
         return True
 
-    def replace(self, path, new, plain):
-        """Puts new content into a file, which must give plain when read back. Until then the old file stays; its time is kept."""
-        times, copy = os.stat(path), path + ".neu"
+    def replace(self, path, new, plain, times=None):
+        """Puts new content into a file, which must give plain when read back. Until then the old file stays; its time is kept. times: of the original, for a file that is not there yet."""
+        times, copy = times or os.stat(path), path + ".neu"
         try:
             with open(copy, "wb") as file:
                 file.write(new)

@@ -358,9 +358,9 @@ def main():
 
         # Settings
         values = good("/api/mAIndory/settings")
-        assert values == {"Bilder": str(bilder), "Modelle": "", "SkySend": "", "Branch": "main", "own": str(base / "models")}, values
+        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "own": str(base / "models")}, values
         values.pop("own")
-        for name, value in (("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
+        for name, value in (("Archiv", "Archiv"), ("Archiv", str(bilder) + "\\."), ("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
         text = ini.read_text(encoding="utf-8-sig")
@@ -407,6 +407,56 @@ def main():
         assert move("Stil\\a.safetensors")[0] == 409 and (own / "loras" / "Stil" / "a.safetensors").stat().st_size > 9
         for bad in ("../../mAIndory.ini", str(ini), "fehlt.safetensors", "", None):
             assert move(bad)[0] == 410 and move(bad, True)[0] == 410, bad
+        server.kill()
+        server.wait()
+
+        # The archive: always encrypted, found under the same address, never over another picture, and nothing is ever lost
+        def shelve(name, back=False):
+            return ask("/api/mAIndory/archive", {"name": name, "back": back})[0]
+        start()
+        assert good("/api/mAIndory/archive") == {"on": False} and shelve(old) == 410
+        shelf = second / "Archiv Ä"
+        assert ask("/api/mAIndory/settings", {**values, "Archiv": str(shelf)})[0] == 200 and shelf.is_dir()
+        again()
+        assert good("/api/mAIndory/archive") == {"on": True} and good("/api/mAIndory/archive?names") == {"names": []}
+        assert not good("/api/mAIndory/vault")["on"] and (bilder / old).read_bytes() == plain
+        stamp = (bilder / old).stat().st_mtime_ns
+        assert shelve(old) == 200 and shelve(old) == 200, "again changes nothing"
+        kept = shelf / old
+        assert kept.read_bytes().startswith(MAGIC) and not (bilder / old).exists() and abs(kept.stat().st_mtime_ns - stamp) < 10 ** 4, "encrypted although that is off"
+        assert good("/api/view?type=output&filename=" + old) == plain and good("/api/view?small=1&type=output&filename=" + old)[:4] == b"RIFF"
+        assert good("/api/mAIndory/archive?names")["names"] == [old] and base64.b64decode(good("/api/mAIndory/heads", [old])[old][1]) in plain
+        for bad in ("../mAIndory.ini", "..\\Archiv Ä\\" + old, str(kept), "fehlt.png", "", None, 5):
+            assert shelve(bad) == 410 and shelve(bad, True) == 410, bad
+        assert ask("/api/view?type=output&subfolder=x&filename=" + old)[0] == 404 and ask("/api/view?type=input&filename=" + old)[0] == 404
+        # Its comment, the check of the keys, decrypting all, and an import of the same name
+        assert ask("/api/mAIndory/comment", {"name": old, "text": "Schön"})[0] == 200 and kept.read_bytes().startswith(MAGIC) and "Schön".encode() in good("/api/view?type=output&filename=" + old)
+        assert ask("/api/mAIndory/comment", {"name": old, "text": ""})[0] == 200 and good("/api/view?type=output&filename=" + old) == plain
+        assert vault(action="decrypt")[0] == 200 and not wait_job()["failed"] and kept.read_bytes().startswith(MAGIC)
+        assert good("/api/mAIndory/import?name=" + old, plain)["name"] == old.replace(".png", " (2).png")
+        # Another picture with this name stays, and so does the one in the archive
+        (bilder / old).write_bytes(plain + b"x")
+        assert shelve(old) == 409 and shelve(old, True) == 409 and (bilder / old).read_bytes() == plain + b"x" and kept.exists()
+        # The same one, left over from a move that was cut off, is only tidied up
+        (bilder / old).write_bytes(plain)
+        assert shelve(old) == 200 and not (bilder / old).exists()
+        # In use: it stays, and there is no second one
+        with open(kept, "rb"):
+            assert shelve(old, True) == 500 and kept.exists() and not (bilder / old).exists()
+        assert shelve(old, True) == 200 and (bilder / old).read_bytes() == plain and not kept.exists() and (bilder / old).stat().st_mtime_ns // 10 ** 4 == stamp // 10 ** 4
+        assert not list(shelf.iterdir()) and not list(bilder.glob("*.neu"))
+        # The drive is gone
+        assert shelve(old) == 200
+        shelf.rename(second / "weg")
+        assert ask("/api/mAIndory/archive?names")[0] == 500 and shelve(old, True) == 500 and shelve(new) == 500 and (bilder / new).exists() and good("/api/mAIndory/vault?archive")
+        (second / "weg").rename(shelf)
+        # Only the archive is encrypted and the key file is gone: it is asked for, and no new key can be made
+        (home / "mAIndory-tresor.json").rename(home / "tresor.alt")
+        again()
+        assert good("/api/mAIndory/vault?archive")["missing"] and vault(action="create")[0] == 400 and shelve(old, True) == 400 and kept.exists()
+        (home / "tresor.alt").replace(home / "mAIndory-tresor.json")
+        again()
+        assert shelve(old, True) == 200 and (bilder / old).read_bytes() == plain
         server.kill()
         server.wait()
 

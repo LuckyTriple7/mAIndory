@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.0.0] - 2026-12-30
+### Meine Bilder
+- Neu: Archiv für Bilder, die für den Papierkorb zu schade sind. Im Zahnrad einen **Archivordner** festlegen, danach verschiebt **Ins Archiv** (Taste **I**) Bilder dorthin: in **Meine Bilder**, in der Großansicht und im Explorer, dort auch durch Ziehen. **Zurückholen** bringt sie mit Ordner und Favorit zurück.
+- Das Archiv ist unter Windows immer verschlüsselt und wird erst gelesen, wenn du es öffnest. Beim Verschieben verschwindet das Original erst, wenn die Kopie geprüft ist.
+
 ## [0.83.2.0] - 2026-12-30
 ### Speicher
 - Geändert: Das Häkchen zum Freigeben vor jedem neuen Auftrag steht jetzt im Zahnrad und heißt **Speicher vor jedem neuen Auftrag freigeben**. Bisher stand es unter dem Bild. Die bisherige Wahl bleibt erhalten.
