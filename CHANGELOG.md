@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.80.1.0] - 2026-12-30
+### Warteliste
+- Behoben: Mit einem Passwort beim Start gingen nach einem Absturz alle wartenden Aufträge verloren, sobald man auf **Weitermachen** klickte. mAIndory war nach dem Neustart wieder gesperrt, und die Seite hielt das für einen Fehler im Auftrag. Jetzt fragt sie nach dem Passwort und macht beim ersten fehlenden Bild weiter.
+- Geändert: Ein Auftrag verschwindet nur noch aus der Liste, wenn er fertig ist oder du ihn abbrichst oder entfernst. Nach jedem anderen Fehler bleibt er als **Nicht fertig** stehen, und die übrigen Aufträge laufen weiter. **Weitermachen** versucht ihn noch einmal.
+
 ## [0.80.0.0] - 2026-12-30
 ### Trainingsbilder
 - Entfernt: der alte Weg **Bisher: Bilder selbst zusammenstellen** mit Alltag, Unterwäsche, Körper rundherum und Kamera oben und unten. Es bleiben **FLUX 3 Klein Best Practice** und **Krea 2 Best Practice**, jeweils mit 4 Bildern zur Probe oder allen 26. Ältere Trainingsläufe lassen sich weiter laden.

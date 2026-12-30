@@ -81,8 +81,12 @@ class Maindory:
         elif not path.startswith(("/extensions/", "/internal/")) and path != "/favicon.ico":
             self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
         if path == "/mAIndory/unlock":
+            if self.password and request.post_data_json.get("password") != self.password:
+                return reply({"error": "Das Passwort stimmt nicht."}, 400)
             self.shut = False
             return reply({})
+        if self.shut and not path.endswith(".html"):
+            return route.fulfill(status=423, body="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.", content_type="text/plain; charset=utf-8")
         if path == "/extensions/mAIndory/index.html":
             return route.fulfill(path=APP / "web" / ("gesperrt.html" if self.shut else "index.html"), headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/extensions/mAIndory/editor.html":

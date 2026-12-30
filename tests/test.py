@@ -2565,6 +2565,34 @@ def test_absturz():
         k.page.click("#resume")
         k.page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
         assert len(k.jobs) == 2 and k.page.is_hidden("#waiting") and k.page.is_hidden("#resume")
+        # Started again it is locked: the password is asked for, and no order gets lost
+        k.failure, k.password = "gone", "geheim1"
+        k.page.click("#go")
+        k.page.wait_for_selector("#resume", state="visible", timeout=20000)
+        k.failure, k.shut = None, True
+        k.page.click("#resume")
+        k.page.wait_for_selector("#reveal[open]")
+        assert "2 Bilder, Ein Baum" in k.text("#waiting") and "gesperrt" in k.text("#status")
+        k.page.fill("#revealPassword", "falsch")
+        k.page.keyboard.press("Enter")
+        k.wait_text("#revealInfo", "stimmt nicht")
+        k.page.fill("#revealPassword", "geheim1")
+        k.page.keyboard.press("Enter")
+        k.page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == 4 and k.page.is_hidden("#waiting") and k.page.is_hidden("#reveal")
+        assert k.page.locator("#variants button").count() == 2
+        # One that went wrong stays too, but does not hold up the next one
+        k.page.select_option("#count", "1")
+        k.failure = "Etwas ging schief"
+        k.create("Ein Haus")
+        assert "Nicht fertig: Ein Haus" in k.text("#waiting") and k.page.is_visible("#resume")
+        k.failure = None
+        k.create("Ein See")
+        assert k.text("#status").startswith("Fertig") and "Nicht fertig: Ein Haus" in k.text("#waiting")
+        assert len(k.page.evaluate("keepQueue.then(() => inDb(all => all.getAll()))")) == 1
+        k.page.click("#resume")
+        k.page.wait_for_function("!working && !waiting.length")
+        assert k.text("#status").startswith("Fertig") and k.page.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == []
 
 
 def test_werte_vergleichen():
@@ -5345,6 +5373,7 @@ def test_fehler():
         k.failure = "CUDA out of memory"
         k.create("Ein Baum")
         assert "Speicher der Grafikkarte reicht nicht" in k.text("#status")
+        k.page.click("#waiting button")  # it stays in the list until it is removed
         k.failure = "gone"
         k.create()
         assert "mittendrin beendet" in k.text("#status")

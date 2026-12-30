@@ -1449,7 +1449,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.80.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.80.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2225,6 +2225,8 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
 async function api(path, options) {
   let r;
   try { r = await fetch(path, options); } catch { throw Object.assign(new Error("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."), { offline: true }); }
+  // 423: started again after a crash and waits for the start password, so nothing is wrong with what was asked
+  if (r.status === 423) throw Object.assign(new Error(await r.text()), { offline: true, shut: true });
   if (!r.ok) throw new Error("Fehlermeldung: " + (await r.text()).slice(0, 400));
   return r.json();
 }
@@ -2432,7 +2434,7 @@ async function known(id) {
   return history[id]?.outputs?.save || [...queue.queue_running, ...queue.queue_pending].some(x => x[1] === id) ? id : "";
 }
 // For the helper: ComfyUI only gets one picture at a time, the others wait in this page
-const picturesLeft = () => Math.max(1, [running, ...waiting].reduce((sum, x) => sum + (x ? x.count - (x.saved.done ?? 0) : 0), 0));
+const picturesLeft = () => Math.max(1, [running, ...waiting.filter(x => !x.failed)].reduce((sum, x) => sum + (x ? x.count - (x.saved.done ?? 0) : 0), 0));
 async function run(prompt, job = {}) {
   await connect();
   if (job.cancelled) throw new Error("Abgebrochen.");
@@ -2445,7 +2447,7 @@ async function run(prompt, job = {}) {
   for (let missing = false;;) {
     await sleep(1500);
     const result = (await api("/api/history/" + prompt_id).catch(err => {
-      if (err.offline) err.message = "Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich im dunklen Textfenster nichts, nimm das Desktop-Symbol. " + TOO_BIG;
+      if (err.offline && !err.shut) err.message = "Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich im dunklen Textfenster nichts, nimm das Desktop-Symbol. " + TOO_BIG;
       throw err;
     }))[prompt_id];
     const out = result?.outputs?.save?.images?.[0];
@@ -6357,7 +6359,7 @@ $("runOpen").onclick = async () => {
   info.hidden = !info.textContent;
 };
 // Brings the page back to where it was right after the run: the form filled in, all pictures below. Returns a problem, if any
-let runLoaded = false;
+let runLoaded = false, strip = 0; // strip: counts how often #variants was emptied
 async function loadRun(names) {
   if (working) return "Warte bitte, bis der laufende Auftrag fertig ist.";
   const rows = (await Promise.all(names.map(async name => {
@@ -6400,6 +6402,7 @@ async function loadRun(names) {
   showSecond();
   if (working) return "Warte bitte, bis der laufende Auftrag fertig ist."; // started meanwhile
   $("variants").replaceChildren();
+  strip++;
   hold(true);
   for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (button => enqueue(newOrder("remake", { g, name, text: title, files: isWaist(g) ? { photo: upper } : files.photo2 && isBodyPart(g) ? { photo: files.photo2 } : { ...files } }, { after: button }))) });
   runLoaded = true;
@@ -7924,12 +7927,17 @@ document.addEventListener("keydown", async e => {
     await knowPrivate();
     if (!privacy.all.hidden) await hidePrivate();
     else if (!(await ask("reveal", {})).password) await revealPrivate();
-    else {
-      $("revealInfo").textContent = $("revealPassword").value = "";
-      $("reveal").showModal();
-    }
+    else askStart();
   } catch (err) { alert(err.message); }
 });
+// The start password: shows what is private, or unlocks the program and then does what is given
+let afterUnlock = null;
+function askStart(then = null) {
+  afterUnlock = then;
+  $("revealPassword").value = "";
+  $("revealInfo").textContent = then ? "mAIndory wurde neu gestartet und ist wieder gesperrt. Mit dem Passwort geht dein Auftrag weiter." : "";
+  $("reveal").showModal();
+}
 async function hidePrivate() {
   if (!["folders", "loras", "models", "setups"].some(kind => marksOf(kind).length)) throw new Error("Noch ist nichts als privat markiert. Das geht bei Ordnern im Explorer, bei LoRAs und Modellen mit dem Stift daneben und bei Presets mit „Bearbeiten“.");
   privacy.all = { ...privacy.all, hidden: true };
@@ -7947,9 +7955,10 @@ $("revealForm").onsubmit = async e => {
   const button = $("revealForm").querySelector("button");
   button.disabled = true;
   try {
-    await ask("reveal", { password: $("revealPassword").value });
-    await revealPrivate();
+    await ask(afterUnlock ? "unlock" : "reveal", { password: $("revealPassword").value });
+    if (!afterUnlock) await revealPrivate();
     $("reveal").close();
+    afterUnlock?.();
   } catch (err) {
     $("revealInfo").textContent = err.message;
     $("revealPassword").select();
@@ -9456,7 +9465,6 @@ async function restoreOrders() {
   });
   for (const { id, iv, data } of left) try {
     const saved = unpack(iv ? await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data) : data), whole = newOrder(saved.kind, saved.data);
-    saved.made = saved.made?.filter(x => { const name = new URL(x.url, location).searchParams.get("filename"); return !isTrashed(name) && !isHidden(name); });
     const order = Object.assign(saved.only ? once(whole, saved.only) : whole, { id, kept: true });
     Object.assign(order.saved, saved);
     waiting.push(order);
@@ -9467,11 +9475,19 @@ async function restoreOrders() {
   else $("status").textContent = "Vom letzten Mal warten noch Aufträge.";
 }
 restoreOrders().catch(() => {}); // then the list simply starts empty
-$("resume").onclick = () => work();
+function goOn() {
+  for (const order of waiting) {
+    order.failed = false;
+    if (!order.kept) keep(order); // not possible while the program was locked
+  }
+  work();
+}
+$("resume").onclick = goOn;
 
 function enqueue(order) {
   lastId = Math.max(Date.now(), lastId + 1);
   order.id = `${lastId} ${pageName}`;
+  order.failed = false; // once() copies the order
   waiting.push(order);
   keep(order);
   if (order.replaces) markWaiting(order.after, true);
@@ -9490,7 +9506,7 @@ function showWaiting() {
   $("resume").hidden = working || !waiting.length;
   $("waiting").replaceChildren(...waiting.map(order => {
     const row = document.createElement("li"), text = document.createElement("span"), remove = document.createElement("button");
-    text.textContent = text.title = `Wartet: ${order.count > 1 ? `${order.saved.done ? "noch " : ""}${order.count - (order.saved.done ?? 0)} Bilder, ` : ""}${order.label}`;
+    text.textContent = text.title = `${order.failed ? "Nicht fertig" : "Wartet"}: ${order.count > 1 ? `${order.saved.done ? "noch " : ""}${order.count - (order.saved.done ?? 0)} Bilder, ` : ""}${order.label}`;
     Object.assign(remove, { type: "button", textContent: "Entfernen", ariaLabel: "Wartenden Auftrag entfernen: " + order.label, onclick: () => { waiting.splice(waiting.indexOf(order), 1); forget(order); if (order.replaces) markWaiting(order.after, false); showWaiting(); } });
     row.append(text, remove);
     return row;
@@ -9512,19 +9528,22 @@ addEventListener("pagehide", () => {
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
-  if (!waiting[0]?.more) { // one made again joins the others
+  const first = waiting.find(x => !x.failed);
+  if (!first?.more && first?.strip !== strip) { // one made again joins the others, one that goes on finds its pictures there
     $("variants").replaceChildren();
+    strip++;
     runLoaded = strangers = false;
   }
-  if (!waiting[0]?.replaces) { // while bad ones are replaced, the others can be looked at in peace
+  if (!first?.replaces) { // while bad ones are replaced, the others can be looked at in peace
     $("link").hidden = $("translated").hidden = true;
     hold(false);
   }
   showCount();
   const problems = [];
-  let made = 0, planned = 0, last = "";
-  while (waiting.length) {
-    const order = running = waiting.shift();
+  let made = 0, planned = 0, last = "", problem = null;
+  for (let at; (at = waiting.findIndex(x => !x.failed)) >= 0;) {
+    const [order] = waiting.splice(at, 1);
+    running = order;
     strangers ||= order.saved.kind === "maker";
     showWaiting();
     const { done, error } = await makePictures(order);
@@ -9532,17 +9551,23 @@ async function work() {
     made += done;
     planned += order.count;
     last = (error && done ? `${done} von ${order.count} Bildern fertig. ` : "") + (error?.message ?? "");
-    if (error && !error.cancelled) problems.push(last);
-    if (error?.offline) { waiting.unshift(order); break; } // this one and the rest stay in the list
-    forget(order);
+    if (!error || error.cancelled) { forget(order); continue; }
+    // Whatever went wrong, the order stays in the list. Without the program the rest waits too, else it goes on
+    problems.push(last);
+    problem = error;
+    order.failed = !error.offline;
+    waiting.splice(at, 0, order);
+    if (order.replaces) markWaiting(order.after, true);
+    if (error.offline) break;
   }
   working = $("refine").disabled = false;
   showCount();
   showWaiting();
   $("trainMade").hidden = strangers || $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
-  $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (waiting.length ? " Läuft das Programm wieder, klick auf „Weitermachen“." : "")
+  $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (problem.shut ? " Oder klick auf „Weitermachen“." : problem.offline ? " Läuft das Programm wieder, klick auf „Weitermachen“." : " Was nicht fertig wurde, bleibt in der Liste. „Weitermachen“ versucht es noch einmal.")
     : last || `${planned > 1 ? `Fertig, ${made} von ${planned} Bildern.` : "Fertig."} Klick auf das Bild für die volle Größe.`;
   notify(problems.length ? "Es gab ein Problem. Schau bitte in mAIndory nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
+  if (problem?.shut) askStart(goOn);
 }
 
 // Measured in this very order; times holds its start and the end of each picture. The first one also loads the model, so it only counts as long as it is alone
@@ -9573,7 +9598,11 @@ async function makePictures(order) {
   tick();
   const timer = setInterval(tick, 1000);
   try {
-    for (const x of saved.made ?? []) await addResult({ ...x, replaces, again: again(x) });
+    if (order.strip !== strip) for (const x of saved.made ?? []) {
+      const name = new URL(x.url, location).searchParams.get("filename");
+      if (!isTrashed(name) && !isHidden(name)) await addResult({ ...x, replaces, again: again(x) });
+    }
+    order.strip = strip;
     if (german && !english) {
       const translations = [];
       for (const text of german) {
