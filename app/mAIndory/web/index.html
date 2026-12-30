@@ -508,12 +508,6 @@ dialog::backdrop { background: #0009; }
 #seriesMissing a { color: var(--accent); }
 #seriesActions { flex-wrap: wrap; }
 #bodyShown, #waistShown { max-height: 160px; }
-#sets { margin: 16px 0 0; padding: 0; border: 0; }
-#sets legend { padding: 0; font-weight: 600; }
-#sets label { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; align-items: center; min-height: 48px; margin: 0; padding: 4px 0; font-weight: 400; }
-#sets label:has(:disabled) { color: var(--second); cursor: default; }
-#sets small { display: block; font-size: 13px; line-height: 20px; color: var(--second); }
-#sets output { font-variant-numeric: tabular-nums; }
 #setsInfo { margin: 8px 0 0; font-weight: 600; }
 #catalog { width: min(1200px, 96vw); max-width: none; height: 92vh; }
 #catalog[open] { display: flex; flex-direction: column; }
@@ -1316,7 +1310,7 @@ document.getElementById("splash").focus();
   <p>Aus diesem Bild entstehen verschiedene Bilder derselben Figur: Gesicht, Oberkörper und ganze Figur.</p>
   <form id="seriesForm">
     <label for="seriesWay">Welche Art?</label>
-    <select id="seriesWay" autocomplete="off" aria-describedby="seriesWayInfo"><option value="probe">FLUX 3 Klein Best Practice: 4 Bilder zur Probe</option><option value="all">FLUX 3 Klein Best Practice: alle 26 Bilder</option><option value="krea-probe">Krea 2 Best Practice: 4 Bilder zur Probe</option><option value="krea-all">Krea 2 Best Practice: alle 26 Bilder</option><option value="own">Bisher: Bilder selbst zusammenstellen</option></select>
+    <select id="seriesWay" autocomplete="off" aria-describedby="seriesWayInfo"><option value="probe">FLUX 3 Klein Best Practice: 4 Bilder zur Probe</option><option value="all">FLUX 3 Klein Best Practice: alle 26 Bilder</option><option value="krea-probe">Krea 2 Best Practice: 4 Bilder zur Probe</option><option value="krea-all">Krea 2 Best Practice: alle 26 Bilder</option></select>
     <p id="seriesWayInfo"></p>
     <div id="seriesMissing" role="status" hidden>
       <p>Dafür fehlt noch:</p>
@@ -1325,7 +1319,7 @@ document.getElementById("splash").focus();
       <p id="missingKrea">Krea 2 Turbo. Woher es kommt, steht in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
       <p>Danach diese Seite mit Strg + F5 neu laden.</p>
     </div>
-    <label for="bodyPick">Bild mit dem ganzen Körper<span id="bodyOptional"> (optional)</span></label>
+    <label for="bodyPick">Bild mit dem ganzen Körper</label>
     <button type="button" id="bodyPick" aria-describedby="bodyPickInfo">Bild auswählen</button>
     <div class="picked"><img id="bodyShown" alt="Bild mit dem ganzen Körper" hidden><button type="button" id="bodyClear" title="Bild entfernen" aria-label="Bild mit dem ganzen Körper entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p id="bodyPickInfo"></p>
@@ -1335,23 +1329,12 @@ document.getElementById("splash").focus();
     <div class="picked"><img id="waistShown" alt="Bild vom Oberkörper" hidden><button type="button" id="waistClear" title="Bild entfernen" aria-label="Bild vom Oberkörper entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p id="waistInfo">Daraus entstehen die Oberkörperbilder. Die Figur sollte ab der Hüfte zu sehen sein, mit großem, scharfem Gesicht und Platz über dem Kopf.</p>
     </div>
-    <div id="bodyBox">
     <label for="body">Körperbau</label>
-    <select id="body" required aria-describedby="bodyInfo"><option value="">Bitte wählen</option><option value="same">Wie auf dem Bild</option><option value="an average build">Durchschnittlich</option><option value="an athletic, lean build with broad shoulders">Sportlich</option><option value="a slim build">Schlank</option><option value="a skinny, thin build">Sehr dünn</option><option value="a muscular build">Muskulös</option><option value="a stocky, broad build">Kräftig</option><option value="a chubby build with a belly">Mit Bauch</option></select>
-    <p id="bodyInfo">Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist.</p>
-    </div>
-    <fieldset id="sets">
-      <legend>Welche Bilder?</legend>
-      <label><input type="checkbox" id="daily" autocomplete="off" checked><span>Alltag<small id="dailyInfo">Wechselnde Kleidung, Orte und Haltungen</small></span><output></output></label>
-      <label><input type="checkbox" id="underwear" autocomplete="off"><span>Unterwäsche<small id="underwearInfo">Nur sinnvoll, wenn die Figur auf dem Vorlagenbild Unterwäsche oder Badekleidung trägt. Sonst bleiben Teile der Kleidung im Bild</small></span><output></output></label>
-      <label><input type="checkbox" id="around" autocomplete="off" disabled><span>Körper rundherum<small id="aroundInfo"></small></span><output></output></label>
-      <label><input type="checkbox" id="angles" autocomplete="off"><span>Kamera oben und unten<small id="anglesInfo">Leicht von oben und leicht von unten</small></span><output></output></label>
-    </fieldset>
+    <select id="body" required aria-describedby="bodyInfo"><option value="">Bitte wählen</option><option value="an average build">Durchschnittlich</option><option value="an athletic, lean build with broad shoulders">Sportlich</option><option value="a slim build">Schlank</option><option value="a skinny, thin build">Sehr dünn</option><option value="a muscular build">Muskulös</option><option value="a stocky, broad build">Kräftig</option><option value="a chubby build with a belly">Mit Bauch</option></select>
+    <p id="bodyInfo">Wähle, was am besten zum Bild mit dem ganzen Körper passt.</p>
     <p id="setsInfo" role="status"></p>
-    <div id="figureBox" hidden>
-      <label for="figure">Figur</label>
-      <select id="figure" required disabled><option value="">Bitte wählen</option><option value="man">Erwachsener Mann</option><option value="woman">Erwachsene Frau</option></select>
-    </div>
+    <label for="figure">Figur</label>
+    <select id="figure" required><option value="">Bitte wählen</option><option value="man">Erwachsener Mann</option><option value="woman">Erwachsene Frau</option></select>
     <p id="seriesInfo" role="status"></p>
     <div id="seriesActions"><button type="button" id="seriesPortrait">Zuerst ein Porträt machen</button><button id="seriesGo" class="primary">Trainingsbilder eintragen</button><button type="button" id="seriesClose">Abbrechen</button></div>
   </form>
@@ -1466,7 +1449,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.79.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.80.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2020,6 +2003,7 @@ function stageText(places, width, height) {
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
+// Only in runs from before 0.80, like ALONE and ROOM below. They can still be loaded and made again
 const FACE_AND_BODY = SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. ";
 // Scenes that start like this are made from the face alone: the body picture pulled the camera back and was sometimes painted in beside the person
 const PORTRAIT = "close-up portrait";
@@ -7026,44 +7010,7 @@ $("editWhole").onclick = async () => {
   $("form").scrollIntoView({ behavior: "smooth" });
   $("photo").onchange(true); // the same lock applies as for a file chosen by hand, and it offers its settings too
 };
-// Whole outfits, or parts of the original one stay on. Different clothes, places, distances and light in every picture, so a LoRA learns only what stays the same: the figure. English, as trainers expect it
-const SERIES = ["close-up portrait, facing the camera, neutral expression, wearing a white T-shirt, plain light gray background",
-  "close-up portrait, facing the camera, smiling, wearing a dark green sweater, in a park, soft daylight",
-  "close-up portrait, head turned slightly to the left, wearing a black turtleneck, in a studio, soft light",
-  "close-up portrait, head turned slightly to the right, wearing a denim jacket over a white T-shirt, on a city street, overcast",
-  "close-up portrait, side profile facing left, wearing a gray hoodie, plain white background",
-  "close-up portrait, side profile facing right, wearing a white shirt, by a window, daylight",
-  "close-up portrait, laughing, wearing a red checked shirt, in a cafe, warm light",
-  "close-up portrait, serious expression, looking slightly upwards, wearing a navy coat over a gray sweater, evening light",
-  "upper body, facing the camera, arms crossed, wearing a black T-shirt and jeans, in front of a brick wall",
-  "upper body, turned slightly to the left, sitting at a wooden table with a cup, wearing a beige knitted sweater and jeans, in a kitchen, morning light",
-  "upper body, three-quarter view, wearing a dark blue suit and a white shirt, in an office",
-  "upper body, turned slightly to the right, looking down at a book in the hands, wearing a light blue shirt and dark trousers, in a library, warm lamp light",
-  "upper body, looking over the shoulder at the camera, wearing a leather jacket, a white T-shirt and jeans, on a street at night, city lights",
-  "upper body, facing the camera, wearing a closed yellow rain jacket and dark trousers, in the rain, forest in the background",
-  "upper body, three-quarter view, hands in the pockets, wearing the original outfit, in a sunny garden",
-  "upper body, seen from the side, wearing a closed winter coat, a scarf and dark trousers, snowy street, cold daylight",
-  "full body from head to feet, standing, facing the camera, wearing jeans and a white T-shirt, plain light gray background",
-  "full body from head to feet, three-quarter view, one foot on a step, wearing the original outfit, in front of a white house wall, sunny",
-  "full body from head to feet, walking towards the camera, wearing chinos and a green polo shirt, in a city square, sunny",
-  "full body from head to feet, three-quarter view, sitting on a park bench, wearing a gray hoodie and black jeans, autumn leaves",
-  "full body from head to feet, seen from the side, standing, wearing a closed black coat, dark trousers and boots, on a bridge, fog",
-  "full body from head to feet, seen from behind, wearing a backpack, a checked shirt and hiking trousers, on a mountain trail",
-  "full body from head to feet, seen from the side, jogging on a paved path along a river, wearing a light blue running shirt, black running shorts and running shoes, morning light",
-  "full body from head to feet, three-quarter view, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
-// Plain underwear shows the build, like in a clothing catalog. [set gray] becomes what a man or a woman wears
-const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray], plain light gray background, soft studio light",
-  "upper body, three-quarter view, arms crossed, smiling, [set black], plain white background, soft studio light",
-  "upper body, turned slightly to the left, looking out of a window, serious expression, [set white], in a bright bedroom, morning light",
-  "full body from head to feet, standing, facing the camera, hands on the hips, neutral expression, [set navy blue], barefoot, plain light gray background, even studio light",
-  "full body from head to feet, three-quarter view, standing, arms relaxed, laughing, [set dark green], barefoot, in a bright bedroom, daylight",
-  "full body from head to feet, seen from the side, walking, neutral expression, [set black], barefoot, plain white background, even studio light",
-  "full body from head to feet, sitting on a wooden stool, hands on the knees, calm expression, [set gray], barefoot, plain beige background, soft studio light",
-  "full body from head to feet, standing, both arms stretched overhead, eyes on the window, [set dark red], barefoot, in a bright bedroom, morning light"];
-// Every side of the whole figure, so the proportions are learned. In close-fitting clothes: undressing a dressed original left parts of its clothes on. No word about shoes: other ones than on the original came out as one of each. No close views of the body: a LoRA trained with pictures without a head leaves it out later
-const AROUND = ["seen from the front", "three-quarter view, turned to the left", "three-quarter view, turned to the right", "side view, facing left", "side view, facing right", "seen from behind", "three-quarter view from behind"]
-  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, wearing a fitted ${["gray", "black", "dark green", "navy blue", "dark red", "light blue", "beige"][i]} T-shirt, slim ${["black", "gray", "navy blue"][i % 3]} trousers, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
-// The new way: 8 faces, 8 upper bodies, 8 whole figures and 2 from behind, worded like a set that came out well. Half of the bodies are visible, the others dressed, or the LoRA would take the shorts for a part of the figure.
+// 8 faces, 8 upper bodies, 8 whole figures and 2 from behind, worded like a set that came out well. Half of the bodies are visible, the others dressed, or the LoRA would take the shorts for a part of the figure.
 // Every garment is named, shoes too, as the model copies unnamed ones from the original. No sports, crossed arms or hands on the hips on a visible body: they made it muscular
 const VISIBLE = [...["wearing a plain navy blue crew-neck T-shirt, facing the camera, eyes on the camera, calm neutral expression with closed mouth, upright with relaxed shoulders, plain light gray studio backdrop, soft even studio light",
     "wearing an olive green button-up shirt with an open collar over a white T-shirt, head turned slightly to one side, eyes on the camera, gentle closed-mouth smile, upright with relaxed shoulders, plain off-white studio backdrop, soft window light from one side",
@@ -7106,12 +7053,6 @@ function bestMissing() {
   $("seriesMissing").hidden = !model && !skin && !krea;
   return model || skin || krea;
 }
-const wearing = (scene, figure) => scene.replace(/\[set (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} bra and matching briefs` : `no shirt, wearing plain ${color} boxer briefs`);
-const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
-  "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
-  "close-up portrait, seen from slightly below, low camera angle, looking into the distance, wearing a blue shirt, clear sky in the background",
-  "full body from head to feet, seen from slightly below, low camera angle, standing, wearing a brown jacket, a black T-shirt and jeans, in front of a tall glass building, daylight"];
-const SETS = { daily: SERIES, underwear: UNDERWEAR, around: AROUND, angles: ANGLES };
 // The head, or something else, on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null. With "" as the place on an uploaded one
 async function findHead(name, { naturalWidth: width, naturalHeight: height }, job, place, threshold, what = "head") {
   const url = await run(findGraph(name, what, 0, place, threshold), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
@@ -7166,6 +7107,7 @@ $("toSeries").onclick = async () => {
   if (series !== now) return;
   setBody("");
   setWaist("");
+  showSets();
   $("series").showModal();
   $("seriesPortrait").classList.remove("primary");
   $("seriesGo").classList.add("primary");
@@ -7179,7 +7121,6 @@ $("toSeries").onclick = async () => {
     if (series !== now) return;
     const { head } = now, scale = Math.sqrt(2 ** 20 / (shown.naturalWidth * shown.naturalHeight)), small = head && head.height * scale < 300; // below that eyes turned out blurred
     if (small) now.region = aroundHead(head, shown);
-    now.portrait = head && !small;
     $("seriesInfo").textContent = head ? "Das Gesicht ist groß genug." : "mAIndory hat kein Gesicht gefunden. Prüfe die Bilder besonders genau.";
     if (small) {
       $("seriesPortrait").classList.add("primary");
@@ -7197,12 +7138,7 @@ $("series").onclose = () => { if (series && !series.done) cancel(series.job); se
 $("seriesClose").onclick = () => $("series").close();
 let bodyPicture = "";
 function setBody(name) {
-  if (!name && bodyPicture && $("seriesWay").value === "own") $("body").value = "";
   bodyPicture = name;
-  $("around").disabled = !name;
-  if (!name) $("around").checked = false;
-  $("aroundInfo").textContent = name ? "Die ganze Figur von allen Seiten, in eng anliegender Kleidung" : "Geht nur mit einem Bild vom ganzen Körper, oben auswählen";
-  showSets();
   $("bodyShown").hidden = !name;
   if (name) $("bodyShown").src = pictureUrl(name);
 }
@@ -7310,46 +7246,18 @@ $("seriesPortrait").onclick = async () => {
       "Such dir nach dem Erstellen das beste Porträt aus, öffne es in „Meine Bilder“ und klick dort wieder auf „Trainingsbilder für LoRA machen“.");
 };
 function showSets() {
-  const way = $("seriesWay").value, own = way === "own", count = own ? Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0) : (way.endsWith("all") ? VISIBLE : PROBE).length;
-  $("seriesWayInfo").hidden = own;
-  $("seriesWayInfo").textContent = (way.startsWith("krea") ? "Dafür braucht es 3 Bilder der Figur: Gesicht (das geöffnete), ganzer Körper und Oberkörper. Modell und Werte stellt mAIndory selbst ein. Die Bilder haben 2 Megapixel und brauchen deshalb länger." : "Modell, Haut-LoRA und Werte stellt mAIndory selbst ein.") + " Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Badekleidung. Nur für fotorealistische Figuren.";
-  $("sets").hidden = $("bodyOptional").hidden = !own;
-  $("waistBox").hidden = !way.startsWith("krea");
-  $("bodyPickInfo").textContent = way.startsWith("krea") ? "Daraus entstehen die Bilder der ganzen Figur, die Gesichtsbilder aus dem geöffneten Bild." : "Das Gesicht kommt vom geöffneten Bild, der Körper von diesem.";
-  // The new way also says the build in words, the picture alone was not enough
-  const body = $("body"), same = body.querySelector("[value=same]");
-  if (own && bodyPicture) body.value = "same";
-  else if (!own && body.value === "same") body.value = "";
-  same.hidden = same.disabled = !own;
-  body.disabled = $("bodyBox").hidden = own && !!bodyPicture;
-  $("bodyInfo").textContent = own ? "Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist." : "Wähle, was am besten zum Bild mit dem ganzen Körper passt.";
+  const way = $("seriesWay").value, krea = way.startsWith("krea");
+  $("seriesWayInfo").textContent = (krea ? "Dafür braucht es 3 Bilder der Figur: Gesicht (das geöffnete), ganzer Körper und Oberkörper. Modell und Werte stellt mAIndory selbst ein. Die Bilder haben 2 Megapixel und brauchen deshalb länger." : "Modell, Haut-LoRA und Werte stellt mAIndory selbst ein.") + " Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Badekleidung. Nur für fotorealistische Figuren.";
+  $("waistBox").hidden = !krea;
+  $("bodyPickInfo").textContent = krea ? "Daraus entstehen die Bilder der ganzen Figur, die Gesichtsbilder aus dem geöffneten Bild." : "Das Gesicht kommt vom geöffneten Bild, der Körper von diesem.";
   bestMissing();
-  $("figureBox").hidden = $("figure").disabled = own && !$("underwear").checked;
-  $("setsInfo").textContent = !count ? "Hak mindestens eine Zeile an." : `Zusammen: ${count} Bilder`;
+  $("setsInfo").textContent = `Zusammen: ${(way.endsWith("all") ? VISIBLE : PROBE).length} Bilder`;
 }
 $("seriesWay").onchange = showSets;
-for (const id in SETS) {
-  $(id).onchange = showSets;
-  $(id).closest("label").querySelector("output").textContent = SETS[id].length;
-}
-$("seriesForm").onsubmit = async e => {
+$("seriesForm").onsubmit = e => {
   e.preventDefault();
   const way = $("seriesWay").value;
-  if (way !== "own") return oneOriginal(way.endsWith("all") ? VISIBLE : PROBE, $("figure").value, $("body").value, way.startsWith("krea"));
-  const body = $("body").value, own = body === "same", figure = $("figure").value, now = series, { portrait, region } = now;
-  const files = bodyPicture ? await fileList(bodyPicture).catch(() => undefined) : null;
-  if (series !== now) return;
-  if (files === undefined) return void ($("seriesInfo").textContent = "Das Bild mit dem ganzen Körper konnte nicht geladen werden. Läuft das Programm noch?");
-  const bare = $("underwear").checked, lines = Object.keys(SETS).filter(id => $(id).checked).flatMap(id => SETS[id]).map(x => wearing(x, figure));
-  if (!lines.length) return;
-  // On a portrait nobody can see what the figure wears below
-  const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
-  // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`${files ? FACE_AND_BODY : ""}${ALONE} It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
-    // 3 lays the original onto the new picture: good for a face, but a whole figure keeps its pose. 2 shows the figure twice now and then
-    region ? 2 : 3, files))
-    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
-      "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.", "Behalte fürs Training nur die besten: Porträts, Oberkörper und ganze Figur gemischt, und überall dasselbe Gesicht.");
+  oneOriginal(way.endsWith("all") ? VISIBLE : PROBE, $("figure").value, $("body").value, way.startsWith("krea"));
 };
 async function oneOriginal(lines, figure, build, krea) {
   const now = series, info = $("seriesInfo"), name = bodyPicture, waistName = krea && waistPicture;

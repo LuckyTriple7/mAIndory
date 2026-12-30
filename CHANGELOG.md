@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.80.0.0] - 2026-12-30
+### Trainingsbilder
+- Entfernt: der alte Weg **Bisher: Bilder selbst zusammenstellen** mit Alltag, Unterwäsche, Körper rundherum und Kamera oben und unten. Es bleiben **FLUX 3 Klein Best Practice** und **Krea 2 Best Practice**, jeweils mit 4 Bildern zur Probe oder allen 26. Ältere Trainingsläufe lassen sich weiter laden.
+
 ## [0.79.0.0] - 2026-12-30
 ### Trainingsbilder
 - Geändert: **Krea 2 Best Practice** arbeitet jetzt mit 3 Bildern der Figur: Gesicht, ganzer Körper und neu **Bild vom Oberkörper**. Jedes neue Bild entsteht aus genau einem davon.
