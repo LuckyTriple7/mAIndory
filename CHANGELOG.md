@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.1.4] - 2026-12-30
+### Szenen
+- Geändert: **Auf der Strandliege** hält das Buch jetzt mit beiden Händen. Mit einem Arm hinter dem Kopf entstand oft ein dritter Arm.
+
 ## [0.84.1.3] - 2026-12-30
 ### Szenen
 - Neu: **In den Dünen von Maspalomas** unter „Strand und Wasser“: barfuß über den Dünenkamm, dahinter das Meer.
