@@ -953,7 +953,6 @@ document.getElementById("splash").focus();
 <label class="check"><input type="checkbox" id="notify" autocomplete="off"> Meldung am PC, wenn alles fertig ist</label>
 <p id="notifyInfo" role="status"></p>
 <div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
-<label class="check" title="Nur einmal am Anfang, auch bei vielen Bildern. Das erste Bild dauert dann etwas länger. „Nochmal erstellen“ und „Durch neues ersetzen“ lösen es nicht aus."><input type="checkbox" id="freeFirst" autocomplete="off"> Vor jedem neuen Auftrag automatisch</label>
 </section>
 </main>
 <section>
@@ -1258,6 +1257,10 @@ document.getElementById("splash").focus();
   <select id="startModel" class="marked" autocomplete="off" aria-describedby="startModelHelp"></select>
   <p id="startModelHelp">Gilt beim Öffnen, beim Neuladen der Seite (Strg+R) und beim Zurücksetzen. Bis dahin bleibt das gerade gewählte Modell.</p>
   <p id="startModelInfo" role="status"></p>
+  <h3>Speicher</h3>
+  <label class="check"><input type="checkbox" id="freeFirst" autocomplete="off" aria-describedby="freeFirstHelp"> Speicher vor jedem neuen Auftrag freigeben</label>
+  <p id="freeFirstHelp">Gilt sofort. Leert VRAM und RAM nur einmal am Anfang, auch bei vielen Bildern. Das erste Bild dauert dann etwas länger. „Nochmal erstellen“ und „Durch neues ersetzen“ lösen es nicht aus.</p>
+  <p id="freeFirstInfo" role="status"></p>
   <h3>Zwei Figuren in einem Bild</h3>
   <label for="figureTag">Diese LoRAs zur Auswahl anbieten</label>
   <select id="figureTag" autocomplete="off" aria-describedby="figureTagHelp"></select>
@@ -1453,7 +1456,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.83.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.83.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1628,7 +1631,7 @@ function hideCode() {
 }
 $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   hideCode();
-  for (const id of ["iniInfo", "startModelInfo", "figureTagInfo", "closeInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
+  for (const id of ["iniInfo", "startModelInfo", "freeFirstInfo", "figureTagInfo", "closeInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
   $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
   $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
@@ -5377,8 +5380,8 @@ $("free").onclick = async () => {
 $("freeFirst").onchange = async () => {
   try {
     await pageSettings.save("freeFirst", $("freeFirst").checked);
-    $("freeInfo").textContent = "Gespeichert.";
-  } catch { $("freeInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+    $("freeFirstInfo").textContent = "Gespeichert.";
+  } catch { $("freeFirstInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
   $("freeFirst").checked = !!pageSettings.all.freeFirst;
 };
 
@@ -7414,13 +7417,14 @@ const GOALS = [
   ["Collage", "Tools", "nebeneinander beschriftung", "collage"],
   ["Prompt auslesen", "Tools", "metadaten civitai", "read"],
   ["Bilder hinzufügen", "Meine Bilder", "importieren", "importGo"],
-  ["Speicher freigeben", "Unter dem Bild", "grafikkarte vram voll langsam automatisch", "free"],
+  ["Speicher freigeben", "Unter dem Bild", "grafikkarte vram voll langsam", "free"],
   ["Einstellungen", "Einstellungen", "zahnrad optionen", "settingsTitle"],
   ["Ordner für fertige Bilder", "Einstellungen", "speicherort", "iniBilder"],
   ["Zweiter Ordner für Modelle und LoRAs", "Einstellungen", "auslagern festplatte laufwerk", "iniModelle"],
   ["SkySend-Server", "Einstellungen", "teilen link senden", "iniSkySend"],
   ["Neue Versionen von mAIndory", "Einstellungen", "update aktualisieren", "iniBranch"],
   ["Modell beim Start", "Einstellungen", "standard vorgabe default", "startModel"],
+  ["Speicher vor jedem neuen Auftrag freigeben", "Einstellungen", "automatisch ram vram leeren", "freeFirst"],
   ["mAIndory schließen", "Einstellungen", "beenden nachfragen", "askClose"],
   ["Bilder verschlüsseln", "Einstellungen", "verschlüsselung schlüssel tresor", "vaultTitle"],
   ["Passwort beim Start", "Einstellungen", "sperre", "newPassword"],

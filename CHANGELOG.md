@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.83.2.0] - 2026-12-30
+### Speicher
+- Geändert: Das Häkchen zum Freigeben vor jedem neuen Auftrag steht jetzt im Zahnrad und heißt **Speicher vor jedem neuen Auftrag freigeben**. Bisher stand es unter dem Bild. Die bisherige Wahl bleibt erhalten.
+
 ## [0.83.1.0] - 2026-12-30
 ### Trainingsbilder
 - Geändert: Bei **Krea 2 Best Practice** mit allen 26 Bildern sind 5 Texte neu gefasst. Krea 2 hatte dort das Lächeln, die Seitenansicht und die Ansicht von hinten nicht umgesetzt. FLUX 3 Klein und die 4 Bilder zur Probe bleiben gleich.

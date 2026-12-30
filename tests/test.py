@@ -2613,8 +2613,9 @@ def test_speicher_vor_auftrag():
         page, freed = k.page, lambda: [x[0] for x in k.posts].count("/free")
         k.create("Ein Baum")
         assert freed() == 0 and not page.is_checked("#freeFirst")
+        page.click("#settingsOpen")
         page.check("#freeFirst")
-        k.wait_text("#freeInfo", "Gespeichert")
+        k.wait_text("#freeFirstInfo", "Gespeichert")
         assert k.stored["/userdata/page-settings.json"] == {"freeFirst": True}
         k.open()
         assert page.is_checked("#freeFirst")
@@ -2627,8 +2628,10 @@ def test_speicher_vor_auftrag():
         k.running = True  # another window is at work
         assert page.evaluate("freeMemory()") is False and freed() == 1
         k.running = False
+        page.click("#settingsOpen")
         page.uncheck("#freeFirst")
         page.wait_for_function("!pageSettings.all.freeFirst")
+        page.click("#settingsClose")
         page.select_option("#count", "1")
         k.create("Ein Baum")
         assert freed() == 1
