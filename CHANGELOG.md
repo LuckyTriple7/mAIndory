@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.73.0.0] - 2026-12-30
+### Trainingsbilder
+- **Körper rundherum** zeigt die Figur jetzt in eng anliegender Kleidung statt in Unterwäsche. War sie auf dem Vorlagenbild angezogen, blieben manchmal ein Hosenbein, ein Schuh oder das T-Shirt übrig.
+- Bei **Unterwäsche** steht jetzt, wann sich diese Bilder lohnen.
+
 ## [0.72.1.0] - 2026-12-30
 ### Helfer
 - Behoben: Bei mehreren Bildern stand immer nur „1 Bild in Arbeit“. Jetzt steht dabei, wie viele noch warten.

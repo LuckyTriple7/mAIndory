@@ -1319,7 +1319,7 @@ document.getElementById("splash").focus();
     <fieldset id="sets">
       <legend>Welche Bilder?</legend>
       <label><input type="checkbox" id="daily" autocomplete="off" checked><span>Alltag<small id="dailyInfo">Wechselnde Kleidung, Orte und Haltungen</small></span><output></output></label>
-      <label><input type="checkbox" id="underwear" autocomplete="off"><span>Unterwäsche<small id="underwearInfo">Schlicht und einfarbig, im Studio und im Schlafzimmer</small></span><output></output></label>
+      <label><input type="checkbox" id="underwear" autocomplete="off"><span>Unterwäsche<small id="underwearInfo">Nur sinnvoll, wenn die Figur auf dem Vorlagenbild Unterwäsche oder Badekleidung trägt. Sonst bleiben Teile der Kleidung im Bild</small></span><output></output></label>
       <label><input type="checkbox" id="around" autocomplete="off" disabled><span>Körper rundherum<small id="aroundInfo"></small></span><output></output></label>
       <label><input type="checkbox" id="angles" autocomplete="off"><span>Kamera oben und unten<small id="anglesInfo">Leicht von oben und leicht von unten</small></span><output></output></label>
     </fieldset>
@@ -1442,7 +1442,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.72.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.73.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7001,9 +7001,9 @@ const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray
   "full body from head to feet, seen from the side, walking, neutral expression, [set black], barefoot, plain white background, even studio light",
   "full body from head to feet, sitting on a wooden stool, hands on the knees, calm expression, [set gray], barefoot, plain beige background, soft studio light",
   "full body from head to feet, standing, both arms stretched overhead, eyes on the window, [set dark red], barefoot, in a bright bedroom, morning light"];
-// Every side of the whole figure, so the proportions are learned. No close views of the body: a LoRA trained with pictures without a head leaves it out later
+// Every side of the whole figure, so the proportions are learned. In close-fitting clothes: undressing a dressed original left parts of its clothes on. No close views of the body: a LoRA trained with pictures without a head leaves it out later
 const AROUND = ["seen from the front", "three-quarter view, turned to the left", "three-quarter view, turned to the right", "side view, facing left", "side view, facing right", "seen from behind", "three-quarter view from behind"]
-  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, [set ${["gray", "black", "white", "navy blue", "dark green", "black", "gray"][i]}], barefoot, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
+  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, wearing a fitted ${["gray", "black", "dark green", "navy blue", "dark red", "light blue", "beige"][i]} T-shirt, slim ${["black", "gray", "navy blue"][i % 3]} trousers and black shoes, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
 const wearing = (scene, figure) => scene.replace(/\[set (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} bra and matching briefs` : `no shirt, wearing plain ${color} boxer briefs`);
 const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
   "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
@@ -7087,7 +7087,7 @@ function setBody(name) {
   $("body").disabled = $("bodyBox").hidden = !!name;
   $("around").disabled = !name;
   if (!name) $("around").checked = false;
-  $("aroundInfo").textContent = name ? "Die ganze Figur von allen Seiten" : "Geht nur mit einem Bild vom ganzen Körper, oben auswählen";
+  $("aroundInfo").textContent = name ? "Die ganze Figur von allen Seiten, in eng anliegender Kleidung" : "Geht nur mit einem Bild vom ganzen Körper, oben auswählen";
   showSets();
   $("bodyShown").hidden = !name;
   if (name) $("bodyShown").src = pictureUrl(name);
@@ -7186,7 +7186,7 @@ $("seriesPortrait").onclick = async () => {
 };
 function showSets() {
   const count = Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0);
-  $("figureBox").hidden = $("figure").disabled = !$("underwear").checked && !$("around").checked;
+  $("figureBox").hidden = $("figure").disabled = !$("underwear").checked;
   $("setsInfo").textContent = !count ? "Hak mindestens eine Zeile an." : `Zusammen: ${count} Bilder`;
 }
 for (const id in SETS) {
@@ -7199,7 +7199,7 @@ $("seriesForm").onsubmit = async e => {
   const files = bodyPicture ? await fileList(bodyPicture).catch(() => undefined) : null;
   if (series !== now) return;
   if (files === undefined) return void ($("seriesInfo").textContent = "Das Bild mit dem ganzen Körper konnte nicht geladen werden. Läuft das Programm noch?");
-  const bare = $("underwear").checked || $("around").checked, lines = Object.keys(SETS).filter(id => $(id).checked).flatMap(id => SETS[id]).map(x => wearing(x, figure));
+  const bare = $("underwear").checked, lines = Object.keys(SETS).filter(id => $(id).checked).flatMap(id => SETS[id]).map(x => wearing(x, figure));
   if (!lines.length) return;
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;

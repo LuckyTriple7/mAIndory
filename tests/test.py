@@ -2173,15 +2173,15 @@ def test_ganzer_koerper():
         page.wait_for_selector("#bodyShown", state="visible")
         page.uncheck("#daily")
         page.check("#around")
-        page.select_option("#figure", "man")
-        assert k.text("#setsInfo") == "Zusammen: 7 Bilder"
+        assert page.is_hidden("#figureBox") and k.text("#setsInfo") == "Zusammen: 7 Bilder"
         page.click("#seriesGo")
         k.wait_text("#notes", "der Körper vom zweiten")
         k.wait_text("#secondInfo", "derselben Figur")
         assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
         lines = k.value("#scenes").split("\n")
         assert len(set(lines)) == 7 and all(x.startswith("full body") for x in lines)
-        assert sum("boxer briefs" in x for x in lines) == 7 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
+        assert all("fitted" in x and "trousers" in x for x in lines) and not any(x in k.value("#scenes") for x in ("briefs", "no shirt", "barefoot", "[", "undefined")) and "adult" not in k.value("#scene")
+        page.fill("#scene", k.value("#scene").replace("Plain clothes", "The person is an adult man. Plain clothes"))  # as with underwear and in older runs
         page.fill("#scenes", lines[0])
         for model in (KREA, FLUX, KLEIN, QWEN):
             page.select_option("#model", model)
