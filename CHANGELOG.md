@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.85.0.1] - 2026-12-30
+### Behoben
+- Lange Namen von Modellen und LoRAs machen ihr Feld auch bei **Gesicht verschönern** und in den Filtern von **Meine Bilder** und dem Explorer nicht mehr höher als die anderen. Sie enden mit „…“, in der geöffneten Liste steht der ganze Name.
+
 ## [0.85.0.0] - 2026-12-30
 ### Presets
 - Neu: Presets lassen sich in Kategorien einteilen. Ein Klick auf **Preset** zeigt zuerst nur die Kategorien, ein Klick auf eine Kategorie ihre Presets. Ohne Kategorien bleibt die Liste, wie sie war.

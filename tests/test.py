@@ -4934,6 +4934,7 @@ def test_zeichen_in_listen():
                 return [list.offsetHeight, shown.scrollWidth > shown.clientWidth, shown.textContent]; }""", where)
             assert high == 40 and cut and text.startswith("Ein sehr langer Name"), (where, high, cut, text)
             page.click(closer)
+        assert page.locator("#faceModel, #byModel, #byLora, .paneFilter .marked").count() == page.locator(":is(#faceModel, #byModel, #byLora, .paneFilter .marked) > button > selectedcontent").count() == 7
         assert marks("#faceModel", KREA) == [["✓★"]] and marks("#pairOne, #pairTwo", style, second) == [["★", "✕"]] * 2
         page.evaluate("setLora(loraRow('stil.safetensors'), true, 1)")
         page.wait_for_function("document.querySelector('#compare').options.length === 2")

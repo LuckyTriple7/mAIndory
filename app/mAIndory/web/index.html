@@ -1021,7 +1021,7 @@ document.getElementById("splash").focus();
     <div><label for="faceCount">Varianten</label>
     <select id="faceCount" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
     <div><label for="faceModel">Modell</label>
-    <select id="faceModel" class="marked" autocomplete="off"></select></div>
+    <select id="faceModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></div>
     <p id="faceInfo" role="status"></p>
   </div>
   <div class="tool" data-tool="crop">
@@ -1070,8 +1070,8 @@ document.getElementById("splash").focus();
     <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><label id="folderColorBox" title="Farbe dieses Ordners wählen" hidden>Farbe <input type="color" id="folderColor" list="folderColors" autocomplete="off"></label><datalist id="folderColors"><option value="#e5484d"></option><option value="#f28c28"></option><option value="#e6b800"></option><option value="#3fa34d"></option><option value="#1aa6a6"></option><option value="#3b82f6"></option><option value="#8b5cf6"></option><option value="#e84d9a"></option><option value="#8d6e63"></option></datalist><button type="button" id="folderPlain" hidden>Ohne Farbe</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
-    <div><label for="byModel">Modell</label><select id="byModel" class="marked" autocomplete="off"><option value="">Alle</option></select></div>
-    <div><label for="byLora">LoRA</label><select id="byLora" class="marked" autocomplete="off"><option value="">Alle</option></select></div>
+    <div><label for="byModel">Modell</label><select id="byModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
+    <div><label for="byLora">LoRA</label><select id="byLora" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
     <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
     <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
     <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt, in den Angaben und in deinen Kommentaren"></div>
@@ -1506,14 +1506,14 @@ document.getElementById("splash").focus();
   <h3></h3>
   <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button><button type="button" class="lock">Privat</button></div>
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
-  <div class="paneFilter" hidden><label>Modell<select class="byModel marked" autocomplete="off"></select></label><label>LoRA<select class="byLora marked" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
+  <div class="paneFilter" hidden><label>Modell<select class="byModel marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></label><label>LoRA<select class="byLora marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
   <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="put toArchive" title="Taste I">Ins Archiv</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.85.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.85.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2858,6 +2858,8 @@ function markOption(o, isModel) {
   return o;
 }
 const fileOption = (name, isModel, text = isModel ? shownModel(name) : shownName(name)) => markOption(new Option(text, name), isModel);
+// New entries for a list. The button in it stays, it keeps a long name on one line
+const fillList = (list, entries) => { for (const x of [...list.options]) x.remove(); list.append(...entries); };
 // Whether a list would look the same; an open one would close
 const sameOptions = (...lists) => new Set(lists.map(list => [...list].map(o => [o.value, o.text, o.dataset.mark, o.title].join("\n")).join("\n"))).size === 1;
 // Everywhere on the page; the file name stays what ComfyUI and prompts use
@@ -4468,8 +4470,7 @@ function showPicks(dialog) {
   const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
   const ticked = row => row.querySelector("[type=checkbox]").checked;
   const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; showTriggers(dialog); };
-  for (const o of [...model.options]) o.remove(); // the button in it stays
-  model.append(...[...$("model").options].map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: o.disabled })));
+  fillList(model, [...$("model").options].map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: o.disabled })));
   model.value = $("model").value;
   search.hidden = rows.length < 9;
   search.value = "";
@@ -8494,7 +8495,7 @@ function showFilterChoices() {
     const label = id === "byLora" ? shownName : shownModel, out = name => isOut(id === "byLora" ? "loras" : "models", name), value = out($(id).value) ? "" : $(id).value, options = [...new Set([value, ...names])].filter(x => x && !out(x)).sort((a, b) => label(a).localeCompare(label(b), "de"));
     const entries = [new Option("Alle", ""), ...options.map(x => fileOption(x, id === "byModel"))];
     if (sameOptions(entries, $(id).options)) continue;
-    $(id).replaceChildren(...entries);
+    fillList($(id), entries);
     $(id).value = value;
   }
 }
@@ -8774,7 +8775,7 @@ function showPaneFilter({ part }) {
   for (const id of ["byModel", "byLora", "byRun"]) {
     const select = part("." + id), value = select.value, options = [...$(id).options].map(o => o.cloneNode(true));
     if (sameOptions(options, select.options)) continue;
-    select.replaceChildren(...options);
+    fillList(select, options);
     select.value = options.some(o => o.value === value) ? value : "";
   }
   const { text, ...others } = wantedIn({ part }), active = Object.values(others).filter(Boolean).length;
@@ -9389,7 +9390,7 @@ async function showFaceModels() {
   const files = chosen(), real = !(await Promise.all(files.map(x => madeFromText(x)))).every(Boolean);
   if (files.length !== chosen().length || files.some((x, i) => x !== chosen()[i])) return; // others were chosen meanwhile
   const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
-  $("faceModel").replaceChildren(...options);
+  fillList($("faceModel"), options);
   $("faceModel").value = (able.find(o => o.value === localStorage.faceModel) ?? able.find(o => MODELS[o.value] === "krea2") ?? able[0])?.value ?? "";
   showFace();
 }
