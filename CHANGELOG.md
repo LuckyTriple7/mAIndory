@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.1.1] - 2026-12-30
+### Szenen und Charaktere
+- Behoben: Ein langer Modellname brach in eine zweite Zeile um und machte das Feld höher als die anderen. Er endet jetzt mit „…“, in der offenen Liste steht er ganz.
+
 ## [0.84.1.0] - 2026-12-30
 ### Einstellungen
 - Neu: **Ordner wählen …** neben den Ordnern im Zahnrad öffnet unter Windows das Auswahlfenster, der Pfad muss nicht mehr eingetippt werden. Von einem anderen Gerät aus fehlt der Knopf, weil sich das Fenster am PC öffnet.

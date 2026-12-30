@@ -4820,6 +4820,13 @@ def test_zeichen_in_listen():
             page.click(opener)
             page.wait_for_function("where => document.querySelector(where).options.length", arg=where)
             assert marks(where, KREA, FLUX) == [["✓★", "✓?"]], where
+            # A long name ends with "…", so all fields of the row stay equally high
+            high, cut, text = page.evaluate("""where => {
+                const list = document.querySelector(where), other = [...list.options].find(o => !o.selected && !o.disabled), shown = list.querySelector("selectedcontent");
+                other.textContent = "Ein sehr langer Name ".repeat(9);
+                list.value = other.value;
+                return [list.offsetHeight, shown.scrollWidth > shown.clientWidth, shown.textContent]; }""", where)
+            assert high == 40 and cut and text.startswith("Ein sehr langer Name"), (where, high, cut, text)
             page.click(closer)
         assert marks("#faceModel", KREA) == [["✓★"]] and marks("#pairOne, #pairTwo", style, second) == [["★", "✕"]] * 2
         page.evaluate("setLora(loraRow('stil.safetensors'), true, 1)")

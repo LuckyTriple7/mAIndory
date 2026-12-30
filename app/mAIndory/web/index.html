@@ -195,6 +195,9 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
   .marked option:checked { background: color-mix(in srgb, var(--accent) 16%, var(--field)); font-weight: 600; }
   .marked option::before { content: attr(data-official); order: 1; margin-left: auto; padding-left: 12px; color: light-dark(#1b7a3c, #7ddc9a); }
   .marked option::after { content: attr(data-mark); order: 2; flex: none; width: 16px; text-align: center; font-size: 16px; }
+  /* Side by side with other fields: a long name is cut off, or its field would be higher than the others */
+  .marked > button { flex: 1; min-width: 0; min-height: 0; margin-right: 8px; padding: 0; font: inherit; color: inherit; text-align: left; background: none; }
+  .marked selectedcontent { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 [data-mark="★"]::after, .mark[data-mark="★"] { color: var(--accent) !important; }
 [data-mark="✕"]::after, .mark[data-mark="✕"] { color: light-dark(#b3261e, #ff8a80) !important; }
@@ -1365,7 +1368,7 @@ document.getElementById("splash").focus();
   <div id="catalogTop">
     <div><label for="catalogWho">Wer ist zu sehen?</label><input id="catalogWho" autocomplete="off" placeholder="Name deiner LoRA oder „eine Frau mit roten Haaren“"></div>
     <div><span class="fieldName">Bild der Figur (optional)</span><div id="catalogPicture"><img id="catalogShown" alt="Bild der Figur" hidden><button type="button" id="catalogPick"></button><button type="button" id="catalogDrop" title="Bild entfernen" aria-label="Bild entfernen">✕</button></div></div>
-    <div><label for="catalogModel">Modell</label><select id="catalogModel" class="marked" autocomplete="off"></select></div>
+    <div><label for="catalogModel">Modell</label><select id="catalogModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div class="triggers"><label for="catalogTriggers">Trigger Words (optional)</label><input id="catalogTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
@@ -1385,7 +1388,7 @@ document.getElementById("splash").focus();
   <h2 id="makerTitle">Charakter erschaffen</h2>
   <div id="makerTop">
     <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs, ihre Trigger Words und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
-    <div><label for="makerModel">Modell</label><select id="makerModel" class="marked" autocomplete="off"></select></div>
+    <div><label for="makerModel">Modell</label><select id="makerModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div class="triggers"><label for="makerTriggers">Trigger Words (optional)</label><input id="makerTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
   </div>
@@ -1475,7 +1478,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.84.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.84.1.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4427,7 +4430,8 @@ function showPicks(dialog) {
   const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
   const ticked = row => row.querySelector("[type=checkbox]").checked;
   const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; showTriggers(dialog); };
-  model.replaceChildren(...[...$("model").options].map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: o.disabled })));
+  for (const o of [...model.options]) o.remove(); // the button in it stays
+  model.append(...[...$("model").options].map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: o.disabled })));
   model.value = $("model").value;
   search.hidden = rows.length < 9;
   search.value = "";
