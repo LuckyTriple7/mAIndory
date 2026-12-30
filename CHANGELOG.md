@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.90.0.0] - 2026-12-31
+### Chat
+- Neu: **Löschen** unter einer Antwort entfernt diese Antwort und ihre Frage. Gemma berücksichtigt sie danach nicht mehr.
+- Neu: **Exportieren** speichert den geöffneten Chat als Markdown-Datei, zum Beispiel für Obsidian.
+
 ## [0.89.0.0] - 2026-12-31
 ### Einstellungen
 - Neu: Im Zahnrad gibt es **Turbo für Krea 2 und Qwen Image 2.1**, einen neuen Beschleuniger von ComfyUI. Er ist zum Ausprobieren und am Anfang aus. Nach dieser Aktualisierung muss mAIndory einmal ganz geschlossen und über das Desktop-Symbol neu gestartet werden, sonst wirkt er nicht.

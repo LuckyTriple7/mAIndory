@@ -1515,7 +1515,7 @@ document.getElementById("splash").focus();
   <h2 id="chatTitle">Chat</h2>
   <p id="chatHelp">Gemma 4 von Google, läuft nur auf diesem Rechner. Auch die Chats werden nur hier gespeichert.</p>
   <label for="chatList">Gespeicherte Chats</label>
-  <div id="chatKept"><select id="chatList" autocomplete="off"><option value="">Neuer Chat</option></select><button type="button" id="chatDelete" hidden>Löschen</button><button type="button" id="chatDeleteAll" hidden>Alle löschen</button></div>
+  <div id="chatKept"><select id="chatList" autocomplete="off"><option value="">Neuer Chat</option></select><button type="button" id="chatExport" title="Speichert den geöffneten Chat als Textdatei (Markdown), auch für Obsidian" hidden>Exportieren</button><button type="button" id="chatDelete" hidden>Löschen</button><button type="button" id="chatDeleteAll" hidden>Alle löschen</button></div>
   <div id="chatLines" role="log" tabindex="0" aria-label="Verlauf"></div>
   <form id="chatForm">
     <div id="chatPicture" hidden><img alt="Angehängtes Bild"><button type="button">Entfernen</button></div>
@@ -1566,7 +1566,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.89.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.90.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4409,7 +4409,7 @@ function listChats() {
   if (!ids.includes(chatId)) chatId = ""; // deleted in another window
   $("chatList").replaceChildren(new Option("Neuer Chat", ""), ...ids.map(id => new Option(`${chatTitle(id)} · ${new Date(chats.all[id].changed).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`, id)));
   $("chatList").value = chatId;
-  $("chatDelete").hidden = !chatId;
+  $("chatDelete").hidden = $("chatExport").hidden = !chatId;
   $("chatDeleteAll").hidden = !ids.length;
 }
 async function saveChat() {
@@ -4423,15 +4423,35 @@ async function deleteChats(ids) {
   if (ids.includes(chatId)) newChat();
   listChats();
 }
-function chatLine({ who, text, picture }) {
-  const line = document.createElement("div");
+// An answer goes together with its question: the model needs them in turns
+async function dropTurn(turn) {
+  if (!confirm("Diese Frage und ihre Antwort löschen? Rückgängig machen lässt sich das nicht.")) return;
+  const at = turns.indexOf(turn), id = chatId, kept = turns.filter((_, i) => i !== at && i !== at - 1);
+  if (!kept.length) return id ? deleteChats([id]) : newChat();
+  turns = kept;
+  for (const line of [...$("chatLines").children].slice(at - 1, at + 1)) line.remove();
+  if (!id) return;
+  try { await chats.change(all => { all[id] = { changed: Date.now(), ...all[id], turns: kept }; }); } catch { $("chatInfo").textContent = "Das Löschen hat nicht geklappt. Läuft das Programm noch?"; }
+  listChats();
+}
+function exportChat() {
+  const title = chatTitle(chatId), text = `# ${title}\n\n${new Date(chats.all[chatId].changed).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" })}\n\n`
+    + turns.map(x => `**${x.who === "user" ? "Du" : "Gemma"}:**\n\n${x.picture ? `Bild: ${x.picture}\n\n` : ""}${x.text}\n`).join("\n");
+  const href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+  Object.assign(document.createElement("a"), { href, download: `Chat ${title.replace(/[\\/:*?"<>|…]/g, " ").replace(/\s+/g, " ").trim()}.md` }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+$("chatExport").onclick = exportChat;
+function chatLine(turn) {
+  const { who, text, picture } = turn, line = document.createElement("div");
   if (who === "user") line.className = "mine";
   if (picture) line.append(Object.assign(new Image(), { src: smallUrl(picture), alt: "Angehängtes Bild" }));
   line.append(Object.assign(document.createElement("p"), { textContent: text }));
   if (who === "user" || !text) return line;
-  const box = Object.assign(document.createElement("div"), { className: "choices" }), add = (textContent, does) => box.append(Object.assign(document.createElement("button"), { type: "button", textContent, onclick: () => does(text, $("chatInfo")) }));
+  const box = Object.assign(document.createElement("div"), { className: "choices" }), add = (textContent, does, more) => box.append(Object.assign(document.createElement("button"), { type: "button", textContent, onclick: () => does(text, $("chatInfo")), ...more }));
   add("Kopieren", copyText);
   add("Als Prompt übernehmen", takePrompt);
+  add("Löschen", () => dropTurn(turn), { className: "drop", title: "Löscht diese Antwort und die Frage dazu" });
   line.append(box);
   return line;
 }
@@ -4442,6 +4462,7 @@ function attachPicture(name) {
 }
 function showChat() {
   $("chatGo").hidden = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
+  for (const x of document.querySelectorAll("#chatLines .drop")) x.disabled = !!chatJob;
   $("chatStop").hidden = !chatJob;
   $("chatStop").disabled = false;
 }
@@ -8073,7 +8094,7 @@ const GOALS = [
   ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+M"],
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
-  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen nachdenken", "chatOpen", "Alt+C"],
+  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen nachdenken exportieren", "chatOpen", "Alt+C"],
   ["Sprachmodell für den Chat", "Einstellungen", "gemma", "chatModel"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+E"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],

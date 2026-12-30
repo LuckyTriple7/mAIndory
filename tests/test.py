@@ -3161,7 +3161,17 @@ def test_chat():
         page.select_option("#chatList", index=1)
         page.wait_for_function("turns.length === 4")
         assert page.locator("#chatLines p").all_inner_texts()[-1] == "Zwei" and page.locator("#chatLines img").count() == 1
+        with page.expect_download() as saved:
+            page.click("#chatExport")
+        text = Path(saved.value.path()).read_text(encoding="utf-8")
+        assert saved.value.suggested_filename.endswith(".md") and text.count("**Du:**") == text.count("**Gemma:**") == 2 and f"Bild: {name}" in text, text
+        # One question goes with its answer
         page.evaluate("window.confirm = () => true")
+        page.locator("#chatLines .drop").first.click()
+        page.wait_for_function("turns.length === 2")
+        assert page.locator("#chatLines p").all_inner_texts() == ["Was ist das?", "Zwei"]
+        k.page.wait_for_timeout(300)
+        assert [len(x["turns"]) for x in k.stored["/userdata/chats.json"].values()] == [2]
         page.locator("#chatLines button", has_text="Als Prompt").last.click()
         assert k.value("#scene") == "Zwei" and page.is_hidden("#chat")
         page.wait_for_timeout(300)
@@ -3172,7 +3182,7 @@ def test_chat():
         page.check("#chatThink")
         page.fill("#chatText", "Was ist 17 mal 23?")
         page.click("#chatGo")
-        page.wait_for_function("turns.length === 6")
+        page.wait_for_function("turns.length === 4")
         asked = k.jobs[-1]["answer"]["inputs"]
         assert asked["prompt"].startswith("<|turn>system\n<|think|>\n") and asked["max_length"] == 4096
         assert "<|think|>" not in second["answer"]["inputs"]["prompt"]
