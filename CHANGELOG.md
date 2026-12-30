@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.1.2] - 2026-12-30
+### Szenen
+- Geändert: **Auf der Strandliege** ohne Sandalen und ohne Handtuch, auf dem Tisch steht nur noch ein Glas Wasser.
+
 ## [0.84.1.1] - 2026-12-30
 ### Szenen und Charaktere
 - Behoben: Ein langer Modellname brach in eine zweite Zeile um und machte das Feld höher als die anderen. Er endet jetzt mit „…“, in der offenen Liste steht er ganz.
