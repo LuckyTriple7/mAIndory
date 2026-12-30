@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.83.1.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: Bei **Krea 2 Best Practice** mit allen 26 Bildern sind 5 Texte neu gefasst. Krea 2 hatte dort das Lächeln, die Seitenansicht und die Ansicht von hinten nicht umgesetzt. FLUX 3 Klein und die 4 Bilder zur Probe bleiben gleich.
+
 ## [0.83.0.0] - 2026-12-30
 ### Absturz
 - Neu: Stürzt das Programm ab und startet neu, steht der Grund danach in `absturz.txt` im Installationsordner: Uhrzeit, Fehlermeldung, der Schritt, freier Speicher und Zustand der Grafikkarte. Prompts schreibt mAIndory nicht hinein. Bisher stand die Meldung nur im dunklen Textfenster.

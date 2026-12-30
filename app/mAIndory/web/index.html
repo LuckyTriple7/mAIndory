@@ -1453,7 +1453,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.83.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.83.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7065,6 +7065,14 @@ const VISIBLE = [...["wearing a plain navy blue crew-neck T-shirt, facing the ca
     "wearing a dark green T-shirt, blue jeans and white sneakers, seen from behind, walking away from the camera, forest path, daylight"].map(x => `full body shot from head to toe, ${x}`)];
 // What went wrong before: a face, a visible upper body, a figure that walks in other clothes and a turned one
 const PROBE = [VISIBLE[0], VISIBLE[9], VISIBLE[20], VISIBLE[24]];
+// Krea 2 ignored these smiles and turns and showed the pose of the original again; with these words it followed. FLUX 3 needs none of them
+const LAUGH = ["friendly smile", "quiet laugh with teeth slightly visible"], KREA_WORDS = {
+  3: [LAUGH],
+  11: [["body turned to the left side", "seen exactly from the side, facing the left side"], ["standing with", "standing straight with"]],
+  13: [LAUGH],
+  21: [["body turned slightly to one side", "facing the camera"], LAUGH],
+  25: [["seen from behind", "seen from behind, back of the head towards the camera, face not visible"]],
+}, VISIBLE_KREA = VISIBLE.map((x, i) => (KREA_WORDS[i] ?? []).reduce((text, [from, to]) => text.replace(from, to), x));
 const swimming = (scene, figure) => scene.replace(/\[swim (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} one-piece swimsuit` : `wearing plain ${color} swim shorts and no shirt`);
 // Without the two files the pictures would not come out as intended, so then the window shows where to get them
 const bestModel = () => { const all = [...$("model").options].map(o => o.value).filter(x => familyOf(x) === "flux3" && !/base/i.test(x)); return all.find(x => MODELS[x]) ?? all[0]; };
@@ -7282,7 +7290,8 @@ $("seriesWay").onchange = showSets;
 $("seriesForm").onsubmit = e => {
   e.preventDefault();
   const way = $("seriesWay").value;
-  oneOriginal(way.endsWith("all") ? VISIBLE : PROBE, $("figure").value, $("body").value, way.startsWith("krea"));
+  const krea = way.startsWith("krea");
+  oneOriginal(!way.endsWith("all") ? PROBE : krea ? VISIBLE_KREA : VISIBLE, $("figure").value, $("body").value, krea);
 };
 async function oneOriginal(lines, figure, build, krea) {
   const now = series, info = $("seriesInfo"), name = bodyPicture, waistName = krea && waistPicture;

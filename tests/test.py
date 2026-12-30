@@ -2375,6 +2375,7 @@ def three_originals(k, face, whole, middle):
     assert k.value("#model") == KREA and page.evaluate("chosenLoras()") == [] and [k.value("#" + x) for x in ("like", "size", "format", "mode")] == ["2", "2", "1:1", "normal"] and k.text("#go") == "4 Bilder erstellen"
     part = page.evaluate("crops.get(waists.get(document.querySelector('#second').files[0]))")
     assert part["waist"] and "upper" not in part, part
+    assert page.evaluate("VISIBLE_KREA.flatMap((x, i) => x === VISIBLE[i] ? [] : [i])") == [3, 11, 13, 21, 25] and page.evaluate("PROBE.every(x => VISIBLE_KREA.includes(x))"), "every one of the new words is found in its text"
     lines = k.value("#scenes").split("\n")
     words = lambda g: g["prompt"]["inputs"].get("prompt", g["prompt"]["inputs"].get("text"))
 
