@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.74.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: Unter **Welche Art?** gibt es einen zweiten Weg mit 26 festen Bildern: 8 Gesicht, 8 Oberkörper, 8 ganze Figur und 2 von hinten. Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Bade- oder Sportkleidung, auf den anderen ist die Figur angezogen. **Neu: 3 Bilder zur Probe** zeigt vorher, ob es mit deiner Figur klappt.
+- Dabei hat jedes Bild nur eine Vorlage: Gesichtsbilder das Porträt, alle anderen das Bild mit dem ganzen Körper. mAIndory sucht darauf die Figur und setzt sie in die Mitte.
+- Die bisherigen Zeilen stehen unverändert unter **Bisher: Bilder selbst zusammenstellen**.
+
 ## [0.73.2.0] - 2026-12-30
 ### Trainingsbilder
 - Behoben: Bei **Körper rundherum** trug die Figur manchmal zwei verschiedene Schuhe. Es bleiben jetzt die vom Vorlagenbild.

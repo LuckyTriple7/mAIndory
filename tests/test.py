@@ -1944,6 +1944,7 @@ def test_trainingsbilder():
         k.gallery(last)
         page.click("#toSeries")
         k.wait_text("#seriesInfo", "groß genug")
+        page.select_option("#seriesWay", "own")
         page.click("#seriesGo")
         assert page.is_visible("#series"), "without a build"
         page.select_option("#body", label="Sportlich")
@@ -2155,6 +2156,7 @@ def test_ganzer_koerper():
         k.gallery(face)
         page.click("#toSeries")
         k.wait_text("#seriesInfo", "groß genug")
+        page.select_option("#seriesWay", "own")
         page.click("#bodyPick")
         assert page.locator("#pickerList button").count() == 2, "without the open picture"
         page.keyboard.press("Delete")
@@ -2250,7 +2252,90 @@ def test_ganzer_koerper():
         page.click("#toSeries")
         page.wait_for_selector("#series[open]")  # the text below is still the old one until then
         k.wait_text("#seriesInfo", "groß genug")
+        page.select_option("#seriesWay", "own")
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
+
+
+def test_einevorlage():
+    """The new way for training pictures: every picture has one original, portraits the face, all others the body picture with the figure in its middle."""
+    with maindory() as k:
+        page = k.page
+        k.create("Ein Mann, Porträt")
+        k.create("Derselbe Mann, ganze Figur")
+        face, whole = k.pictures
+        k.pictures[whole] = png(832, 1248, k.jobs[-1])
+        k.found = png(1024, 1024, spot=(300, 100, 400, 500))
+        k.gallery(face)
+        page.click("#toSeries")
+        k.wait_text("#seriesInfo", "groß genug")
+        assert k.value("#seriesWay") == "probe" and k.text("#setsInfo") == "Zusammen: 3 Bilder" and page.is_hidden("#sets") and page.is_hidden("#bodyBox") and page.is_visible("#figure")
+        page.select_option("#figure", "man")
+        page.click("#seriesGo")
+        k.wait_text("#seriesInfo", "ganzen Körper aus")
+        page.click("#bodyPick")
+        page.click(f"#pickerList [aria-label='{whole}']")
+        page.wait_for_selector("#bodyShown", state="visible")
+        # The figure stands at the right edge, as on a real picture
+        k.found = png(832, 1248, spot=(466, 50, 332, 1160))
+        page.click("#seriesGo")
+        k.wait_text("#notes", "alle 26 Bilder")
+        assert k.jobs[-1]["words"]["inputs"]["text"] == "person:20"
+        k.wait_text("#secondInfo", "derselben Figur")
+        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
+        middle = page.evaluate("crops.get(document.querySelector('#second').files[0])")
+        assert middle == {"x": 432, "y": 0, "width": 400, "height": 1248}, middle
+        assert k.value("#like") == "2.5" and k.value("#format") == "1:1" and page.is_checked("#ownSeeds") and k.text("#go") == "3 Bilder erstellen"
+        lines = k.value("#scenes").split("\n")
+        words = lambda g: g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+
+        def right(made, note):
+            for g, line in zip(made, lines):
+                portrait = line.startswith("close-up portrait")
+                assert "photo2" not in str(g) and "source2" not in str(g) and g["save"]["_meta"]["title"] == line and line in words(g) and "adult man" in words(g), (note, g)
+                assert g["photo"]["_meta"]["source"] == (face if portrait else whole) and g["photo"]["_meta"].get("crop") == (None if portrait else middle), (note, g["photo"])
+                assert not any(x in words(g) for x in ("image 1", "image 2", "camera is far away", "{Szene}")), (note, words(g))
+        for model in (FLUX, KLEIN, KREA):
+            page.select_option("#model", model)
+            made = k.create(jobs=3)
+            right(made, model)
+        assert [(g["edit"]["inputs"]["ref_boost"], g["edit"]["inputs"]["ref_position"]) for g in made] == [(3, "aligned (trained)"), (2.5, "aligned (trained)"), (2.5, "aligned (trained)")]
+        width, height = struct.unpack(">II", k.uploads["eingabe.png"][16:24])
+        assert height > 2.5 * width, "only the part around the figure is sent"
+        # Again after loading the run: both originals come back, with the same part
+        k.open()
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byRun').options.length > 2")
+        page.select_option("#byRun", index=2)
+        page.click("#runOpen")
+        k.wait_text("#notes", "Trainingslauf mit 3")
+        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and k.value("#like") == "2.5" and "{Szene}" in k.value("#scene")
+        for line in list(lines):
+            page.click(f'#variants button[title="{line}"]')
+            lines[:] = [line]
+            right(k.create(button="#again"), "loaded")
+        page.select_option("#byRun", "")
+        # All of them, for a woman, and without a figure that was found
+        k.found = png(1024, 1024, spot=(300, 100, 400, 500))
+        k.gallery(face)
+        page.click("#toSeries")
+        page.wait_for_selector("#series[open]")
+        k.wait_text("#seriesInfo", "groß genug")
+        page.select_option("#seriesWay", "all")
+        page.select_option("#figure", "woman")
+        page.click("#bodyPick")
+        page.click(f"#pickerList [aria-label='{whole}']")
+        page.wait_for_selector("#bodyShown", state="visible")
+        k.found = png(832, 1248)
+        page.click("#seriesGo")
+        k.wait_text("#notes", "konnte nicht nachsehen")
+        lines = k.value("#scenes").split("\n")
+        count = lambda x: sum(line.startswith(x) for line in lines)
+        assert len(set(lines)) == 26 and (count("close-up portrait"), count("upper body"), count("full body")) == (8, 8, 10) and sum("from behind" in x for x in lines) == 2
+        assert sum("swimsuit" in x or "sports top" in x for x in lines) == 9 and not any(x in k.value("#scenes") for x in ("[", "undefined", "no shirt", "bare upper", "briefs"))
+        assert all("barefoot" in x or "shoes" in x or "sneakers" in x or "boots" in x for x in lines if x.startswith("full body")), "unnamed shoes are copied"
+        assert page.evaluate("crops.get(document.querySelector('#second').files[0])") is None and "adult woman" in k.value("#scene")
 
 
 def test_hinweise():
