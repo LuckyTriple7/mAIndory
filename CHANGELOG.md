@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.3.0] - 2026-12-30
+### Helfer
+- Neu: Stürzt der Helfer ab oder wird er abgeschossen, startet er nach 10 Sekunden von selbst neu. Über **Helfer beenden** am Symbol bleibt er aus.
+- Neu: In `helfer\helfer.log` steht, wann und warum er beendet wurde.
+
 ## [0.84.2.3] - 2026-12-30
 ### Tastenkürzel
 - Entfernt: **Alt+6** und **Alt+9**, dafür gibt es jetzt **Alt+M** und **Alt+E**.
