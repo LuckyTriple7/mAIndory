@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.71.0.0] - 2026-12-30
+### Einstellungen
+- Neu: Im Zahnrad lässt sich unter **Modell beim Start** festlegen, mit welchem Modell mAIndory beim Öffnen und nach **Zurücksetzen** beginnt.
+
 ## [0.70.1.0] - 2026-12-30
 ### Oberfläche
 - Behoben: Hinter einer eigenen Anmeldung kam nach dem Anmelden manchmal eine leere Seite mit „Zugriff verweigert“ (403) statt mAIndory.

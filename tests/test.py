@@ -4231,6 +4231,56 @@ def test_kurze_beschreibung():
         assert k.stored["/userdata/lora-abouts.json"] == {} and row.locator("label").get_attribute("title") == ""
 
 
+def test_startmodell():
+    """The model from the settings is there when the page is opened and after a reset; a reload keeps the chosen one."""
+    with maindory() as k:
+        page = k.page
+        model = lambda: k.value("#model")
+        assert model() == KREA
+        page.click("#settingsOpen")
+        assert k.value("#startModel") == ""
+        page.select_option("#startModel", FLUX)
+        k.wait_text("#startModelInfo", "Gespeichert")
+        page.click("#settingsClose")
+        assert model() == KREA, "nothing changes under your hands"
+        k.clear()
+        assert (model(), k.value("#steps")) == (FLUX, "16")
+        k.stored["/userdata/model-defaults.json"] = {FLUX: {"steps": "11"}}
+        k.open()
+        assert (model(), k.value("#steps")) == (FLUX, "11")
+        g, = k.create("A tree")
+        assert g["unet"]["inputs"]["unet_name"] == FLUX and g["sample"]["inputs"]["steps"] == 11
+        page.select_option("#model", KREA)
+        page.reload()
+        k.ready()
+        assert model() == KREA
+        # Private and out of sight: another one, and its name is not told
+        k.stored["/userdata/private-folders.json"] = {"models": [FLUX], "hidden": True}
+        k.open()
+        assert model() == KREA
+        page.click("#settingsOpen")
+        assert k.value("#startModel") == FLUX and page.evaluate("document.querySelector('#startModel').selectedOptions[0].text") == "Privates Modell"
+        page.keyboard.press("Alt+KeyP")
+        page.wait_for_function("document.querySelector('#startModel').selectedOptions[0].text.includes('FLUX')")
+        with page.expect_response("**/private-folders.json?overwrite=true"):  # saved last, or it would come after the next lines
+            page.keyboard.press("Alt+KeyP")
+        page.wait_for_function("document.querySelector('#startModel').selectedOptions[0].text === 'Privates Modell'")
+        # Not installed any more, and back to the usual one
+        k.stored["/userdata/private-folders.json"] = {}
+        k.missing = (FLUX,)
+        k.open()
+        assert model() == KREA
+        k.missing = ()
+        k.open()
+        assert model() == FLUX
+        page.click("#settingsOpen")
+        page.select_option("#startModel", "")
+        k.wait_text("#startModelInfo", "Gespeichert")
+        page.click("#settingsClose")
+        k.open()
+        assert model() == KREA and "startModel" not in str(k.stored)
+
+
 def test_modelle_bewerten():
     """A mark per model, shown at the right edge of the list, that sorts it and can be filtered by in the overview."""
     with maindory() as k:

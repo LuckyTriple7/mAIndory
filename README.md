@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.70.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.71.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -289,7 +289,7 @@ Mit der Tastatur geht es auch:
 
 Steht der Cursor in einem Textfeld, schreiben die Buchstaben ganz normal. Im Papierkorb von **Meine Bilder** löscht **Entf** nach einer Rückfrage. Welche Taste zu einem Knopf gehört, steht auch im Hinweis, wenn die Maus darauf zeigt.
 
-Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und Passwort. Das Fragezeichen öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Dort zeigt **Systeminfo** Grafikkarte, Treiber, Prozessor und Arbeitsspeicher und wie viel Platz Bilder, Modelle, LoRAs und das Programm belegen. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
+Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und Passwort. **Modell beim Start** legt fest, womit mAIndory beim Öffnen und nach **Zurücksetzen** beginnt. Das Fragezeichen öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Dort zeigt **Systeminfo** Grafikkarte, Treiber, Prozessor und Arbeitsspeicher und wie viel Platz Bilder, Modelle, LoRAs und das Programm belegen. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 
