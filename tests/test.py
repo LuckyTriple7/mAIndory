@@ -2500,9 +2500,9 @@ def test_preset_editor():
         # The likeness is in sight, but only for a model that knows it
         like = page.locator("#setupParts [type=range]")
         assert like.is_visible() and "Normal (2)" in page.inner_text("#setupParts")
-        page.locator("#setupParts select.marked").select_option(FLUX)
+        page.locator("#setupParts select.marked[aria-label=Modell]").select_option(FLUX)
         assert like.is_hidden()
-        page.locator("#setupParts select.marked").select_option(KREA)
+        page.locator("#setupParts select.marked[aria-label=Modell]").select_option(KREA)
         like.fill("3")
         assert "Stark (3)" in page.inner_text("#setupParts")
         page.click("#setupForm .primary")
@@ -4318,6 +4318,46 @@ def test_modelle_bewerten():
         mine.click()
         page.wait_for_function("name => document.querySelector(`#browserModels .card[data-name='${name}'] .mark`).textContent === '?'", arg=KREA)
         assert cards() == before and k.value("#model") == KREA
+
+
+def test_zeichen_in_listen():
+    """Every list of models or LoRAs shows what is official and the own marks, also after one is changed."""
+    with maindory() as k:
+        page, style, second = k.page, "stil.safetensors", "zweite.safetensors"
+        k.stored.update({"/userdata/model-marks.json": {KREA: "★", FLUX: "?"}, "/userdata/lora-marks.json": {style: "★", second: "✕"}, "/userdata/model-abouts.json": {FLUX: "Gut für Hände"}})
+        k.open()
+        k.create("A tree")
+        def marks(where, *names):
+            return page.evaluate("""([where, names]) => [...document.querySelectorAll(where)].map(list => {
+                if (!list.matches(".marked")) throw new Error(where + " cannot show them");
+                return names.map(name => { const o = [...list.options].find(o => o.value === name); return o && o.dataset.official + o.dataset.mark; }); })""", [where, names])
+        page.click("#settingsOpen")
+        assert marks("#startModel", KREA, FLUX, REBUILT) == [["✓★", "✓?", ""]]
+        assert page.get_attribute(f"#startModel option[value='{FLUX}']", "title") == "Gut für Hände"
+        page.click("#settingsClose")
+        for opener, where, closer in ("#makerOpen", "#makerModel", "#makerClose"), ("#catalogOpen", "#catalogModel", "#catalogClose"):
+            page.click(opener)
+            page.wait_for_function("where => document.querySelector(where).options.length", arg=where)
+            assert marks(where, KREA, FLUX) == [["✓★", "✓?"]], where
+            page.click(closer)
+        assert marks("#faceModel", KREA) == [["✓★"]] and marks("#pairOne, #pairTwo", style, second) == [["★", "✕"]] * 2
+        page.evaluate("setLora(loraRow('stil.safetensors'), true, 1)")
+        page.wait_for_function("document.querySelector('#compare').options.length === 2")
+        assert marks("#compare", style) == [["★"]]
+        k.create("A tree")
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byLora').options.length === 2")
+        assert marks("#byModel", KREA) == [["✓★"]] and marks("#byLora", style) == [["★"]]
+        page.click("#explorerOpen")
+        page.wait_for_function("[...document.querySelectorAll('.paneFilter .byLora')].every(x => x.options.length === 2)")
+        assert marks(".paneFilter .byModel", KREA) == [["✓★"]] * 2 and marks(".paneFilter .byLora", style) == [["★"]] * 2
+        page.click("#explorerClose")
+        # A new mark reaches the lists at once
+        page.evaluate("changeMark('stil.safetensors', false)")
+        page.wait_for_function("document.querySelector('#byLora').options[1].dataset.mark === '?'")
+        assert marks("#pairOne, #compare, #byLora", style) == [["?"]] * 3
+        page.evaluate("name => changeMark(name, true)", KREA)
+        page.wait_for_function("document.querySelector('#byModel').options[1].dataset.mark === '?'")
 
 
 def test_loras_bewerten():

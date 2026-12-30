@@ -863,7 +863,7 @@ document.getElementById("splash").focus();
     <p id="wordSearchInfo" role="status"></p>
     <div id="compareBox" hidden>
       <label for="compare">LoRA-Stärken vergleichen</label>
-      <select id="compare" autocomplete="off"><option value="">Nicht vergleichen</option></select>
+      <select id="compare" class="marked" autocomplete="off"><option value="">Nicht vergleichen</option></select>
       <div id="strengthBox" hidden>
         <label for="strengths">Stärken, mit Leerzeichen getrennt</label>
         <input id="strengths" value="0,6 0,8 1" autocomplete="off" aria-describedby="compareInfo">
@@ -876,13 +876,13 @@ document.getElementById("splash").focus();
       <p id="pairInfo">Wähle zwei LoRAs mit Figuren und schreib oben im Prompt, was beide zusammen tun, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Die LoRAs dafür nicht ankreuzen.</p>
       <p id="pairWayInfo"></p>
       <label for="pairOne" id="pairOneLabel">Erste Figur</label>
-      <select id="pairOne" autocomplete="off" aria-describedby="pairInfo"></select>
+      <select id="pairOne" class="marked" autocomplete="off" aria-describedby="pairInfo"></select>
       <div class="pairSide" hidden>
         <label for="pairOneStrength">Stärke</label>
         <input type="number" id="pairOneStrength" value="1" min="-5" max="5" step="any" required autocomplete="off" aria-describedby="pairStrengthInfo">
       </div>
       <label for="pairTwo" id="pairTwoLabel">Zweite Figur</label>
-      <select id="pairTwo" autocomplete="off" aria-describedby="pairInfo"></select>
+      <select id="pairTwo" class="marked" autocomplete="off" aria-describedby="pairInfo"></select>
       <div class="pairSide" hidden>
         <label for="pairTwoStrength">Stärke</label>
         <input type="number" id="pairTwoStrength" value="1" min="-5" max="5" step="any" required autocomplete="off" aria-describedby="pairStrengthInfo">
@@ -983,7 +983,7 @@ document.getElementById("splash").focus();
     <div><label for="faceCount">Varianten</label>
     <select id="faceCount" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
     <div><label for="faceModel">Modell</label>
-    <select id="faceModel" autocomplete="off"></select></div>
+    <select id="faceModel" class="marked" autocomplete="off"></select></div>
     <p id="faceInfo" role="status"></p>
   </div>
   <div class="tool" data-tool="crop">
@@ -1032,8 +1032,8 @@ document.getElementById("splash").focus();
     <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><label id="folderColorBox" title="Farbe dieses Ordners wählen" hidden>Farbe <input type="color" id="folderColor" list="folderColors" autocomplete="off"></label><datalist id="folderColors"><option value="#e5484d"></option><option value="#f28c28"></option><option value="#e6b800"></option><option value="#3fa34d"></option><option value="#1aa6a6"></option><option value="#3b82f6"></option><option value="#8b5cf6"></option><option value="#e84d9a"></option><option value="#8d6e63"></option></datalist><button type="button" id="folderPlain" hidden>Ohne Farbe</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
-    <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
-    <div><label for="byLora">LoRA</label><select id="byLora" autocomplete="off"><option value="">Alle</option></select></div>
+    <div><label for="byModel">Modell</label><select id="byModel" class="marked" autocomplete="off"><option value="">Alle</option></select></div>
+    <div><label for="byLora">LoRA</label><select id="byLora" class="marked" autocomplete="off"><option value="">Alle</option></select></div>
     <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
     <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
     <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt, in den Angaben und in deinen Kommentaren"></div>
@@ -1248,7 +1248,7 @@ document.getElementById("splash").focus();
   </form>
   <h3>Modell beim Start</h3>
   <label for="startModel">Damit beginnt mAIndory</label>
-  <select id="startModel" autocomplete="off" aria-describedby="startModelHelp"></select>
+  <select id="startModel" class="marked" autocomplete="off" aria-describedby="startModelHelp"></select>
   <p id="startModelHelp">Gilt beim nächsten Öffnen und beim Zurücksetzen. Das gerade gewählte Modell bleibt.</p>
   <p id="startModelInfo" role="status"></p>
   <h3>Zwei Figuren in einem Bild</h3>
@@ -1336,7 +1336,7 @@ document.getElementById("splash").focus();
   <div id="catalogTop">
     <div><label for="catalogWho">Wer ist zu sehen?</label><input id="catalogWho" autocomplete="off" placeholder="Name deiner LoRA oder „eine Frau mit roten Haaren“"></div>
     <div><span class="fieldName">Bild der Figur (optional)</span><div id="catalogPicture"><img id="catalogShown" alt="Bild der Figur" hidden><button type="button" id="catalogPick"></button><button type="button" id="catalogDrop" title="Bild entfernen" aria-label="Bild entfernen">✕</button></div></div>
-    <div><label for="catalogModel">Modell</label><select id="catalogModel" autocomplete="off"></select></div>
+    <div><label for="catalogModel">Modell</label><select id="catalogModel" class="marked" autocomplete="off"></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div class="triggers"><label for="catalogTriggers">Trigger Words (optional)</label><input id="catalogTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
@@ -1356,7 +1356,7 @@ document.getElementById("splash").focus();
   <h2 id="makerTitle">Charakter erschaffen</h2>
   <div id="makerTop">
     <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs, ihre Trigger Words und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
-    <div><label for="makerModel">Modell</label><select id="makerModel" autocomplete="off"></select></div>
+    <div><label for="makerModel">Modell</label><select id="makerModel" class="marked" autocomplete="off"></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div class="triggers"><label for="makerTriggers">Trigger Words (optional)</label><input id="makerTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
   </div>
@@ -1434,14 +1434,14 @@ document.getElementById("splash").focus();
   <h3></h3>
   <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button><button type="button" class="lock">Privat</button></div>
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
-  <div class="paneFilter" hidden><label>Modell<select class="byModel" autocomplete="off"></select></label><label>LoRA<select class="byLora" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
+  <div class="paneFilter" hidden><label>Modell<select class="byModel marked" autocomplete="off"></select></label><label>LoRA<select class="byLora marked" autocomplete="off"></select></label><label>Trainingsbilder<select class="byRun" autocomplete="off"></select></label><label class="check"><input type="checkbox" class="byStar" autocomplete="off"> Nur Favoriten</label></div>
   <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
   <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.71.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.71.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2429,7 +2429,7 @@ const chosenLoras = () => [...document.querySelectorAll(".lora")].filter(row => 
 // The same picture once per strength of one ticked LoRA; none for a photo that locks the LoRAs
 function showCompare() {
   const chosen = locked ? [] : chosenLoras(), value = $("compare").value;
-  $("compare").replaceChildren(new Option("Nicht vergleichen", ""), ...chosen.map(x => new Option(shownName(x.name), x.name)));
+  $("compare").replaceChildren(new Option("Nicht vergleichen", ""), ...chosen.map(x => fileOption(x.name, false)));
   $("compare").value = chosen.some(x => x.name === value) ? value : "";
   $("compareBox").hidden = !chosen.length;
   $("loraCount").textContent = chosen.length ? ` · ${chosen.length} angekreuzt` : ""; // also seen while folded
@@ -2556,8 +2556,8 @@ function markStart() {
   if (sortOut()) modelChanged(); // finds another one while it is private
 }
 function listStart() {
-  const saved = pageSettings.all.startModel, options = [...$("model").options].map(o => new Option(o.text, o.value));
-  if (saved && isOut("models", saved)) options.push(new Option(shownModel(saved), saved));
+  const saved = pageSettings.all.startModel, options = [...$("model").options].map(o => fileOption(o.value, true, o.text));
+  if (saved && isOut("models", saved)) options.push(fileOption(saved, true));
   $("startModel").replaceChildren(new Option("Vorgabe von mAIndory", ""), ...options);
   $("startModel").value = options.some(o => o.value === saved) ? saved : "";
 }
@@ -2684,7 +2684,13 @@ async function changeMark(file, isModel) {
     });
     // The LoRAs are only sorted again later, or the next one would slip under the mouse
     if (isModel) showNames();
-    else markButton(file, false, shownName(file), loraRow(file).querySelector(".mark"));
+    else {
+      markButton(file, false, shownName(file), loraRow(file).querySelector(".mark"));
+      showCompare();
+      showPair();
+      showOthers();
+      showFilterChoices();
+    }
     if ($("browser").open) showBrowser();
   } catch {
     const said = "Die Bewertung konnte nicht gespeichert werden. Läuft das Programm noch?";
@@ -2692,6 +2698,17 @@ async function changeMark(file, isModel) {
     else showNotes(said);
   }
 }
+// In every list of models or LoRAs: behind the name "✓" for an official model, then the own mark
+function markOption(o, isModel) {
+  const secret = isOut(isModel ? "models" : "loras", o.value), mark = !secret && (isModel ? modelMarks : loraMarks).all[o.value] || "", official = !secret && isModel && MODELS[o.value] ? "✓" : "";
+  Object.assign(o.dataset, { mark, official });
+  o.title = secret ? "" : (isModel ? modelAbouts : loraAbouts).all[o.value] || o.value + (official && " (✓ offiziell)");
+  if (!CSS.supports("appearance", "base-select")) o.label = [o.text, official, mark].filter(Boolean).join("  ");
+  return o;
+}
+const fileOption = (name, isModel, text = isModel ? shownModel(name) : shownName(name)) => markOption(new Option(text, name), isModel);
+// Whether a list would look the same; an open one would close
+const sameOptions = (...lists) => new Set(lists.map(list => [...list].map(o => [o.value, o.text, o.dataset.mark, o.title].join("\n")).join("\n"))).size === 1;
 // Everywhere on the page; the file name stays what ComfyUI and prompts use
 function showNames() {
   for (const row of loraRows()) {
@@ -2703,12 +2720,7 @@ function showNames() {
   for (const o of $("model").options) {
     o.dataset.label ??= o.text; // what the page calls it
     o.text = modelNames.all[o.value] || o.dataset.label;
-    o.title = o.value;
-    const mark = modelMarks.all[o.value] ?? "", official = MODELS[o.value] ? "✓" : "";
-    Object.assign(o.dataset, { mark, official });
-    if (official) o.title += " (✓ offiziell)";
-    if (modelAbouts.all[o.value]) o.title = modelAbouts.all[o.value];
-    if (!CSS.supports("appearance", "base-select")) o.label = [o.text, official, mark].filter(Boolean).join("  ");
+    markOption(o, true);
   }
   const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
   $("model").append(...[...$("model").options].sort((a, b) => MARK_ORDER.indexOf(a.dataset.mark) - MARK_ORDER.indexOf(b.dataset.mark) || byName(a.text, b.text)));
@@ -3409,7 +3421,7 @@ function showPair() {
   const tag = figureTag(), names = loraRows().map(row => row.dataset.name).filter(name => figureModel(name) && (!tag || tagsOf(name).includes(tag)));
   for (const id of PAIR) {
     const value = $(id).value;
-    $(id).replaceChildren(new Option("Keine", ""), ...names.map(x => new Option(shownName(x), x)));
+    $(id).replaceChildren(new Option("Keine", ""), ...names.map(x => fileOption(x, false)));
     $(id).value = names.includes(value) ? value : "";
     $(id).disabled = $("pairFold").hidden; // hidden fields must not block the form
   }
@@ -3669,7 +3681,11 @@ async function figureFile(name, clothes, job) {
 function showOthers() {
   const others = loraRows().filter(row => !fits(row));
   $("loraOther").querySelector("summary").textContent = `Passen nicht zu diesem Modell (${others.length})`;
-  $("loraOther").querySelector("ul").replaceChildren(...others.map(row => Object.assign(document.createElement("li"), { textContent: `${shownName(row.dataset.name)} (${readable(row.dataset.family)})` })));
+  $("loraOther").querySelector("ul").replaceChildren(...others.map(row => {
+    const line = Object.assign(document.createElement("li"), { className: "rated", textContent: `${shownName(row.dataset.name)} (${readable(row.dataset.family)})` });
+    line.dataset.mark = loraMarks.all[row.dataset.name] ?? "";
+    return line;
+  }));
   $("loraOther").hidden = !others.length;
 }
 // Shows only what the chosen model understands
@@ -4301,7 +4317,7 @@ function showPicks(dialog) {
   const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
   const ticked = row => row.querySelector("[type=checkbox]").checked;
   const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; showTriggers(dialog); };
-  model.replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
+  model.replaceChildren(...[...$("model").options].map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: o.disabled })));
   model.value = $("model").value;
   search.hidden = rows.length < 9;
   search.value = "";
@@ -5454,14 +5470,14 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   const family = () => familyOf(model?.box.checked ? model.fields[0].value : $("model").value);
   const locks = locked ? "Bei diesem Foto gesperrt, weil darauf eine echte Person sein könnte." : "";
   const loras = x.loras.filter(l => !PHOTO_LORA.test(l.name) && !l.half).map(l => {
-    const file = document.createElement("select"), strength = Object.assign(document.createElement("input"), { type: "number", value: l.strength, min: -5, max: 5, step: "any", required: true, ariaLabel: `Stärke von ${shownName(l.name)}` });
+    const file = Object.assign(document.createElement("select"), { className: "marked" }), strength = Object.assign(document.createElement("input"), { type: "number", value: l.strength, min: -5, max: 5, step: "any", required: true, ariaLabel: `Stärke von ${shownName(l.name)}` });
     const asked = l.asked ?? l.name;
     return { ...add("loras", "LoRA" + renamed(asked, !exactLora(asked) && findLora(asked)), [file, strength], (y, [name, by]) => { y.loras.push({ name, strength: Number(by) }); }, locks), wanted: l.name, asked };
   });
   const fillLoras = () => {
     for (const { fields: [file], box, wanted, asked } of loras) {
       const files = loraRows().filter(row => ["unbekannt", kindOf(family())].includes(row.dataset.family)).map(row => row.dataset.name), now = file.value || wanted, there = files.includes(now);
-      file.replaceChildren(...there ? [] : [option(whyNoLora(now), "")], ...(there ? x => x : x => alike(asked, x))(files.map(y => option(shownName(y), y))));
+      file.replaceChildren(...there ? [] : [option(whyNoLora(now), "")], ...(there ? x => x : x => alike(asked, x))(files.map(y => fileOption(y, false))));
       file.value = there ? now : "";
       box.checked = there && !box.disabled;
     }
@@ -5630,7 +5646,8 @@ function editSetup(name) {
     const files = loraRows().filter(y => ["unbekannt", kindOf(family())].includes(y.dataset.family)).map(y => y.dataset.name);
     for (const f of loras.querySelectorAll("select")) {
       const now = f.value;
-      f.replaceChildren(...!now || files.includes(now) ? [] : [option(whyNoLora(now), now)], ...files.map(y => option(shownName(y), y)));
+      f.replaceChildren(...!now || files.includes(now) ? [] : [option(whyNoLora(now), now)], ...files.map(y => fileOption(y, false)));
+      f.className = "marked";
       f.value = now || files[0] || "";
     }
   };
@@ -7241,6 +7258,7 @@ const GOALS = [
   ["Zweiter Ordner für Modelle und LoRAs", "Einstellungen", "auslagern festplatte laufwerk", "iniModelle"],
   ["SkySend-Server", "Einstellungen", "teilen link senden", "iniSkySend"],
   ["Neue Versionen von mAIndory", "Einstellungen", "update aktualisieren", "iniBranch"],
+  ["Modell beim Start", "Einstellungen", "standard vorgabe default", "startModel"],
   ["mAIndory schließen", "Einstellungen", "beenden nachfragen", "askClose"],
   ["Bilder verschlüsseln", "Einstellungen", "verschlüsselung schlüssel tresor", "vaultTitle"],
   ["Passwort beim Start", "Einstellungen", "sperre", "newPassword"],
@@ -7950,8 +7968,9 @@ function showFilterChoices() {
   const known = pictures.map(name => details.get(name)).filter(Boolean);
   for (const [id, names] of [["byModel", known.map(x => x.model)], ["byLora", known.flatMap(x => x.loras)]]) {
     const label = id === "byLora" ? shownName : shownModel, out = name => isOut(id === "byLora" ? "loras" : "models", name), value = out($(id).value) ? "" : $(id).value, options = [...new Set([value, ...names])].filter(x => x && !out(x)).sort((a, b) => label(a).localeCompare(label(b), "de"));
-    if (options.map(x => x + label(x)).join("\n") === [...$(id).options].slice(1).map(o => o.value + o.text).join("\n")) continue; // an open list would close
-    $(id).replaceChildren(new Option("Alle", ""), ...options.map(x => new Option(label(x), x)));
+    const entries = [new Option("Alle", ""), ...options.map(x => fileOption(x, id === "byModel"))];
+    if (sameOptions(entries, $(id).options)) continue;
+    $(id).replaceChildren(...entries);
     $(id).value = value;
   }
 }
@@ -8225,10 +8244,10 @@ function markDay(pane, day, more) {
 // Offers the same models, LoRAs and runs as "Meine Bilder"
 function showPaneFilter({ part }) {
   for (const id of ["byModel", "byLora", "byRun"]) {
-    const select = part("." + id), value = select.value, options = [...$(id).options].map(o => [o.text, o.value]);
-    if (options.flat().join("\n") === [...select.options].flatMap(o => [o.text, o.value]).join("\n")) continue; // an open list would close
-    select.replaceChildren(...options.map(x => new Option(...x)));
-    select.value = options.some(x => x[1] === value) ? value : "";
+    const select = part("." + id), value = select.value, options = [...$(id).options].map(o => o.cloneNode(true));
+    if (sameOptions(options, select.options)) continue;
+    select.replaceChildren(...options);
+    select.value = options.some(o => o.value === value) ? value : "";
   }
   const { text, ...others } = wantedIn({ part }), active = Object.values(others).filter(Boolean).length;
   part(".more").textContent = active ? `Filter (${active})` : "Filter";
@@ -8824,7 +8843,7 @@ installed("LoraLoaderModelOnly", "lora_name").then(names => { hasGeneralEdit = n
 async function showFaceModels() {
   const files = chosen(), real = !(await Promise.all(files.map(x => madeFromText(x)))).every(Boolean);
   if (files.length !== chosen().length || files.some((x, i) => x !== chosen()[i])) return; // others were chosen meanwhile
-  const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(new Option(o.text, o.value), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
+  const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
   $("faceModel").replaceChildren(...options);
   $("faceModel").value = (able.find(o => o.value === localStorage.faceModel) ?? able.find(o => MODELS[o.value] === "krea2") ?? able[0])?.value ?? "";
   showFace();

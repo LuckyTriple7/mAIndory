@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.71.1.0] - 2026-12-30
+### Oberfläche
+- Behoben: Das grüne ✓ und die Bewertung ★, ? und ✕ stehen jetzt in allen Listen mit Modellen und LoRAs: in den Einstellungen, bei **Charaktere** und **Szenen**, **Gesicht verschönern**, **Zwei Figuren**, beim Vergleichen, Filtern, Bearbeiten von Presets und Übernehmen von Einstellungen.
+- **Modell beim Start** lässt sich mit **Strg+K** finden.
+
 ## [0.71.0.0] - 2026-12-30
 ### Einstellungen
 - Neu: Im Zahnrad lässt sich unter **Modell beim Start** festlegen, mit welchem Modell mAIndory beim Öffnen und nach **Zurücksetzen** beginnt.
