@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.88.0.0] - 2026-12-30
+### Chat
+- Neu: Mit dem Haken **Erst nachdenken** geht Gemma eine Frage Schritt für Schritt durch, bevor es antwortet. Das dauert länger und lohnt sich bei kniffligen Fragen.
+- Behoben: Gemma lehnte Fragen ab, die nichts mit Bildern zu tun haben, zum Beispiel nach einem Skript. Schuld war die Anweisung, die mAIndory mitschickt.
+- Behoben: **Alle löschen** rutschte bei langen Chatnamen in eine zweite Zeile.
+
 ## [0.87.0.0] - 2026-12-30
 ### Chat
 - Neu: Chats bleiben gespeichert. Unter **Gespeicherte Chats** lassen sie sich wieder öffnen und fortsetzen, auch nach einem Neustart.

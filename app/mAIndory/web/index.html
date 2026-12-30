@@ -234,7 +234,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #stage { display: block; width: 100%; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); cursor: grab; touch-action: none; }
 #stage:active { cursor: grabbing; }
 #stageKept, #chatKept { display: flex; flex-wrap: wrap; gap: 8px; }
-#stageKept select, #chatKept select { flex: 1 1 160px; width: auto; }
+#stageKept select, #chatKept select { flex: 1 1 160px; width: auto; min-width: 0; } /* else as wide as its longest entry, and the buttons wrap */
 #stageWho { display: flex; flex-wrap: wrap; gap: 8px; }
 #stageWho button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
 #stageWho button:not([id])::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #3d85c6; }
@@ -1518,6 +1518,7 @@ document.getElementById("splash").focus();
     <div id="chatPicture" hidden><img alt="Angehängtes Bild"><button type="button">Entfernen</button></div>
     <label for="chatText">Deine Nachricht</label>
     <textarea id="chatText" autocomplete="off" placeholder="Zum Beispiel: Übersetze ins Englische: Ein Mann geht am Strand spazieren" title="Enter schickt ab, Umschalt+Enter macht eine neue Zeile"></textarea>
+    <label class="check" title="Gemma geht die Frage erst Schritt für Schritt durch und antwortet dann. Die Gedanken selbst werden nicht gezeigt"><input type="checkbox" id="chatThink" autocomplete="off"> Erst nachdenken (für knifflige Fragen, dauert länger)</label>
     <p id="chatInfo" role="status"></p>
     <div id="chatActions"><button class="primary" id="chatGo">Senden</button><button type="button" id="chatStop" hidden>Abbrechen</button><button type="button" id="chatPick">Bild anhängen</button><button type="button" id="chatNew">Neuer Chat</button><button type="button" id="chatClose">Schließen</button></div>
   </form>
@@ -1562,7 +1563,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.87.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.88.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4320,22 +4321,24 @@ $("chatModel").onchange = async () => {
   listChatModels();
 };
 // turns: { who: "user" or "model", text, picture: name in "Meine Bilder" or "" }, one after the other, a question last
-function chatGraph(rules, turns, max_length) {
+function chatGraph(rules, turns, max_length, think) {
   const model = chatModel(), photos = turns.filter(x => x.picture).map(x => x.picture);
   const talk = turns.map(x => `<|turn>${x.who}\n${x.picture ? "<|image><|image|><image|>\n" : ""}${x.text.replace(TURN_MARKS, "")}<turn|>\n`).join("");
   return {
     clip: n("CLIPLoader", { clip_name: model, type: "stable_diffusion", device: "default" }),
     ...Object.fromEntries(photos.map((name, i) => ["photo" + i, n("LoadImage", { image: `${name} [output]` })])),
     // The values Google recommends. The large ones think aloud unless an empty thought stands there already
-    answer: n("TextGenerateV2", { clip: ["clip", 0], prompt: `<|turn>system\n${rules}<turn|>\n${talk}<|turn>model\n${/12b|31b/i.test(model) ? "<|channel>thought\n<channel|>" : ""}`, use_default_template: false, max_length,
+    answer: n("TextGenerateV2", { clip: ["clip", 0], prompt: `<|turn>system\n${think ? "<|think|>\n" : ""}${rules}<turn|>\n${talk}<|turn>model\n${!think && /12b|31b/i.test(model) ? "<|channel>thought\n<channel|>" : ""}`, use_default_template: false, max_length,
       ...Object.fromEntries(photos.map((_, i) => [`images.image${i + 1}`, ["photo" + i, 0]])),
       sampling_mode: "on", "sampling_mode.temperature": 1, "sampling_mode.top_k": 64, "sampling_mode.top_p": 0.95, "sampling_mode.min_p": 0, "sampling_mode.repetition_penalty": 1, "sampling_mode.presence_penalty": 0, "sampling_mode.seed": Math.floor(Math.random() * 2 ** 48) }),
     save: n("PreviewAny", { source: ["answer", 0] }),
   };
 }
-// say gets what is going on, show the text so far
+// ComfyUI puts the thoughts in front of the answer; unfinished ones stay, so a text that still begins with the mark is no answer yet
+const withoutThoughts = text => text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/, ""), isThought = text => /^\s*<think>/.test(text);
+// job.think: it thinks before it answers. say gets what is going on, show the text so far
 async function askModel(rules, turns, length, job, say, show) {
-  const start = Date.now(), tick = () => say(`${job.begun ? "Gemma schreibt" : job.id ? "Gemma wird vorbereitet" : working ? "Wartet, bis die Bilder fertig sind" : "Wartet"} … ${Math.round((Date.now() - start) / 1000)} s`), timer = setInterval(tick, 500);
+  const start = Date.now(), tick = () => say(`${job.thinking ? "Gemma denkt nach" : job.begun ? "Gemma schreibt" : job.id ? "Gemma wird vorbereitet" : working ? "Wartet, bis die Bilder fertig sind" : "Wartet"} … ${Math.round((Date.now() - start) / 1000)} s`), timer = setInterval(tick, 500);
   tick();
   try {
     while ((answering || working) && !job.cancelled) await sleep(300); // one after the other, pictures first
@@ -4344,9 +4347,14 @@ async function askModel(rules, turns, length, job, say, show) {
     await findChatModels();
     if (!chatModels.length) throw new Error(NO_CHAT);
     chatLoaded = true;
-    onText = text => { job.begun = true; show(text); };
-    const text = (await run(chatGraph(rules, turns, length), job)).replace(TURN_MARKS, "").trim();
-    if (!text) throw new Error("Es kam kein Text zurück. Versuche es noch einmal.");
+    onText = raw => {
+      const text = withoutThoughts(raw);
+      job.begun = true;
+      job.thinking = isThought(text);
+      if (!job.thinking) show(text);
+    };
+    const text = (await run(chatGraph(rules, turns, length, job.think), job)).replace(TURN_MARKS, "").trim();
+    if (!text) throw new Error(job.think ? "Gemma ist mit dem Nachdenken nicht fertig geworden. Versuche es noch einmal oder nimm den Haken weg." : "Es kam kein Text zurück. Versuche es noch einmal.");
     return text;
   } finally {
     clearInterval(timer);
@@ -4375,10 +4383,12 @@ function takePrompt(text, info) {
   jumpTo("scene");
 }
 
-const CHAT_RULES = `Du bist der Chat von mAIndory, einem Programm, das auf dem Rechner des Nutzers Bilder erzeugt.
+// Not a word about mAIndory: told that it belongs to a program for pictures, it refused everything else
+const CHAT_RULES = `Du bist Gemma, ein hilfsbereiter Assistent für alle Themen. Du beantwortest Fragen, erklärst, rechnest, übersetzt, schreibst Texte, Programme und Skripte und sprichst über Bilder.
 - Antworte in der Sprache des Nutzers, freundlich, klar und eher kurz. Schreib einfachen Text ohne Markdown.
+- Ein Skript oder Programm schreibst du vollständig auf und erklärst danach kurz, wie man es startet.
 - Sollst du etwas übersetzen, antworte nur mit der Übersetzung. Lass nichts weg und füge nichts hinzu.
-- Sollst du einen Prompt schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
+- Sollst du einen Prompt für ein Bild schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
 - Du selbst kannst keine Bilder erzeugen und nicht ins Internet. Weißt du etwas nicht sicher, dann sag das.
 - Sag bei Bildern nie, wer eine Person ist.`;
 // Every talk by its number: { changed: time of the last answer, turns }
@@ -4465,7 +4475,7 @@ $("chatForm").onsubmit = async e => {
   e.preventDefault();
   const text = $("chatText").value.trim(), list = $("chatLines"), info = $("chatInfo");
   if (!text || chatJob) return;
-  const job = chatJob = { picture: chatPicture }, question = { who: "user", text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
+  const job = chatJob = { picture: chatPicture, think: $("chatThink").checked }, question = { who: "user", text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
   const before = [...turns];
   while (JSON.stringify(before).length > 24000) before.splice(0, 2); // it forgets the beginning of a very long talk, or every answer would take longer
   $("chatText").value = "";
@@ -4474,7 +4484,7 @@ $("chatForm").onsubmit = async e => {
   list.scrollTop = list.scrollHeight;
   showChat();
   try {
-    const answer = { who: "model", text: await askModel(CHAT_RULES, [...before, question], 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
+    const answer = { who: "model", text: await askModel(CHAT_RULES, [...before, question], job.think ? 4096 : 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
       const below = list.scrollHeight - list.scrollTop - list.clientHeight < 40; // someone reading further up stays there
       lines[1].firstElementChild.textContent = x;
       if (below) list.scrollTop = list.scrollHeight;
@@ -8059,7 +8069,7 @@ const GOALS = [
   ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+M"],
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
-  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen", "chatOpen", "Alt+C"],
+  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen nachdenken", "chatOpen", "Alt+C"],
   ["Sprachmodell für den Chat", "Einstellungen", "gemma", "chatModel"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+E"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
