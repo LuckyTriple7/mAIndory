@@ -4401,6 +4401,17 @@ def test_startmodell():
         page.reload()
         k.ready()
         assert model() == KREA
+        # With a password the page comes by a reload, too, but nothing was chosen yet
+        k.shut = True
+        page.reload()
+        page.fill("#value", "geheim1")
+        page.click("#go")
+        k.ready()
+        assert (model(), k.value("#steps")) == (FLUX, "11")
+        page.select_option("#model", KREA)
+        page.reload()
+        k.ready()
+        assert model() == KREA, "only the first time"
         # Private and out of sight: another one, and its name is not told
         k.stored["/userdata/private-folders.json"] = {"models": [FLUX], "hidden": True}
         k.open()

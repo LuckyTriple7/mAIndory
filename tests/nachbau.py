@@ -60,6 +60,7 @@ class Maindory:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
         self.moves = []  # what the next questions about a moving file are answered with
         self.pages = {}  # what a model page says: address -> its texts, or a status
@@ -79,8 +80,11 @@ class Maindory:
             path = path.removeprefix("/api")
         elif not path.startswith(("/extensions/", "/internal/")) and path != "/favicon.ico":
             self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
+        if path == "/mAIndory/unlock":
+            self.shut = False
+            return reply({})
         if path == "/extensions/mAIndory/index.html":
-            return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
+            return route.fulfill(path=APP / "web" / ("gesperrt.html" if self.shut else "index.html"), headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/extensions/mAIndory/editor.html":
             return route.fulfill(path=APP / "web" / "editor.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/extensions/mAIndory/listen.js":

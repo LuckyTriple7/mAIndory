@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.75.1.1] - 2026-12-30
+### Einstellungen
+- Behoben: **Modell beim Start** wurde nicht übernommen, wenn mAIndory mit einem Passwort geschützt ist. Nach dem Entsperren stand immer das erste Modell der Liste da.
+
 ## [0.75.1.0] - 2026-12-30
 ### LoRA umwandeln
 - Geändert: Umgewandelte LoRAs landen jetzt immer in `ComfyUI\models\loras` im Installationsordner. Bisher kamen sie in den zweiten Ordner für Modelle, sobald einer eingestellt war, und waren dort schwer zu finden.

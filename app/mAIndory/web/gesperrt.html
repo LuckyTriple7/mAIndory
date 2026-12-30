@@ -47,7 +47,10 @@ $("form").onsubmit = async e => {
   $("info").textContent = "";
   try {
     const r = await fetch("/api/mAIndory/unlock", { method: "POST", body: JSON.stringify(code ? { code: $("value").value } : { password: $("value").value }) });
-    if (r.ok) return location.reload();
+    if (r.ok) {
+      sessionStorage.unlocked = "1"; // for the page this reload is the first opening
+      return location.reload();
+    }
     $("info").textContent = (await r.json()).error;
     $("value").select();
   } catch { $("info").textContent = "Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."; }
