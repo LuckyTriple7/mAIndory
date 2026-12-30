@@ -297,6 +297,10 @@ def main():
         for path, data in ("/extensions/mAIndory/index.html", None), ("/api/mAIndory/heads", [old]):
             whole = ask(path, data)[1]
             assert ask(path, data, **{"Accept-Encoding": "gzip"})[1] == whole and ask.headers["Content-Encoding"] == "deflate", path
+        # Sent here by the login of another website; everything but the page itself stays refused
+        foreign = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Dest": "document"}
+        assert all(b'http-equiv="refresh"' in good(path, **foreign) for path in ("/", "/extensions/mAIndory/index.html"))
+        assert ask("/api/queue", **foreign)[0] == ask("/extensions/mAIndory/index.html", **{**foreign, "Sec-Fetch-Dest": "iframe"})[0] == ask("/", {}, **foreign)[0] == 403
         good("/extensions/mAIndory/index.html")
         assert ask("/extensions/mAIndory/index.html", None, **{"Accept-Encoding": "gzip", "If-Modified-Since": ask.headers["Last-Modified"]})[:2] == (304, b"")
 

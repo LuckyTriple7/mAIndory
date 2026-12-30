@@ -486,6 +486,16 @@ async def protect(request, handler):
 
 PromptServer.instance.app.middlewares.append(protect)
 
+
+@web.middleware
+async def come_in(request, handler):
+    """ComfyUI refuses everyone sent by another website, so also after a login in front of it. The browser then calls the page once more, now from here. Only for opening the page itself."""
+    if request.method == "GET" and request.headers.get("Sec-Fetch-Site") == "cross-site" and request.headers.get("Sec-Fetch-Dest") == "document" and request.path in ("/", "/extensions/mAIndory/index.html", "/extensions/mAIndory/editor.html"):
+        return web.Response(text='<!DOCTYPE html><meta http-equiv="refresh" content="0">', content_type="text/html", headers={"Cache-Control": "no-store"})
+    return await handler(request)
+
+PromptServer.instance.app.middlewares.insert(0, come_in)  # before the one that refuses
+
 plain_save, plain_load = nodes.SaveImage.save_images, nodes.LoadImage.load_image
 
 

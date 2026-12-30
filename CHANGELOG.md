@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.70.1.0] - 2026-12-30
+### Oberfläche
+- Behoben: Hinter einer eigenen Anmeldung kam nach dem Anmelden manchmal eine leere Seite mit „Zugriff verweigert“ (403) statt mAIndory.
+
 ## [0.70.0.0] - 2026-12-30
 ### Meine Bilder
 - Viel weniger Daten beim Öffnen, vor allem aus der Ferne: Die Angaben aller Bilder kommen gebündelt statt einzeln aus jeder Datei.
