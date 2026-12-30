@@ -21,9 +21,11 @@ FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", Z
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
 LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", "krea2_anypaint_rank32.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
+GEMMA = "gemma4_e4b_it_int8_convrot.safetensors"
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
     "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
+    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA]),
     "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors"]),
     "CheckpointLoaderSimple": ("ckpt_name", [SDXL, "sam3.1_multiplex_fp16.safetensors", "sdpose_wholebody_fp16.safetensors"]),
     "LoadBackgroundRemovalModel": ("bg_removal_name", ["birefnet.safetensors"]),
@@ -55,6 +57,7 @@ class Maindory:
         self.deleted, self.posts = [], []
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
+        self.answer = ""  # what the language model says
         self.failure = None  # what the next job reports instead of a picture
         self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
@@ -203,7 +206,7 @@ class Maindory:
             return reply(self.history(path.rsplit("/", 1)[1]))
         if path == "/queue" and request.method == "GET":
             return reply({"queue_running": [[0, str(len(self.jobs) - 1)]] if self.running else [], "queue_pending": []})
-        if path in ("/queue", "/interrupt", "/free"):
+        if path in ("/queue", "/interrupt", "/free", "/history"):
             self.posts.append((path, request.post_data_json))
             return route.fulfill(body="")
         if path == "/internal/files/output":
@@ -281,6 +284,8 @@ class Maindory:
             return {number: {"outputs": {}, "status": {"messages": [["execution_error", {"exception_message": self.failure, "exception_type": "torch.OutOfMemoryError"}]]}}}
         graph = self.jobs[int(number)]
         save = graph["save"]
+        if save["class_type"] == "PreviewAny":
+            return {number: {"outputs": {"save": {"text": [self.answer]}}}}
         if save["class_type"] == "PreviewImage":
             return {number: {"outputs": {"save": {"images": [{"filename": f"probe{number}.png", "subfolder": "", "type": "temp"}]}}}}
         name = f"{save['inputs']['filename_prefix']}_{int(number):05}_.png"

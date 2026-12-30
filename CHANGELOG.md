@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.86.0.0] - 2026-12-30
+### Chat
+- Neu: Oben in der Leiste öffnet **Chat** (Alt+C) ein Fenster zum Fragen, Übersetzen und Texten. Auch Bilder aus „Meine Bilder“ lassen sich anhängen. Es antwortet Gemma 4 von Google, nur auf dem eigenen Rechner. Das Modell bleibt zwischen den Fragen geladen.
+- Neu: **Bild beschreiben** im geöffneten Bild schreibt auf, was zu sehen ist, kurz oder ausführlich, auf Deutsch oder Englisch. Der Text lässt sich als Prompt übernehmen.
+- Neu: Der Installer lädt Gemma 4 E4B auf Wunsch (7,5 GB). Im Zahnrad lässt sich eine andere Fassung von Gemma 4 wählen.
+
 ## [0.85.1.0] - 2026-12-30
 ### Szenen
 - Neu: Kategorie **Berühmte Orte** mit 12 neuen Szenen: Brandenburger Tor, Eiffelturm, Kolosseum, Canal Grande, Tower Bridge, Neuschwanstein, Santorin, Pyramiden von Gizeh, Golden Gate Bridge, Times Square, Machu Picchu und die roten Tore in Kyoto.

@@ -185,7 +185,8 @@ def install(wish):
         wish.chroma = wish.chroma or yes("  Chroma1-HD, nur aus Text, langsamer, 14 GB?")
         wish.sdxl = wish.sdxl or yes("  SDXL 1.0, älter, viele LoRAs, 6,5 GB?")
         wish.extras = wish.extras or yes("  Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, 7,4 GB?")
-    sets = {"Krea"} | {name for name in ("ZImage", "Chroma", "SDXL", "Extras") if getattr(wish, name.lower())}
+        wish.chat = wish.chat or yes("  Chat und Bilder beschreiben mit Gemma 4, 7,5 GB?")
+    sets = {"Krea"} | {name for name in ("ZImage", "Chroma", "SDXL", "Extras", "Chat") if getattr(wish, name.lower())}
     todo = [x for x in models if sets & {*x["sets"]} and not any((place / x["path"]).exists() for place in (root, comfy / "models"))]
     # What each drive needs; the models may lie on another one
     need = {}
@@ -271,6 +272,7 @@ if __name__ == "__main__":
     parser.add_argument("--chroma", action="store_true", help="zusätzlich Chroma1-HD (14 GB)")
     parser.add_argument("--sdxl", action="store_true", help="zusätzlich SDXL 1.0 (6,5 GB)")
     parser.add_argument("--extras", action="store_true", help="zusätzlich Fotos schärfen, Stellen suchen, Körperhaltung (7,4 GB)")
+    parser.add_argument("--chat", action="store_true", help="zusätzlich Gemma 4 für den Chat und zum Beschreiben von Bildern (7,5 GB)")
     parser.add_argument("--yes", action="store_true", help="nicht nachfragen")
     parser.add_argument("--no-shortcut", action="store_true", help="kein Symbol anlegen")
     try:

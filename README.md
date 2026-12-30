@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.85.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.86.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -49,7 +49,7 @@ STEPS
 1. Ask me which graphics card I have, which drive has enough space, and whether ComfyUI is already installed.
 2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version. Check the free disk space and the RAM. If something does not fit, stop and tell me.
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
-4. Explain the optional models before I start: Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
+4. Explain the optional models before I start: Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB) and Gemma 4 for the chat and for describing pictures (7.5 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("Weitere Informationen", then "Trotzdem ausführen").
 6. Go through the questions with me: the folder, then the optional models with j (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
 7. Wait until the window says "Fertig." This can take a long time.
@@ -90,7 +90,7 @@ Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noc
 Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ```powershell
-.\Install.cmd -Target D:\mAIndory -ZImage -Chroma -SDXL -Extras -Yes
+.\Install.cmd -Target D:\mAIndory -ZImage -Chroma -SDXL -Extras -Chat -Yes
 ```
 
 ### Debian (Testfassung)
@@ -175,6 +175,7 @@ Verschlüsselung=aus
 | Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
 | SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
+| Gemma 4 E4B | Chat und Bilder beschreiben | 7,5 GB |
 
 **FLUX 3 Klein** verlangt eine kostenlose Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht. Es braucht drei Dateien von der [Seite des Herstellers](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main) im Modellordner:
 
@@ -213,6 +214,9 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Körperhaltung übernehmen (nur Krea 2):** Ein Vorlagenbild vom Computer oder mit **Aus „Meine Bilder“** auswählen. Oder ein Bild in **Meine Bilder** öffnen und auf **Haltung übernehmen** klicken. mAIndory zeichnet daraus ein Strichmännchen ohne Gesicht, nur das geht an das Bildmodell. Die Person im neuen Bild kommt aus dem Text. Fehlt das Feld, `Install.cmd` noch einmal starten.
 - **Stil:** Foto, Schwarz-Weiß, Ölgemälde, Anime und weitere. Die Auswahl hängt eine passende englische Beschreibung an den Prompt an, das Textfeld bleibt unverändert. Mit einem ausgewählten Bild wird dessen Stil geändert, das Textfeld darf dann leer bleiben.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
+- **Chat:** Oben in der Leiste auf **Chat** klicken. Dort antwortet Gemma 4 von Google auf Fragen, übersetzt, kürzt oder schreibt Prompts. Mit **Bild anhängen** geht es um ein Bild aus **Meine Bilder**. **Als Prompt übernehmen** setzt eine Antwort ins Formular. Das Modell bleibt geladen, solange das Fenster offen ist, erst danach macht es Platz für das Bildmodell. Entstehen gerade Bilder, wartet der Chat, bis sie fertig sind. Der Verlauf wird nicht gespeichert, bei sehr langen Gesprächen zählt der Anfang nicht mehr. Alles bleibt auf dem eigenen Rechner.
+- **Bild beschreiben:** Im geöffneten Bild auf **Bild beschreiben** klicken, Umfang und Sprache wählen und starten. Der Text lässt sich ändern, kopieren oder als Prompt übernehmen. Könnte eine echte Person zu sehen sein, bleiben Gesicht und Körper unerwähnt.
+- **Sprachmodell wechseln:** Beides braucht Gemma 4 aus dem Installer. Liegen mehrere Dateien `gemma4_…` im Ordner `text_encoders`, zum Beispiel [Gemma 4 12B](https://huggingface.co/Comfy-Org/gemma-4), lässt sich im Zahnrad eine wählen.
 - **Foto oder Bild bearbeiten:** Ein Bild vom Computer oder mit **Aus „Meine Bilder“** auswählen. Oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“. Mit Krea 2 und FLUX lässt sich auch ein anderes Bildformat wählen, das Modell ergänzt dann die Ränder. **Foto auffrischen** trägt einen fertigen Text für alte oder unscharfe Fotos ein. Das Modell malt das Foto dabei neu, Gesichter können leicht abweichen. Ist noch eine Charakter-LoRA angekreuzt (Tag „Character“ oder eingetragener Rufname), fragt mAIndory beim Auswählen des Bildes, ob sie abgewählt werden soll.
 - **Modelle und LoRAs bewerten:** Das Zeichen neben **Modell** wechselt mit jedem Klick: ★ gut, ? noch testen, ✕ aussortieren, ☆ keine Bewertung. Es steht in der aufgeklappten Liste rechts, ★ kommt nach oben und ✕ nach unten. Auch in der Übersicht **Modelle und LoRAs ansehen** lässt es sich ändern, dort zeigt ein Klick auf **✕ aussortieren** nur diese Modelle. Bei LoRAs steht dasselbe Zeichen unter dem Namen. Ihre Liste wird erst nach dem Schließen der Übersicht oder beim nächsten Laden neu sortiert, damit beim Klicken nichts verrutscht. Die Bewertung ist nur eine Notiz, sie löscht und verschiebt nichts. Ein grünes ✓ davor steht bei den offiziellen Modellen, die mAIndory am Dateinamen erkennt. Ohne ✓ ist es ein umgebautes Modell.
 - **Modelle und LoRAs ansehen:** Der Knopf neben **Modell** öffnet eine Übersicht: links alle Modelle, rechts die LoRAs, die zum gewählten Modell passen. Ein Klick links wählt das Modell, ein Klick rechts kreuzt eine LoRA an oder ab. Das Bild dazu ist dein neuestes Bild damit, ein Favorit geht vor. Beide Seiten haben ein eigenes Suchfeld. Die Suche rechts zeigt darunter auch Treffer bei anderen Modellen, ein Klick darauf wählt das passende Modell mit aus. **Schließen** führt zurück zum Prompt. Der Stift ändert Name, Tags und Quelle, der Mülleimer legt die Datei in den Papierkorb von Windows. Ist im Zahnrad ein zweiter Modellordner eingetragen, lagert der Pfeil nach rechts die Datei dorthin aus und der Pfeil nach links holt sie zurück. Sie bleibt dabei benutzbar, lädt von einer langsamen Platte aber länger. LoRAs, für die kein Modell installiert ist, stehen links unten unter **Modell fehlt**. Modelle und LoRAs für Pony, Illustrious und NoobAI bekommen eigene Gruppen, wenn Civitai oder der Dateiname sie verrät.
@@ -280,6 +284,7 @@ Mit der Tastatur geht es auch:
 | **Alt+M** | Meine Bilder |
 | **Alt+7** | Szenenkatalog |
 | **Alt+8** | Charakter erschaffen |
+| **Alt+C** | Chat |
 | **Alt+E** | Explorer für **Meine Bilder** |
 | **Alt+P** | private Ordner, LoRAs, Modelle und Presets aus- und einblenden |
 | **Strg+Enter** | Bild erstellen (im Formular) |
@@ -455,6 +460,7 @@ Das Repo enthält nur die Seite und die Skripte. Dafür gilt die [MIT-Lizenz](LI
 | [Chroma1-HD](https://huggingface.co/Comfy-Org/Chroma1-HD) | Apache-2.0 |
 | [T5-XXL](https://huggingface.co/comfyanonymous/flux_text_encoders) (Textmodell für Chroma) | Apache-2.0 |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
+| [Gemma 4](https://huggingface.co/Comfy-Org/gemma-4) (Chat und Bilder beschreiben) | Apache-2.0 |
 | [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
 | [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) (Fotos schärfen) | Apache-2.0 |

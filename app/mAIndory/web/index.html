@@ -329,7 +329,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 /* Without a folder for it in the settings there is no archive */
 html:not(.archive) .toArchive { display: none; }
 /* ComfyUI only finds what lies in the folder of the pictures */
-#viewer.stored :is(#repaint, #widen, #cutOut, #cutFace), #viewer:not(.stored) #storedHint { display: none; }
+#viewer.stored :is(#repaint, #widen, #cutOut, #cutFace, #describe), #viewer:not(.stored) #storedHint { display: none; }
 #thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
 #thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
 #thumbs > div:has(:checked) .open { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -532,6 +532,20 @@ dialog::backdrop { background: #0009; }
 #seriesActions { flex-wrap: wrap; }
 #bodyShown, #waistShown { max-height: 160px; }
 #setsInfo { margin: 8px 0 0; font-weight: 600; }
+#chat, #describer { width: min(760px, 96vw); max-height: 96vh; }
+#chat[open] { display: flex; flex-direction: column; height: 92vh; }
+#chatLines { flex: 1; min-height: 80px; margin: 12px 0; overflow-y: auto; }
+#chatLines > div { width: fit-content; max-width: 88%; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 8px; }
+#chatLines > .mine { margin-left: auto; border-color: transparent; background: var(--raised); }
+#chatLines p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#chatLines img { display: block; max-height: 160px; margin-bottom: 8px; border-radius: 8px; }
+#chatLines .choices { margin-top: 8px; }
+#chatText { min-height: 72px; }
+#chatPicture { display: flex; gap: 12px; align-items: center; }
+#chatPicture img { max-height: 96px; border-radius: 8px; }
+#chatInfo, #chatHelp, #describeInfo { font-size: 13px; color: var(--second); }
+#describeText { min-height: 200px; }
+#chatActions, #describeActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #catalog { width: min(1200px, 96vw); max-width: none; height: 92vh; }
 #catalog[open] { display: flex; flex-direction: column; }
 #catalogTop { display: flex; flex-wrap: wrap; gap: 0 16px; }
@@ -752,6 +766,7 @@ document.getElementById("splash").focus();
   <span></span>
   <button type="button" id="catalogOpen" title="Szenenkatalog: fertige Szenen ankreuzen, jede mit passendem Bildformat (Alt+7)">Szenen</button>
   <button type="button" id="makerOpen" title="Charakter erschaffen: neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur (Alt+8)">Charaktere</button>
+  <button type="button" id="chatOpen" title="Fragen stellen, Texte übersetzen, über Bilder reden, alles auf diesem Rechner (Alt+C)">Chat</button>
 </nav><button type="button" class="primary" id="restartHint" title="Deine geänderten Einstellungen gelten erst nach einem Neustart von mAIndory." hidden>Neustart nötig</button><div id="tools"><button type="button" id="finderOpen" title="Schnellsuche (Strg+K)" aria-label="Schnellsuche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg></button><button type="button" id="settingsOpen" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.4 5.3L10.7 2.9L13.3 2.9L13.6 5.3L15.7 6.1L17.5 4.7L19.3 6.5L17.9 8.3L18.7 10.4L21.1 10.7L21.1 13.3L18.7 13.6L17.9 15.7L19.3 17.5L17.5 19.3L15.7 17.9L13.6 18.7L13.3 21.1L10.7 21.1L10.4 18.7L8.3 17.9L6.5 19.3L4.7 17.5L6.1 15.7L5.3 13.6L2.9 13.3L2.9 10.7L5.3 10.4L6.1 8.3L4.7 6.5L6.5 4.7L8.3 6.1z"/></svg></button><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
 <p id="dataHint" role="alert" hidden></p>
 <p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
@@ -1170,7 +1185,7 @@ document.getElementById("splash").focus();
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <p id="storedHint">Dieses Bild liegt im Archiv. Um es zu erweitern, etwas freizustellen oder einen Bereich zu ändern, hole es zuerst zurück.</p>
-  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><button type="button" id="describe" title="Schreibt auf, was auf dem Bild zu sehen ist, zum Beispiel als neuer Prompt">Bild beschreiben</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder vergleichen">
@@ -1313,6 +1328,13 @@ document.getElementById("splash").focus();
   <label class="check"><input type="checkbox" id="freeFirst" autocomplete="off" aria-describedby="freeFirstHelp"> Speicher vor jedem neuen Auftrag freigeben</label>
   <p id="freeFirstHelp">Gilt sofort. Leert VRAM und RAM nur einmal am Anfang, auch bei vielen Bildern. Das erste Bild dauert dann etwas länger. „Nochmal erstellen“ und „Durch neues ersetzen“ lösen es nicht aus.</p>
   <p id="freeFirstInfo" role="status"></p>
+  <div id="chatModelBox" hidden>
+    <h3>Chat</h3>
+    <label for="chatModel">Sprachmodell</label>
+    <select id="chatModel" autocomplete="off" aria-describedby="chatModelHelp"></select>
+    <p id="chatModelHelp">Gilt sofort, auch für „Bild beschreiben“. Prompts verfeinern und übersetzen geht weiter mit dem Modell von Krea 2. Weitere Dateien von Gemma 4 gehören in den Ordner text_encoders.</p>
+    <p id="chatModelInfo" role="status"></p>
+  </div>
   <h3>Zwei Figuren in einem Bild</h3>
   <label for="figureTag">Diese LoRAs zur Auswahl anbieten</label>
   <select id="figureTag" autocomplete="off" aria-describedby="figureTagHelp"></select>
@@ -1473,6 +1495,31 @@ document.getElementById("splash").focus();
   <div id="finderList" role="listbox" aria-label="Treffer"></div>
   <p id="finderInfo" role="status"></p>
 </dialog>
+<dialog id="describer" aria-labelledby="describeTitle">
+  <h2 id="describeTitle">Bild beschreiben</h2>
+  <form id="describeForm">
+    <label for="describeLong">Umfang</label>
+    <select id="describeLong" autocomplete="off"><option value="">Kurz</option><option value="1" selected>Ausführlich</option></select>
+    <label for="describeIn">Sprache</label>
+    <select id="describeIn" autocomplete="off"><option>Deutsch</option><option>Englisch</option></select>
+    <label for="describeText">Beschreibung</label>
+    <textarea id="describeText" autocomplete="off"></textarea>
+    <p id="describeInfo" role="status"></p>
+    <div id="describeActions"><button class="primary" id="describeGo">Beschreiben</button><button type="button" id="describeStop" hidden>Abbrechen</button><button type="button" id="describeUse">Als Prompt übernehmen</button><button type="button" id="describeCopy">Kopieren</button><button type="button" id="describeClose">Schließen</button></div>
+  </form>
+</dialog>
+<dialog id="chat" aria-labelledby="chatTitle">
+  <h2 id="chatTitle">Chat</h2>
+  <p id="chatHelp">Gemma 4 von Google, läuft nur auf diesem Rechner. Der Verlauf wird nicht gespeichert und ist nach dem Neuladen der Seite weg.</p>
+  <div id="chatLines" role="log" tabindex="0" aria-label="Verlauf"></div>
+  <form id="chatForm">
+    <div id="chatPicture" hidden><img alt="Angehängtes Bild"><button type="button">Entfernen</button></div>
+    <label for="chatText">Deine Nachricht</label>
+    <textarea id="chatText" autocomplete="off" placeholder="Zum Beispiel: Übersetze ins Englische: Ein Mann geht am Strand spazieren" title="Enter schickt ab, Umschalt+Enter macht eine neue Zeile"></textarea>
+    <p id="chatInfo" role="status"></p>
+    <div id="chatActions"><button class="primary" id="chatGo">Senden</button><button type="button" id="chatStop" hidden>Abbrechen</button><button type="button" id="chatPick">Bild anhängen</button><button type="button" id="chatNew">Neuer Chat</button><button type="button" id="chatClose">Schließen</button></div>
+  </form>
+</dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
   <h2 id="pickerTitle"></h2>
   <label for="pickerFolder">Ordner</label>
@@ -1513,7 +1560,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.85.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.86.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1527,6 +1574,7 @@ document.getElementById("splash").focus();
     <dt>Alt+M</dt><dd>Meine Bilder</dd>
     <dt>Alt+7</dt><dd>Szenenkatalog</dd>
     <dt>Alt+8</dt><dd>Charakter erschaffen</dd>
+    <dt>Alt+C</dt><dd>Chat</dd>
     <dt>Alt+E</dt><dd>Explorer für „Meine Bilder“</dd>
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
@@ -1690,11 +1738,12 @@ function hideCode() {
 }
 $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   hideCode();
-  for (const id of ["iniInfo", "startModelInfo", "freeFirstInfo", "figureTagInfo", "closeInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
+  for (const id of ["iniInfo", "startModelInfo", "freeFirstInfo", "chatModelInfo", "figureTagInfo", "closeInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
   $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
   $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
   listStart();
+  findChatModels().then(listChatModels);
   showClosing();
   $("privateBox").hidden = !privacy.all.hidden;
   $("settings").showModal();
@@ -2451,7 +2500,7 @@ function restored(photo, factor) {
 
 // ComfyUI reports every step over this connection; without it only the seconds are shown
 const clientId = crypto.randomUUID(), progress = {};
-let socket, connecting, onPreview = null;
+let socket, connecting, onPreview = null, onText = null;
 function connect() {
   if ([WebSocket.CONNECTING, WebSocket.OPEN].includes(socket?.readyState)) return connecting;
   return connecting = new Promise(done => {
@@ -2461,8 +2510,11 @@ function connect() {
     setTimeout(done, 2000);
     socket.onmessage = e => {
       if (typeof e.data !== "string") {
+        const view = new DataView(e.data), kind = view.getUint32(0), read = (from, to) => new TextDecoder().decode(e.data.slice(from, to));
         // Four bytes kind (1 = preview), four bytes format, then the picture
-        if (new DataView(e.data).getUint32(0) === 1) onPreview?.(new Blob([e.data.slice(8)]));
+        if (kind === 1) onPreview?.(new Blob([e.data.slice(8)]));
+        // 3 = a text while it is being written: four bytes length of the node, the node, then all of it so far
+        if (kind === 3 && read(8, 8 + view.getUint32(4)) === "answer") onText?.(read(8 + view.getUint32(4)));
         return;
       }
       const { type, data } = JSON.parse(e.data);
@@ -2561,7 +2613,7 @@ async function run(prompt, job = {}) {
     }
     const err = result.status?.messages?.find(m => m[0] === "execution_error");
     const reason = err?.[1]?.exception_message ?? "", full = /out of memory|allocation on device/i.test(reason) || /OutOfMemory/.test(err?.[1]?.exception_type);
-    throw new Error((prompt.write ? "Der Text konnte nicht geschrieben werden. " : "Das Bild konnte nicht erstellt werden. ") + (full ? "Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal." : reason));
+    throw new Error((prompt.write || prompt.answer ? "Der Text konnte nicht geschrieben werden. " : "Das Bild konnte nicht erstellt werden. ") + (full ? "Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal." : reason));
   }
 }
 
@@ -4248,6 +4300,228 @@ async function translate(text, job) {
   translations.set(text, english);
   return english;
 }
+// Chat and descriptions have a language model of their own. Every graph begins with the same loader, so the program keeps it from one question to the next
+const TURN_MARKS = /<\|[^<>|\s]*\|?>|<\w+\|>/g; // its own marks for turns and pictures, they must not come from a text
+const NO_CHAT = "Das Sprachmodell Gemma 4 (7,5 GB) wurde nicht gefunden. Starte den Installer noch einmal und wähle es dort aus.";
+let chatModels = [], answering = null, chatLoaded = false;
+const chatModel = () => chatModels.includes(pageSettings.all.chatModel) ? pageSettings.all.chatModel : chatModels.find(x => /e4b/i.test(x)) ?? chatModels[0];
+const findChatModels = async () => { chatModels = (await installed("CLIPLoader", "clip_name")).filter(x => /(^|[\\/])gemma4_/i.test(x)); };
+function listChatModels() {
+  $("chatModelBox").hidden = !chatModels.length;
+  $("chatModel").replaceChildren(...chatModels.map(x => new Option(plainName(x), x)));
+  $("chatModel").value = chatModel() ?? "";
+}
+$("chatModel").onchange = async () => {
+  try {
+    await pageSettings.save("chatModel", $("chatModel").value);
+    $("chatModelInfo").textContent = "Gespeichert.";
+  } catch { $("chatModelInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  listChatModels();
+};
+// turns: { who: "user" or "model", text, picture: name in "Meine Bilder" or "" }, one after the other, a question last
+function chatGraph(rules, turns, max_length) {
+  const model = chatModel(), photos = turns.filter(x => x.picture).map(x => x.picture);
+  const talk = turns.map(x => `<|turn>${x.who}\n${x.picture ? "<|image><|image|><image|>\n" : ""}${x.text.replace(TURN_MARKS, "")}<turn|>\n`).join("");
+  return {
+    clip: n("CLIPLoader", { clip_name: model, type: "stable_diffusion", device: "default" }),
+    ...Object.fromEntries(photos.map((name, i) => ["photo" + i, n("LoadImage", { image: `${name} [output]` })])),
+    // The values Google recommends. The large ones think aloud unless an empty thought stands there already
+    answer: n("TextGenerateV2", { clip: ["clip", 0], prompt: `<|turn>system\n${rules}<turn|>\n${talk}<|turn>model\n${/12b|31b/i.test(model) ? "<|channel>thought\n<channel|>" : ""}`, use_default_template: false, max_length,
+      ...Object.fromEntries(photos.map((_, i) => [`images.image${i + 1}`, ["photo" + i, 0]])),
+      sampling_mode: "on", "sampling_mode.temperature": 1, "sampling_mode.top_k": 64, "sampling_mode.top_p": 0.95, "sampling_mode.min_p": 0, "sampling_mode.repetition_penalty": 1, "sampling_mode.presence_penalty": 0, "sampling_mode.seed": Math.floor(Math.random() * 2 ** 48) }),
+    save: n("PreviewAny", { source: ["answer", 0] }),
+  };
+}
+// say gets what is going on, show the text so far
+async function askModel(rules, turns, length, job, say, show) {
+  const start = Date.now(), tick = () => say(`${job.begun ? "Gemma schreibt" : job.id ? "Gemma wird vorbereitet" : working ? "Wartet, bis die Bilder fertig sind" : "Wartet"} … ${Math.round((Date.now() - start) / 1000)} s`), timer = setInterval(tick, 500);
+  tick();
+  try {
+    while ((answering || working) && !job.cancelled) await sleep(300); // one after the other, pictures first
+    if (job.cancelled) throw new Error("Abgebrochen.");
+    answering = job;
+    await findChatModels();
+    if (!chatModels.length) throw new Error(NO_CHAT);
+    chatLoaded = true;
+    onText = text => { job.begun = true; show(text); };
+    const text = (await run(chatGraph(rules, turns, length), job)).replace(TURN_MARKS, "").trim();
+    if (!text) throw new Error("Es kam kein Text zurück. Versuche es noch einmal.");
+    return text;
+  } finally {
+    clearInterval(timer);
+    if (answering === job) answering = onText = null;
+    if (job.id) fetch("/api/history", { method: "POST", body: JSON.stringify({ delete: [job.id] }) }).catch(() => {}); // the program would remember it until it ends
+    letGo();
+  }
+}
+// Makes room in the graphics memory for the image model, once neither window needs the language model
+function letGo() {
+  if (!chatLoaded || answering || working || $("chat").open || $("describer").open) return;
+  chatLoaded = false;
+  fetch("/api/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true}' }).catch(() => {});
+}
+async function copyText(text, info) {
+  try { await navigator.clipboard.writeText(text); info.textContent = "Kopiert."; } catch { info.textContent = "Das Kopieren hat nicht geklappt. Markiere den Text und nimm Strg+C."; }
+}
+function takePrompt(text, info) {
+  const now = $("scene").value.trim();
+  if ($("scene").readOnly) { info.textContent = "Der Prompt wird gerade verfeinert. Versuche es danach noch einmal."; return; }
+  if (now && now !== text && !confirm("Dein Text im Feld für den Prompt wird ersetzt. Weiter?")) return;
+  $("scene").value = text;
+  clearRefined();
+  showCount();
+  for (const id of ["describer", "chat", "viewer"]) $(id).close();
+  jumpTo("scene");
+}
+
+const CHAT_RULES = `Du bist der Chat von mAIndory, einem Programm, das auf dem Rechner des Nutzers Bilder erzeugt.
+- Antworte in der Sprache des Nutzers, freundlich, klar und eher kurz. Schreib einfachen Text ohne Markdown.
+- Sollst du etwas übersetzen, antworte nur mit der Übersetzung. Lass nichts weg und füge nichts hinzu.
+- Sollst du einen Prompt schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
+- Du selbst kannst keine Bilder erzeugen und nicht ins Internet. Weißt du etwas nicht sicher, dann sag das.
+- Sag bei Bildern nie, wer eine Person ist.`;
+let turns = [], chatPicture = "", chatJob = null;
+function chatLine({ who, text, picture }) {
+  const line = document.createElement("div");
+  if (who === "user") line.className = "mine";
+  if (picture) line.append(Object.assign(new Image(), { src: smallUrl(picture), alt: "Angehängtes Bild" }));
+  line.append(Object.assign(document.createElement("p"), { textContent: text }));
+  if (who === "user" || !text) return line;
+  const box = Object.assign(document.createElement("div"), { className: "choices" }), add = (textContent, does) => box.append(Object.assign(document.createElement("button"), { type: "button", textContent, onclick: () => does(text, $("chatInfo")) }));
+  add("Kopieren", copyText);
+  add("Als Prompt übernehmen", takePrompt);
+  line.append(box);
+  return line;
+}
+function attachPicture(name) {
+  chatPicture = name;
+  $("chatPicture").hidden = !name;
+  if (name) $("chatPicture").firstElementChild.src = smallUrl(name);
+}
+function showChat() {
+  $("chatGo").hidden = $("chatPick").disabled = !!chatJob;
+  $("chatStop").hidden = !chatJob;
+  $("chatStop").disabled = false;
+}
+function newChat() {
+  if (chatJob) cancel(chatJob);
+  chatJob = null;
+  turns = [];
+  $("chatLines").replaceChildren();
+  $("chatText").value = $("chatInfo").textContent = "";
+  attachPicture("");
+  showChat();
+}
+$("chatOpen").onclick = async () => {
+  $("chat").showModal();
+  $("chatLines").scrollTop = $("chatLines").scrollHeight;
+  $("chatText").focus();
+  await findChatModels();
+  if (!chatJob) $("chatInfo").textContent = chatModels.length ? "" : NO_CHAT;
+};
+$("chatText").onkeydown = e => {
+  if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  $("chatForm").requestSubmit();
+};
+$("chatForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("chatText").value.trim(), list = $("chatLines"), info = $("chatInfo");
+  if (!text || chatJob) return;
+  const job = chatJob = { picture: chatPicture }, question = { who: "user", text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
+  const before = [...turns];
+  while (JSON.stringify(before).length > 24000) before.splice(0, 2); // it forgets the beginning of a very long talk, or every answer would take longer
+  $("chatText").value = "";
+  attachPicture("");
+  list.append(...lines);
+  list.scrollTop = list.scrollHeight;
+  showChat();
+  try {
+    const answer = { who: "model", text: await askModel(CHAT_RULES, [...before, question], 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
+      const below = list.scrollHeight - list.scrollTop - list.clientHeight < 40; // someone reading further up stays there
+      lines[1].firstElementChild.textContent = x;
+      if (below) list.scrollTop = list.scrollHeight;
+    }) };
+    if (chatJob !== job) return;
+    turns.push(question, answer);
+    lines[1].replaceWith(chatLine(answer));
+    list.scrollTop = list.scrollHeight;
+    info.textContent = "";
+  } catch (err) {
+    if (chatJob !== job) return;
+    for (const x of lines) x.remove();
+    if (!$("chatText").value.trim()) $("chatText").value = text; // to send it again
+    if (!chatPicture) attachPicture(question.picture);
+    info.textContent = err.message;
+  } finally {
+    if (chatJob === job) {
+      chatJob = null;
+      showChat();
+    }
+  }
+};
+$("chatStop").onclick = () => { $("chatStop").disabled = true; cancel(chatJob); };
+$("chatPick").onclick = async () => {
+  try {
+    const name = await askPicture("Bild für den Chat auswählen", await ownPictures(), null, true);
+    if (name) attachPicture(name);
+  } catch { $("chatInfo").textContent = "Die Bilder konnten nicht geladen werden. Läuft das Programm noch?"; }
+  $("chatText").focus();
+};
+$("chatPicture").lastElementChild.onclick = () => { attachPicture(""); $("chatText").focus(); };
+$("chatNew").onclick = () => { newChat(); $("chatText").focus(); };
+$("chatClose").onclick = () => $("chat").close();
+$("chat").onclose = letGo;
+
+let describeJob = null, described = "";
+function showDescribe() {
+  $("describeGo").hidden = $("describeText").readOnly = !!describeJob;
+  $("describeStop").hidden = !describeJob;
+  $("describeStop").disabled = false;
+  $("describeUse").disabled = $("describeCopy").disabled = !!describeJob || !$("describeText").value.trim();
+}
+$("describe").onclick = () => {
+  described = pictures[current];
+  $("describeText").value = $("describeInfo").textContent = "";
+  showDescribe();
+  $("describer").showModal();
+};
+$("describeText").oninput = showDescribe;
+$("describeForm").onsubmit = async e => {
+  e.preventDefault();
+  if (describeJob) return;
+  const job = describeJob = {}, field = $("describeText"), info = $("describeInfo"), say = x => { if (describeJob === job) info.textContent = x; }, show = x => { if (describeJob === job) field.value = x; };
+  show("");
+  showDescribe();
+  try {
+    const invented = await inventedPicture(described).catch(() => false);
+    const text = await askModel(`Du beschreibst Bilder so, dass ein Bildgenerator daraus ein ähnliches machen kann: Motiv, Kleidung, Haltung, Blick, Ort, Hintergrund, Licht, Farben, Bildausschnitt und Stil.
+- Schreib auf ${$("describeIn").value}, ${$("describeLong").value ? "einen zusammenhängenden Absatz mit etwa 120 bis 180 Wörtern" : "höchstens zwei Sätze mit zusammen 40 Wörtern"}.
+- Nenne nur, was wirklich zu sehen ist. Keine Vermutungen, keine Gefühle oder Geschichten, nichts über die Bildqualität.
+${invented ? "" : "- Auf dem Bild kann eine echte Person sein. Schreib über sie nur „eine Person“, dazu Kleidung und Haltung, aber nichts über Gesicht, Haare, Alter, Hautfarbe oder Körperbau.\n"}- Antworte nur mit der Beschreibung, ohne Einleitung, Überschriften oder Markdown.`, [{ who: "user", text: "Beschreibe dieses Bild.", picture: described }], 600, job, say, show);
+    show(text);
+    say(invented ? "" : "Auf diesem Bild könnte eine echte Person sein. Gesicht und Körper sind deshalb nicht beschrieben.");
+  } catch (err) {
+    show("");
+    say(err.message);
+  } finally {
+    if (describeJob === job) {
+      describeJob = null;
+      showDescribe();
+    }
+  }
+};
+$("describeStop").onclick = () => { $("describeStop").disabled = true; cancel(describeJob); };
+$("describeUse").onclick = () => takePrompt($("describeText").value.trim(), $("describeInfo"));
+$("describeCopy").onclick = () => copyText($("describeText").value.trim(), $("describeInfo"));
+$("describeClose").onclick = () => $("describer").close();
+$("describer").onclose = () => {
+  if (describeJob) cancel(describeJob);
+  describeJob = null;
+  $("describeText").value = "";
+  letGo();
+};
+
 let unrefined = ["", ""];
 $("refine").onclick = async () => {
   $("scene").required = true;
@@ -7728,6 +8002,8 @@ const GOALS = [
   ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+M"],
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
+  ["Chat", "Fenster", "sprachmodell gemma fragen übersetzen ki", "chatOpen", "Alt+C"],
+  ["Sprachmodell für den Chat", "Einstellungen", "gemma", "chatModel"],
   ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+E"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
   ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen bewerten stern aussortieren", "browserOpen"],
@@ -7842,7 +8118,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
-  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][({ KeyM: 6, KeyE: 9 }[e.code] ?? /^Digit([1-578])$/.exec(e.code)?.[1]) - 1]; // Ctrl+Alt is AltGr
+  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][({ KeyM: 6, KeyC: 9, KeyE: 10 }[e.code] ?? /^Digit([1-578])$/.exec(e.code)?.[1]) - 1]; // Ctrl+Alt is AltGr
   if (button) { e.preventDefault(); button.click(); }
   if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
@@ -8407,7 +8683,8 @@ async function showPrivacy() {
 // Everything outside the overview that could still show a hidden picture or name
 function clearPrivate() {
   const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
-  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit", "groupEdit"]) if ($(id).open) $(id).close(); // they list names
+  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit", "groupEdit", "describer", "chat"]) if ($(id).open) $(id).close(); // they list names
+  if ([chatPicture, chatJob?.picture, ...turns.map(x => x.picture)].some(x => x && isHidden(x))) newChat();
   $("notes").hidden = true;
   $("defaultInfo").textContent = "";
   // What a picture was made with; read again it says "Private LoRA"
