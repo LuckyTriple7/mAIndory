@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.2.2] - 2026-12-30
+### Tastenkürzel
+- Neu: **Alt+M** springt zu **Meine Bilder**, **Alt+E** öffnet den Explorer. **Alt+6** und **Alt+9** gehen weiter.
+
 ## [0.84.2.1] - 2026-12-30
 ### Start
 - Neu: Das Startbild zeigt unter dem Logo die Version.

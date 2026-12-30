@@ -732,8 +732,8 @@ document.getElementById("splash").focus();
   <button type="button" data-to="formatbox" title="Alt+3">Bildformat</button>
   <button type="button" data-to="loraFold" title="Alt+4">LoRAs</button>
   <button type="button" data-to="toolsTitle" title="Alt+5">Tools</button>
-  <button type="button" data-to="galleryTitle" title="Alt+6">Meine Bilder</button>
-  <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+9)">Explorer</button>
+  <button type="button" data-to="galleryTitle" title="Alt+M oder Alt+6">Meine Bilder</button>
+  <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+E oder Alt+9)">Explorer</button>
   <span></span>
   <button type="button" id="catalogOpen" title="Szenenkatalog: fertige Szenen ankreuzen, jede mit passendem Bildformat (Alt+7)">Szenen</button>
   <button type="button" id="makerOpen" title="Charakter erschaffen: neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur (Alt+8)">Charaktere</button>
@@ -1482,7 +1482,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.84.2.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.84.2.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1493,10 +1493,10 @@ document.getElementById("splash").focus();
     <dt>Alt+3</dt><dd>Bildformat</dd>
     <dt>Alt+4</dt><dd>LoRAs</dd>
     <dt>Alt+5</dt><dd>Tools</dd>
-    <dt>Alt+6</dt><dd>Meine Bilder</dd>
+    <dt>Alt+M, Alt+6</dt><dd>Meine Bilder</dd>
     <dt>Alt+7</dt><dd>Szenenkatalog</dd>
     <dt>Alt+8</dt><dd>Charakter erschaffen</dd>
-    <dt>Alt+9</dt><dd>Explorer für „Meine Bilder“</dd>
+    <dt>Alt+E, Alt+9</dt><dd>Explorer für „Meine Bilder“</dd>
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
     <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
@@ -7575,10 +7575,10 @@ const GOALS = [
   ["Bildformat", "Formular", "hochformat querformat quadratisch seitenverhältnis", "formatbox", "Alt+3"],
   ["LoRAs", "Formular", "stärke tags trigger words", "loraFold", "Alt+4"],
   ["Tools", "Tools", "werkzeuge", "toolsTitle", "Alt+5"],
-  ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+6"],
+  ["Meine Bilder", "Meine Bilder", "galerie suchen filtern favoriten ordner papierkorb", "galleryTitle", "Alt+M"],
   ["Szenenkatalog", "Fenster", "szenen fertige", "catalogOpen", "Alt+7"],
   ["Charakter erschaffen", "Fenster", "charaktere figur person baukasten", "makerOpen", "Alt+8"],
-  ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+9"],
+  ["Explorer", "Fenster", "ordner bilder sortieren verschieben", "explorerOpen", "Alt+E"],
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
   ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen bewerten stern aussortieren", "browserOpen"],
   ["Preset auswählen", "Formular", "vorlage laden speichern", "setup"],
@@ -7690,7 +7690,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
-  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][/^Digit([1-9])$/.exec(e.code)?.[1] - 1]; // Ctrl+Alt is AltGr
+  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][({ KeyM: 6, KeyE: 9 }[e.code] ?? /^Digit([1-9])$/.exec(e.code)?.[1]) - 1]; // Ctrl+Alt is AltGr
   if (button) { e.preventDefault(); button.click(); }
   if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
