@@ -62,6 +62,7 @@ class Maindory:
         self.password = ""
         self.archive = None  # name: file, as soon as there is an archive
         self.archive_error = ""
+        self.restart, self.choose, self.chosen = False, True, ""  # chosen: the folder someone picks in the window of Windows
         self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
         self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
@@ -114,7 +115,7 @@ class Maindory:
             return reply({"comfy": "0.50.0", "branch": "dev"})
         if path == "/mAIndory/share":
             return reply({"server": ""})
-        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/reveal"):
+        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/reveal", "/mAIndory/folder"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/mAIndory/key":
             return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
@@ -223,7 +224,7 @@ class Maindory:
         vault, job = self.vault, self.vault["job"]
         if request.method == "GET":
             if what == "settings":
-                return reply({**self.settings, "own": "C:\\mAIndory\\ComfyUI\\models"})
+                return reply({**self.settings, "own": "C:\\mAIndory\\ComfyUI\\models", "restart": self.restart, "choose": self.choose})
             if "job" in query and job["running"]:
                 job["done"] += 1
                 if job["done"] >= job["total"]:
@@ -234,7 +235,17 @@ class Maindory:
         if what == "settings":
             if data["Bilder"] == "falsch":
                 return reply({"error": "Diesen Ordner gibt es nicht."}, 400)
+            self.restart = self.restart or any(data[x] != (self.settings[x] or "main" * (x == "Branch")) for x in ("Bilder", "Modelle", "SkySend", "Branch"))
+            if data["Archiv"] != self.settings["Archiv"]:
+                self.archive = {} if data["Archiv"] else None
             self.settings = data
+            return reply({"restart": self.restart})
+        elif what == "folder":
+            return reply({"path": self.chosen}) if self.chosen is not None else reply({"error": "Das Ordnerfenster ist schon offen."}, 409)
+        elif what == "restart":
+            if self.running:
+                return reply({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, 409)
+            self.restart = False
         elif what == "password":
             if data["old"] != self.password:
                 return reply({"error": "Das bisherige Passwort stimmt nicht."}, 400)

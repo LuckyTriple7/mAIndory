@@ -1072,6 +1072,38 @@ def test_archiv_explorer():
         shown(right, a)
         page.keyboard.press("Alt+p")
         shown(right, a, old)
+        # Hidden while the archive is still being read: it comes all the same, without them
+        held = []
+        page.reload()
+        k.ready()
+        k.gallery()
+        page.route("**/archive?names", held.append)
+        page.click("#explorerOpen")
+        row(right, "archive").click()
+        page.wait_for_timeout(200)
+        page.keyboard.press("Alt+p")
+        page.wait_for_function("privacy.all.hidden")
+        page.wait_for_timeout(200)
+        assert held
+        page.unroute("**/archive?names")
+        for x in held:
+            k.answer(x)
+        shown(right, a)
+        # Alt+P again while the first one is still being saved shows them again, and they count as hidden until then
+        page.keyboard.press("Alt+p")
+        shown(right, a, old)
+        held.clear()
+        page.route("**/private-folders.json?overwrite=true", held.append)
+        page.keyboard.press("Alt+p")
+        shown(right, a)
+        page.wait_for_timeout(300)
+        assert held and page.evaluate("privacy.all.hidden")
+        page.keyboard.press("Alt+p")
+        page.wait_for_timeout(200)
+        page.unroute("**/private-folders.json?overwrite=true")
+        for x in held:
+            k.answer(x)
+        shown(right, a, old)
 
 
 def test_unterordner():
@@ -5650,20 +5682,58 @@ def test_zahnrad():
         assert page.is_hidden("#keyHint")
         page.click("#settingsOpen")
         page.wait_for_function("document.querySelector('#iniBilder').value")
-        assert k.value("#iniBranch") == "main" and page.is_hidden("#restart")
+        assert k.value("#iniBranch") == "main" and page.is_hidden("#restartAsk") and page.is_hidden("#restartHint")
         page.fill("#iniBilder", "falsch")
         page.click("#iniSave")
         k.wait_text("#iniInfo", "gibt es nicht")
-        assert page.is_hidden("#restart")
-        page.fill("#iniBilder", " E:\\Neu ")
-        page.fill("#iniArchiv", "F:\\Archiv")
+        assert page.is_hidden("#restartAsk")
+        # The archive counts at once, its buttons too
+        page.fill("#iniBilder", "D:\\Bilder")
+        k.chosen = "F:\\Archiv"
+        page.click('.pick[data-field="iniArchiv"]')
+        k.wait_text("#iniInfo", "Jetzt noch auf „Speichern“")
+        assert k.value("#iniArchiv") == "F:\\Archiv" and k.posts[-1] == ("folder", {"start": "", "title": "Archivordner"})
         page.click("#iniSave")
-        k.wait_text("#iniInfo", "Gespeichert")
+        k.wait_text("#iniInfo", "gilt ab sofort")
+        assert page.is_hidden("#restartAsk") and page.is_hidden("#restartHint") and page.evaluate("hasArchive")
+        # Closed without a choice, already open elsewhere
+        k.chosen = ""
+        page.click('.pick[data-field="iniBilder"]')
+        page.wait_for_function("!document.querySelector('#iniInfo').textContent")
+        assert k.value("#iniBilder") == "D:\\Bilder"
+        k.chosen = None
+        page.click('.pick[data-field="iniModelle"]')
+        k.wait_text("#iniInfo", "schon offen")
+        # What needs a restart says so, and goes on saying it
+        page.fill("#iniBilder", " E:\\Neu ")
+        page.click("#iniSave")
+        page.wait_for_selector("#restartAsk[open]")
+        assert "muss mAIndory neu starten" in k.text("#restartInfo") and "Neustart" in k.text("#iniInfo")
+        page.click("#restartLater")
+        page.click("#settingsClose")
+        assert page.is_visible("#restartHint")
+        page.reload()
+        k.ready()
+        page.wait_for_selector("#restartHint:not([hidden])")
+        page.evaluate("scrollTo(0, 9999)")
+        assert 0 <= page.locator("#restartHint").bounding_box()["y"] < 52
+        page.click("#restartHint")
+        k.running = True
+        page.click("#restart")
+        k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
+        assert page.is_enabled("#restart") and page.is_enabled("#restartLater")
+        k.running = False
         assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main"}, k.settings
         with page.expect_navigation():
             page.click("#restart")
         k.ready()
         assert ("restart", {}) in k.posts
+        # From another device the window for folders would open where nobody sees it
+        k.choose = False
+        page.click("#settingsOpen")
+        page.wait_for_function("document.querySelector('#iniBilder').value")
+        assert page.is_hidden("#restartHint") and not page.locator(".pick:visible").count()
+        k.errors.clear()  # the browser itself reports the refused ones
 
 
 def test_schliessen():

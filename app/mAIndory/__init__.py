@@ -26,9 +26,9 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz
+from . import absturz, schutz
 from .family import detect_file
-from .schutz import ARCHIVE, HOME, archived, entry, is_reserved, tresor, unbroken
+from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -167,7 +167,7 @@ def recycle_picture(name):
     """Recycles one picture of the output folder or the archive; False if there is no such picture."""
     path = picture_path(name)
     if path:
-        recycle(path, 0x4000 if os.path.dirname(path) == ARCHIVE else 0)  # Windows asks if that drive has no bin
+        recycle(path, 0x4000 if os.path.dirname(path) == schutz.ARCHIVE else 0)  # Windows asks if that drive has no bin
     return bool(path)
 
 
@@ -654,7 +654,7 @@ def space():
         "encoders": paths("text_encoders", "vae"),
         "others": [folder_paths.models_dir, *paths(*(x for x in folder_paths.folder_names_and_paths if x != "custom_nodes"))],
         "training": [os.path.join(pictures, "Training")],
-        **({"archive": [ARCHIVE]} if ARCHIVE else {}),
+        **({"archive": [schutz.ARCHIVE]} if schutz.ARCHIVE else {}),
         "pictures": [pictures],
         "uploads": [folder_paths.get_input_directory(), folder_paths.get_temp_directory()],
         "program": [folder_paths.base_path, *([sys.prefix] if sys.prefix.startswith(home + os.sep) else [])],  # a Python from elsewhere belongs to the computer

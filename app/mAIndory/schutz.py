@@ -9,6 +9,7 @@ import os
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from email.utils import formatdate
 from io import BytesIO
 
@@ -21,6 +22,7 @@ from PIL import Image, ImageOps
 from PIL.PngImagePlugin import PngInfo
 from server import PromptServer
 
+from . import ordner
 from .tresor import Tresor, TresorError, derive, key_id
 
 HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
@@ -67,7 +69,27 @@ def write_ini(values):
 
 
 switched_on = entry(SWITCH).lower() in ("an", "ein", "ja")
-ARCHIVE = os.path.normpath(os.path.expandvars(entry("Archiv"))) if entry("Archiv") else ""  # a change counts from the next start, like the other folders
+
+
+def archive_folder():
+    """The archive from mAIndory.ini, or "". Never the folder the pictures lie in right now: moving there would delete them."""
+    path = entry("Archiv") and os.path.normpath(os.path.expandvars(entry("Archiv")))
+    return "" if path and os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(folder_paths.get_output_directory())) else path
+
+
+def lasting():
+    """The settings that only count from the next start, in a form to compare."""
+    def place(name, default=""):
+        return os.path.normcase(os.path.normpath(os.path.expandvars(entry(name) or default)))
+    return place("Bilder"), place("Modelle", folder_paths.models_dir), entry("SkySend").rstrip("/"), entry("Branch").lower() or "main"
+
+
+ARCHIVE, STARTED = archive_folder(), lasting()  # the archive changes at once with the settings
+REFUSED = bool(entry("Archiv")) and not ARCHIVE  # written by hand, another start would not help
+
+
+def needs_restart():
+    return lasting() != STARTED or bool(entry("Archiv")) and not ARCHIVE and not REFUSED
 
 
 def wrong(values):
@@ -98,11 +120,12 @@ async def get_settings(request):
     # The page asks for a second folder; without one mAIndory.ini names ComfyUI's own
     if os.path.normcase(os.path.normpath(os.path.expandvars(values["Modelle"]))) == os.path.normcase(os.path.normpath(own)):
         values["Modelle"] = ""
-    return web.json_response({**values, "own": own})
+    return web.json_response({**values, "own": own, "restart": needs_restart(), "choose": at_home(request)})
 
 
 @routes.post("/mAIndory/settings")
 async def post_settings(request):
+    global ARCHIVE
     values = await request.json()
     if isinstance(values, dict) and values.get("Modelle") == "":
         values["Modelle"] = folder_paths.models_dir
@@ -110,7 +133,36 @@ async def post_settings(request):
     if problem:
         return web.json_response({"error": problem}, status=400)
     await asyncio.to_thread(write_ini, values)
-    return web.json_response({})
+    ARCHIVE = archive_folder()
+    return web.json_response({"restart": needs_restart()})
+
+
+def at_home(request):
+    """Whether the window for folders can be seen: it opens on this computer, not where a distant browser runs."""
+    return WINDOWS and request.url.host in ("127.0.0.1", "localhost")
+
+
+window = ThreadPoolExecutor(1)  # a thread of its own, as Windows wants it
+choosing = False
+
+
+@routes.post("/mAIndory/folder")
+async def choose_folder(request):
+    """Lets someone choose a folder and returns its path, or "" if they closed the window."""
+    global choosing
+    data = await request.json()
+    if not at_home(request):
+        return web.json_response({"error": "Das Ordnerfenster öffnet sich nur an dem PC, auf dem mAIndory läuft."}, status=400)
+    if choosing:
+        return web.json_response({"error": "Das Ordnerfenster ist schon offen."}, status=409)
+    choosing = True
+    try:
+        path = await asyncio.get_running_loop().run_in_executor(window, ordner.choose, str(data.get("title")), os.path.expandvars(str(data.get("start") or "")))
+        return web.json_response({"path": path})
+    except OSError:
+        return web.json_response({"error": "Windows hat das Ordnerfenster nicht geöffnet. Trage den Pfad von Hand ein."}, status=500)
+    finally:
+        choosing = False
 
 
 busy = []  # running functions that leave something behind if the program ends before them
@@ -194,14 +246,16 @@ moving = threading.Lock()
 @unbroken
 def archive_picture(name, back):
     """Moves one picture into the archive or back; False if it is in neither place. The original goes only once the copy was read back."""
-    folder = os.path.abspath(folder_paths.get_output_directory())
-    source, target = (ARCHIVE, folder) if back else (folder, ARCHIVE)
-    if not ARCHIVE or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
+    folder, shelf = os.path.abspath(folder_paths.get_output_directory()), ARCHIVE
+    source, target = (shelf, folder) if back else (folder, shelf)
+    if not shelf or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
         return False
     source, target = os.path.join(source, name), os.path.join(target, name)
     with moving:
-        if not os.path.isdir(ARCHIVE):
+        if not os.path.isdir(shelf):
             raise OSError("drive missing")
+        if os.path.samefile(shelf, folder):
+            raise OSError("the same folder")  # the copy would be the original
         if not os.path.isfile(source):
             return os.path.isfile(target)  # done before, for example by another window
         sealed = WINDOWS and (switched_on or not back)  # in the archive always; elsewhere there is no encryption yet

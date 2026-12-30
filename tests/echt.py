@@ -358,8 +358,9 @@ def main():
 
         # Settings
         values = good("/api/mAIndory/settings")
-        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "own": str(base / "models")}, values
-        values.pop("own")
+        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "own": str(base / "models"), "restart": False, "choose": True}, values
+        for name in ("own", "restart", "choose"):
+            values.pop(name)
         for name, value in (("Archiv", "Archiv"), ("Archiv", str(bilder) + "\\."), ("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
@@ -416,8 +417,7 @@ def main():
         start()
         assert good("/api/mAIndory/archive") == {"on": False} and shelve(old) == 410
         shelf = second / "Archiv Ä"
-        assert ask("/api/mAIndory/settings", {**values, "Archiv": str(shelf)})[0] == 200 and shelf.is_dir()
-        again()
+        assert ask("/api/mAIndory/settings", {**values, "Archiv": str(shelf)})[0] == 200 and shelf.is_dir(), "counts at once"
         assert good("/api/mAIndory/archive") == {"on": True} and good("/api/mAIndory/archive?names") == {"names": []}
         assert not good("/api/mAIndory/vault")["on"] and (bilder / old).read_bytes() == plain
         stamp = (bilder / old).stat().st_mtime_ns

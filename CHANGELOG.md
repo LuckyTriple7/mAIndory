@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.1.0] - 2026-12-30
+### Einstellungen
+- Neu: **Ordner wählen …** neben den Ordnern im Zahnrad öffnet unter Windows das Auswahlfenster, der Pfad muss nicht mehr eingetippt werden. Von einem anderen Gerät aus fehlt der Knopf, weil sich das Fenster am PC öffnet.
+- Geändert: Der Archivordner gilt sofort nach dem Speichern, ohne Neustart.
+- Geändert: Braucht eine Änderung einen Neustart, sagt mAIndory das jetzt in einem eigenen Fenster mit **Jetzt neu starten** und **Später**. Bis dahin steht oben in der Leiste **Neustart nötig**.
+- Behoben: Stand in `mAIndory.ini` als Archiv derselbe Ordner wie für die fertigen Bilder, hätte **Ins Archiv** ein Bild gelöscht. Dann ist das Archiv jetzt aus.
+- Behoben: Zweimal schnell **Alt+P** ließ private Bilder manchmal versteckt, statt sie wieder zu zeigen.
+- Behoben: **Alt+P**, während das Archiv noch gelesen wurde, ließ es leer, bis man es noch einmal anklickte.
+
 ## [0.84.0.0] - 2026-12-30
 ### Meine Bilder
 - Neu: Archiv für Bilder, die für den Papierkorb zu schade sind. Im Zahnrad einen **Archivordner** festlegen, danach verschiebt **Ins Archiv** (Taste **I**) Bilder dorthin: in **Meine Bilder**, in der Großansicht und im Explorer, dort auch durch Ziehen. **Zurückholen** bringt sie mit Ordner und Favorit zurück.
