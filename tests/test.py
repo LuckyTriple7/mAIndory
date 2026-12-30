@@ -3953,14 +3953,14 @@ def test_eigene_listen():
         load("szenen.json", "\ufeff" + text["szenen.json"].replace(scene, new + scene), True)
         load("charaktere.json", text["charaktere.json"].replace(land, malta + land), True)
         k.open()
-        assert page.is_hidden("#dataHint") and page.evaluate("CATALOG['Mein Garten'].text") == "sitting in a garden" and page.evaluate("Object.keys(CATALOG).length") == 98
+        assert page.is_hidden("#dataHint") and page.evaluate("CATALOG['Mein Garten'].text") == "sitting in a garden" and page.evaluate("Object.keys(CATALOG).length") == 110
         page.click("#makerOpen")
         page.select_option("#maker-origin", "Malta")
         assert "Maltese" in k.text("#makerText") and k.value("#maker-skin") == "Oliv" and k.value("#maker-hair") == ""
         # One that no longer fits a later version: the page still works
         k.stored["/userdata/eigene-szenen.json"] = {"Porträt": [{"Titel": "x"}]}
         k.open()
-        assert "eigene Liste für Szenen" in k.text("#dataHint") and page.evaluate("Object.keys(CATALOG).length") == 97
+        assert "eigene Liste für Szenen" in k.text("#dataHint") and page.evaluate("Object.keys(CATALOG).length") == 109
         page.click("#makerOpen")
         page.click("[data-list='charaktere.json'] summary")
         page.evaluate("window.before = true")
@@ -4129,12 +4129,15 @@ def test_katalog():
     with maindory() as k:
         known = k.page.evaluate("Object.values(CATALOG)")
         shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
-        assert len(known) == 97 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
+        assert len(known) == 109 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
         assert not [x["title"] for x in known if x["group"] != "In Gesellschaft" and re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
         assert not [x["title"] for x in known if "full body" in x["text"] and not ("complete head" in x["text"] and re.search("look|smil|laugh|eyes on|expression", x["text"]))], "nobody without a head"
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 97
+        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 109
+        k.page.fill("#catalogFind", "selfie")
+        assert k.page.locator(".sceneRow").count() == 12 and k.page.locator("#catalogList section").count() == 1
+        k.page.fill("#catalogFind", "")
 
         def tick(title):
             k.page.check(f".sceneRow:has(b:text-is('{title}')) input")
@@ -4173,7 +4176,7 @@ def test_katalog():
         k.open()
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.locator(".sceneRow").count() == 98
+        assert k.page.locator(".sceneRow").count() == 110
         k.page.click("[aria-label='„Barista“ ändern']")
         assert k.page.is_hidden("#sceneDelete")
         k.page.fill("#sceneName", "Kaffeebar")
@@ -4184,7 +4187,7 @@ def test_katalog():
         k.page.wait_for_selector("[aria-label='„Barista“ ändern']")
         k.page.click("[aria-label='„Auf dem Mond“ ändern']")
         k.page.click("#sceneDelete")
-        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 97")
+        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 109")
         assert k.stored["/userdata/scene-catalog.json"] == {}
 
 

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.78.0.0] - 2026-12-30
+### Szenen
+- Neu: Gruppe **Selfies** im Szenenkatalog mit 12 Szenen. Sechs davon entstehen vor dem Spiegel mit dem Handy in der Hand (Schlafzimmer, Flur, Badezimmer, Aufzug, Umkleidekabine, Fitnessstudio), sechs mit ausgestrecktem Arm (Sofa, Küche, Auto, Zug, Spaziergang, Aussichtspunkt). Alltägliches Licht und ruhiger Ausdruck, damit sie wie echte Handyfotos wirken.
+
 ## [0.77.0.0] - 2026-12-30
 ### Trainingsbilder
 - Neu: **Krea 2 Best Practice** mit **4 Bildern zur Probe** und **allen 26 Bildern**, zusätzlich zu FLUX 3. Porträt und Bild mit dem ganzen Körper kommen nebeneinander auf ein einziges Bild, und Krea 2 macht daraus die neuen Bilder. Modell und Werte stellt mAIndory selbst ein, die Bilder haben 2 Megapixel.
