@@ -1315,6 +1315,9 @@ document.getElementById("splash").focus();
     <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
     <label for="iniBranch">Neue Versionen von mAIndory</label>
     <select id="iniBranch"><option value="main">main, die fertigen</option><option value="dev">dev, die neuesten zum Ausprobieren</option></select>
+    <label for="iniTurbo">Turbo für Krea 2 und Qwen Image 2.1</label>
+    <select id="iniTurbo" aria-describedby="iniTurboInfo"><option value="aus">aus</option><option value="an">an, zum Ausprobieren</option></select>
+    <p id="iniTurboInfo">Ein neuer Beschleuniger von ComfyUI. Er wirkt nur auf die Teile des Modells, die ganz im VRAM liegen, bei kleineren Modellen also mehr. Bei Abstürzen oder seltsamen Bildern wieder ausschalten.</p>
     <p>Der Archivordner gilt sofort nach dem Speichern, alles andere nach einem Neustart von mAIndory. Vorhandene Dateien bleiben in ihrem alten Ordner.</p>
     <div class="buttons"><button class="primary" id="iniSave">Speichern</button></div>
     <p id="iniInfo" role="status"></p>
@@ -1563,7 +1566,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.88.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.89.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1690,7 +1693,7 @@ async function attempt(info, action) {
   $(info).textContent = "";
   try { await action(); } catch (err) { $(info).textContent = err.message; } finally { buttons.forEach(x => { x.disabled = false; }); }
 }
-const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch"];
+const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo"];
 let vault = null, vaultWatch = false;
 function showVault() {
   const { available = true, on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
@@ -1756,6 +1759,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     const values = await ask("settings");
     for (const name of INI) $("ini" + name).value = values[name] ?? "";
     $("iniBranch").value ||= "main"; // empty means the same
+    $("iniTurbo").value ||= "aus";
     for (const button of document.querySelectorAll(".folderPick")) button.hidden = !values.choose;
     showRestart(values.restart);
     shelf = values.Archiv;
@@ -8113,6 +8117,7 @@ const GOALS = [
   ["Archivordner", "Einstellungen", "archiv aufheben auslagern", "iniArchiv"],
   ["SkySend-Server", "Einstellungen", "teilen link senden", "iniSkySend"],
   ["Neue Versionen von mAIndory", "Einstellungen", "update aktualisieren", "iniBranch"],
+  ["Turbo für Krea 2 und Qwen Image 2.1", "Einstellungen", "schneller geschwindigkeit beschleuniger fast", "iniTurbo"],
   ["Modell beim Start", "Einstellungen", "standard vorgabe default", "startModel"],
   ["Speicher vor jedem neuen Auftrag freigeben", "Einstellungen", "automatisch ram vram leeren", "freeFirst"],
   ["mAIndory schließen", "Einstellungen", "beenden nachfragen", "askClose"],

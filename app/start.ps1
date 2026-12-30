@@ -47,6 +47,8 @@ while ($true) {
     $branch = "$(Get-Entry $ini 'Branch')".ToLower()
     if ($branch -notin '', 'main', 'dev') { Write-Host "mAIndory.ini: Branch kann nur main oder dev sein (nicht $branch). Es gilt main." -ForegroundColor Yellow }
     $env:MAINDORY_BRANCH = if ($branch -eq 'dev') { 'dev' } else { 'main' }
+    # ComfyUI's CUDA graphs for Krea 2 and Qwen Image 2.1; still new there, so only on request
+    $turbo = if ("$(Get-Entry $ini 'Turbo')" -in 'an', 'ein', 'ja') { ' --fast diffusion_graphs' } else { '' }
     [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
     $extra = ''
     if ($models -ne $ownModels) {
@@ -63,7 +65,7 @@ while ($true) {
     exit 1
   }
   # Messages and progress bars go straight to this window
-  $p = Start-Process "$PSScriptRoot\python_embeded\python.exe" -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --offline --listen 127.0.0.1 --port 8188 --output-directory `"$pictures`"$extra"
+  $p = Start-Process "$PSScriptRoot\python_embeded\python.exe" -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --offline --listen 127.0.0.1 --port 8188 --output-directory `"$pictures`"$extra$turbo"
   $null = $p.Handle # keeps the exit code readable after the end
   $end = (Get-Date).AddMinutes(3)
   while (-not (Test-Page)) {

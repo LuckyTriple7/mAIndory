@@ -59,7 +59,7 @@ class Maindory:
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.answer = ""  # what the language model says
         self.failure = None  # what the next job reports instead of a picture
-        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": ""}
+        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": "", "Turbo": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
@@ -238,7 +238,7 @@ class Maindory:
         if what == "settings":
             if data["Bilder"] == "falsch":
                 return reply({"error": "Diesen Ordner gibt es nicht."}, 400)
-            self.restart = self.restart or any(data[x] != (self.settings[x] or "main" * (x == "Branch")) for x in ("Bilder", "Modelle", "SkySend", "Branch"))
+            self.restart = self.restart or any(data[x] != (self.settings[x] or {"Branch": "main", "Turbo": "aus"}.get(x, "")) for x in ("Bilder", "Modelle", "SkySend", "Branch", "Turbo"))
             if data["Archiv"] != self.settings["Archiv"]:
                 self.archive = {} if data["Archiv"] else None
             self.settings = data

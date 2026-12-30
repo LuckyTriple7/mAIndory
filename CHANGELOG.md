@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.89.0.0] - 2026-12-31
+### Einstellungen
+- Neu: Im Zahnrad gibt es **Turbo für Krea 2 und Qwen Image 2.1**, einen neuen Beschleuniger von ComfyUI. Er ist zum Ausprobieren und am Anfang aus. Nach dieser Aktualisierung muss mAIndory einmal ganz geschlossen und über das Desktop-Symbol neu gestartet werden, sonst wirkt er nicht.
+
 ## [0.88.0.0] - 2026-12-30
 ### Chat
 - Neu: Mit dem Haken **Erst nachdenken** geht Gemma eine Frage Schritt für Schritt durch, bevor es antwortet. Das dauert länger und lohnt sich bei kniffligen Fragen.

@@ -28,7 +28,7 @@ from .tresor import Tresor, TresorError, derive, key_id
 HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
 INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
-NAMES = ("Bilder", "Modelle", "Archiv", "SkySend", "Branch")
+NAMES = ("Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo")
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"  # as in start.ps1
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
@@ -81,7 +81,7 @@ def lasting():
     """The settings that only count from the next start, in a form to compare."""
     def place(name, default=""):
         return os.path.normcase(os.path.normpath(os.path.expandvars(entry(name) or default)))
-    return place("Bilder"), place("Modelle", folder_paths.models_dir), entry("SkySend").rstrip("/"), entry("Branch").lower() or "main"
+    return place("Bilder"), place("Modelle", folder_paths.models_dir), entry("SkySend").rstrip("/"), entry("Branch").lower() or "main", entry("Turbo").lower() in ("an", "ein", "ja")
 
 
 ARCHIVE, STARTED = archive_folder(), lasting()  # the archive changes at once with the settings
@@ -111,6 +111,8 @@ def wrong(values):
         return "Das Archiv braucht einen eigenen Ordner, nicht den für fertige Bilder."
     if values["SkySend"] and not re.fullmatch(r"https://[^\s\"/?#]+(/[^\s\"?#]*)?", values["SkySend"]):
         return "SkySend braucht eine Adresse, die mit https:// beginnt."
+    if values["Turbo"] not in ("an", "aus"):
+        return "Turbo kann nur an oder aus sein."
     return "" if values["Branch"] in ("main", "dev") else "Der Zweig kann nur main oder dev sein."
 
 

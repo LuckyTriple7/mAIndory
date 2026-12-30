@@ -5877,7 +5877,7 @@ def test_zahnrad():
         assert page.is_hidden("#keyHint")
         page.click("#settingsOpen")
         page.wait_for_function("document.querySelector('#iniBilder').value")
-        assert k.value("#iniBranch") == "main" and page.is_hidden("#restartAsk") and page.is_hidden("#restartHint")
+        assert k.value("#iniBranch") == "main" and k.value("#iniTurbo") == "aus" and page.is_hidden("#restartAsk") and page.is_hidden("#restartHint")
         page.fill("#iniBilder", "falsch")
         page.click("#iniSave")
         k.wait_text("#iniInfo", "gibt es nicht")
@@ -5901,6 +5901,7 @@ def test_zahnrad():
         k.wait_text("#iniInfo", "schon offen")
         # What needs a restart says so, and goes on saying it
         page.fill("#iniBilder", " E:\\Neu ")
+        page.select_option("#iniTurbo", "an")
         page.click("#iniSave")
         page.wait_for_selector("#restartAsk[open]")
         assert "muss mAIndory neu starten" in k.text("#restartInfo") and "Neustart" in k.text("#iniInfo")
@@ -5918,7 +5919,7 @@ def test_zahnrad():
         k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
         assert page.is_enabled("#restart") and page.is_enabled("#restartLater")
         k.running = False
-        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main"}, k.settings
+        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main", "Turbo": "an"}, k.settings
         with page.expect_navigation():
             page.click("#restart")
         k.ready()

@@ -100,6 +100,8 @@ def prepare():
         yaml, path = HOME / "modellordner.yaml", str(chosen).replace("'", "''")
         yaml.write_text(f"mAIndory:\n  base_path: '{path}'\n" + "".join(f"  {x}: {x}\n" for x in KINDS), encoding="utf-8")
         args += ["--extra-model-paths-config", yaml]
+    if entry(HOME, "Turbo").lower() in ("an", "ein", "ja"):  # as in start.ps1
+        args += ["--fast", "diffusion_graphs"]
     return args, env
 
 
