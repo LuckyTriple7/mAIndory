@@ -5631,8 +5631,8 @@ def test_dateien():
             pass
         else:
             assert False, "nothing is overwritten"
-        Path(folder, "mAIndory.ini").write_text("; Modelle=X:\\alt\nModelle = D:\\Größe 1\nBranch=dev\n", encoding="utf-8-sig")
-        assert lora_folder(Path(folder)) == Path("D:/Größe 1/loras")
+        Path(folder, "mAIndory.ini").write_text("Modelle=D:\\Größe 1\n", encoding="utf-8-sig")
+        assert lora_folder(Path(folder)) == loras, "a second folder changes nothing"
 
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8-sig")

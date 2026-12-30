@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.75.1.0] - 2026-12-30
+### LoRA umwandeln
+- Geändert: Umgewandelte LoRAs landen jetzt immer in `ComfyUI\models\loras` im Installationsordner. Bisher kamen sie in den zweiten Ordner für Modelle, sobald einer eingestellt war, und waren dort schwer zu finden.
+
 ## [0.75.0.0] - 2026-12-30
 ### Trainingsbilder
 - Neu: Der neue Weg heißt jetzt **FLUX 3 Klein Best Practice**. mAIndory wählt dafür selbst FLUX 3 Klein, die LoRA für natürliche Haut und die passenden Werte. Fehlt das Modell oder die LoRA, steht im Fenster ein Hinweis mit Link zum Herunterladen.

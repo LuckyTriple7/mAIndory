@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.75.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.75.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -339,7 +339,7 @@ Kostenpflichtig: 1000 Schritte kosten etwa 3 $ (Stand Dezember 2026). Die LoRA f
    | Resolution | **1024**, für ein feineres Gesicht |
 
 3. Das Training starten und warten, bis **Completed** erscheint. Dann auf **Show files** klicken und die Datei mit der Endung `.safetensors` herunterladen. Die `.json` wird nicht gebraucht.
-4. **Umwandeln:** Im Installationsordner von mAIndory die heruntergeladene Datei auf **LoRA umwandeln.cmd** ziehen und einen Namen eingeben. Die passende Kopie landet gleich im Ordner `loras`, das Original bleibt unverändert. Ohne diesen Schritt steht die LoRA zwar in der Liste, wirkt aber nicht, weil fal.ai die Teile in der Datei anders benennt als ComfyUI. Danach zeigt das Programm, wie stark die Textteile der LoRA sind, und bietet eine zweite Kopie ohne sie an. Erst einmal mit Enter ablehnen.
+4. **Umwandeln:** Im Installationsordner von mAIndory die heruntergeladene Datei auf **LoRA umwandeln.cmd** ziehen und einen Namen eingeben. Die passende Kopie landet immer in `ComfyUI\models\loras`, auch wenn ein zweiter Ordner für Modelle eingestellt ist. Das Original bleibt unverändert. Ohne diesen Schritt steht die LoRA zwar in der Liste, wirkt aber nicht, weil fal.ai die Teile in der Datei anders benennt als ComfyUI. Danach zeigt das Programm, wie stark die Textteile der LoRA sind, und bietet eine zweite Kopie ohne sie an. Erst einmal mit Enter ablehnen.
 5. In mAIndory auf **Zurücksetzen** klicken. Beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.
 6. Zum Ausprobieren **Krea 2** wählen, die LoRA mit Stärke 1 ankreuzen und ohne Vorlage ein Bild erstellen. Beachten die Bilder den Prompt nicht und sehen immer aus wie die Trainingsbilder, ist die LoRA zu lange trainiert. Mit **LoRA-Stärken vergleichen** und zum Beispiel `0,2 0,3 0,4 0,6 0,8` zeigt sich, bis zu welcher Stärke der Prompt noch beachtet wird.
 7. Hilft auch das nicht: Die LoRA aus dem Ordner `loras` noch einmal auf **LoRA umwandeln.cmd** ziehen und die Frage nach der Kopie ohne Textteile mit `j` beantworten. Die Kopie heißt wie die LoRA mit dem Zusatz `-ohne-Text`, das Original bleibt. Textteile verarbeiten den Prompt. Sind sie zu stark trainiert, übertönen sie ihn. Bei einer LoRA im Test wurde der Prompt danach wieder beachtet, eine Garantie ist es nicht. Leidet die Ähnlichkeit, das Original mit geringerer Stärke nehmen.

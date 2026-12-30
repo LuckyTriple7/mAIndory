@@ -114,10 +114,8 @@ def text_share(source):
 
 
 def lora_folder(root):
-    ini, models = root / "mAIndory.ini", None
-    if ini.exists():
-        models = re.findall(r"(?m)^[ \t]*Modelle[ \t]*=[ \t]*(\S.*)$", ini.read_text(encoding="utf-8-sig"))
-    return Path(os.path.expandvars(models[-1].strip().strip('"')) if models else root / "ComfyUI" / "models") / "loras"
+    """Always the own folder of ComfyUI, never the second one from mAIndory.ini: that is where people look."""
+    return root / "ComfyUI" / "models" / "loras"
 
 
 def offer_without_text(lora, folder):
