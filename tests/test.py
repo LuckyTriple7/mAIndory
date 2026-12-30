@@ -4379,7 +4379,7 @@ def test_kurze_beschreibung():
 
 
 def test_startmodell():
-    """The model from the settings is there when the page is opened and after a reset; a reload keeps the chosen one."""
+    """The model from the settings is there whenever the page is loaded and after a reset."""
     with maindory() as k:
         page = k.page
         model = lambda: k.value("#model")
@@ -4397,21 +4397,21 @@ def test_startmodell():
         assert (model(), k.value("#steps")) == (FLUX, "11")
         g, = k.create("A tree")
         assert g["unet"]["inputs"]["unet_name"] == FLUX and g["sample"]["inputs"]["steps"] == 11
-        page.select_option("#model", KREA)
         page.reload()
         k.ready()
-        assert model() == KREA
-        # With a password the page comes by a reload, too, but nothing was chosen yet
+        assert model() == FLUX, "nobody touched it"
+        for other in (KREA, REBUILT):
+            page.select_option("#model", other)
+            page.reload()
+            k.ready()
+            assert (model(), k.value("#steps")) == (FLUX, "11")
+        # With a password the page comes by a reload, too
         k.shut = True
         page.reload()
         page.fill("#value", "geheim1")
         page.click("#go")
         k.ready()
         assert (model(), k.value("#steps")) == (FLUX, "11")
-        page.select_option("#model", KREA)
-        page.reload()
-        k.ready()
-        assert model() == KREA, "only the first time"
         # Private and out of sight: another one, and its name is not told
         k.stored["/userdata/private-folders.json"] = {"models": [FLUX], "hidden": True}
         k.open()

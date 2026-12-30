@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.75.1.2] - 2026-12-30
+### Einstellungen
+- Behoben: Nach dem Neuladen der Seite (**Strg+R**) stand ein anderes Modell da als unter **Modell beim Start** gewählt. Es gilt jetzt bei jedem Laden der Seite.
+
 ## [0.75.1.1] - 2026-12-30
 ### Einstellungen
 - Behoben: **Modell beim Start** wurde nicht übernommen, wenn mAIndory mit einem Passwort geschützt ist. Nach dem Entsperren stand immer das erste Modell der Liste da.

@@ -1258,7 +1258,7 @@ document.getElementById("splash").focus();
   <h3>Modell beim Start</h3>
   <label for="startModel">Damit beginnt mAIndory</label>
   <select id="startModel" class="marked" autocomplete="off" aria-describedby="startModelHelp"></select>
-  <p id="startModelHelp">Gilt beim nächsten Öffnen und beim Zurücksetzen. Das gerade gewählte Modell bleibt.</p>
+  <p id="startModelHelp">Gilt beim Öffnen, beim Neuladen der Seite (Strg+R) und beim Zurücksetzen. Bis dahin bleibt das gerade gewählte Modell.</p>
   <p id="startModelInfo" role="status"></p>
   <h3>Zwei Figuren in einem Bild</h3>
   <label for="figureTag">Diese LoRAs zur Auswahl anbieten</label>
@@ -1459,7 +1459,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.75.1.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.75.1.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2560,16 +2560,13 @@ async function listLoras() {
     showFamily();
     await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
     markStart();
-    // Only when opened anew: a reload keeps what was chosen, except the one after the password
-    if (!begun && (sessionStorage.unlocked || !["reload", "back_forward"].includes(performance.getEntriesByType("navigation")[0]?.type))) {
-      const start = [...$("model").options].find(o => o.defaultSelected)?.value;
-      if (start && start !== $("model").value) {
-        $("model").value = start;
-        modelChanged();
-      }
+    // Also after a reload: the browser does not reliably bring back what was chosen
+    const start = begun ? null : [...$("model").options].find(o => o.value === pageSettings.all.startModel);
+    if (start && !start.disabled && !start.selected) {
+      $("model").value = start.value;
+      modelChanged();
     }
     begun = true;
-    sessionStorage.removeItem("unlocked");
     await samplersReady;
     for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
     showDefaults();
