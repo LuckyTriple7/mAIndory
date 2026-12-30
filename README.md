@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.74.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.74.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -302,7 +302,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. mAIndory prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
 3. Unter **Welche Art?** den Weg wählen:
-   - **Neu: 3 Bilder zur Probe** und **Neu: alle 26 Bilder** (für fotorealistische Figuren): Nur das **Bild mit dem ganzen Körper** auswählen und angeben, ob die Figur ein Mann oder eine Frau ist. Am besten trägt sie darauf Badekleidung, ist barfuß und von Kopf bis Fuß zu sehen, denn verdeckte Körperteile muss das Modell raten. Gesichtsbilder entstehen nur aus dem Porträt, alle anderen nur aus diesem Bild, mit der Figur in der Mitte. Als Modell **Krea 2** nehmen. Erst die Probe machen, dann alle.
+   - **Neu: 3 Bilder zur Probe** und **Neu: alle 26 Bilder** (für fotorealistische Figuren): Nur das **Bild mit dem ganzen Körper** auswählen und angeben, ob die Figur ein Mann oder eine Frau ist. Am besten trägt sie darauf Badekleidung, ist barfuß und von Kopf bis Fuß zu sehen, denn verdeckte Körperteile muss das Modell raten. Gesichtsbilder entstehen nur aus dem Porträt, alle anderen nur aus diesem Bild, mit der Figur in der Mitte. Als Modell **FLUX 3 Klein** nehmen. Erst die Probe machen, dann alle.
    - **Bisher: Bilder selbst zusammenstellen:** wie im Folgenden beschrieben.
 
    Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Darauf sollte die Figur vom Kopf bis zu den Füßen zu sehen sein, mit Platz über dem Kopf und in weichem Licht. Auch dieses Bild muss in mAIndory aus Text entstanden sein. Nahaufnahmen vom Gesicht entstehen weiter nur aus dem Porträt. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann ankreuzen, welche Bilder entstehen sollen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht:

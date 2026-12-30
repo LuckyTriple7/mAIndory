@@ -1448,7 +1448,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.74.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.74.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7287,7 +7287,7 @@ async function oneOriginal(lines, figure) {
   if (!await fillSeries(`${ONE_ORIGINAL} The person is an adult ${figure}. Exactly one person, shown once, centered in the frame. New picture: {Szene}. Keep the facial identity, hair, build and skin exactly the same, with nothing added. Restage the shot to match this description: change the pose, camera angle, framing, clothing and facial expression accordingly. Do not copy the composition or the outfit of the reference image. Plain clothes without logos. Professional realistic photograph.`,
     lines.map(x => sporty(x, figure)).join("\n"), "1", now.region, PINNED, files)) return;
   if (place) crops.set($("second").files[0], place);
-  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Gesichtsbilder entstehen nur aus dem ersten Bild, alle anderen nur aus dem Bild mit dem ganzen Körper. Als Modell Krea 2 nehmen.",
+  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Gesichtsbilder entstehen nur aus dem ersten Bild, alle anderen nur aus dem Bild mit dem ganzen Körper. Als Modell FLUX 3 Klein nehmen.",
     ...place ? [] : ["mAIndory konnte nicht nachsehen, wo die Figur auf dem Bild mit dem ganzen Körper steht. Sie sollte dort in der Mitte sein."],
     "Dann auf den Knopf zum Erstellen klicken.", ...lines === PROBE ? ["Sind die 3 Bilder gut, starte die Trainingsbilder noch einmal mit „Neu: alle 26 Bilder“."] : ["Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“. Behalte nur die besten."]);
 }
