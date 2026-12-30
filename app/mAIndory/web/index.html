@@ -1316,12 +1316,13 @@ document.getElementById("splash").focus();
   <p>Aus diesem Bild entstehen verschiedene Bilder derselben Figur: Gesicht, Oberkörper und ganze Figur.</p>
   <form id="seriesForm">
     <label for="seriesWay">Welche Art?</label>
-    <select id="seriesWay" autocomplete="off" aria-describedby="seriesWayInfo"><option value="probe">FLUX 3 Klein Best Practice: 4 Bilder zur Probe</option><option value="all">FLUX 3 Klein Best Practice: alle 26 Bilder</option><option value="own">Bisher: Bilder selbst zusammenstellen</option></select>
-    <p id="seriesWayInfo">Modell, Haut-LoRA und Werte stellt mAIndory selbst ein. Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Badekleidung. Nur für fotorealistische Figuren.</p>
+    <select id="seriesWay" autocomplete="off" aria-describedby="seriesWayInfo"><option value="probe">FLUX 3 Klein Best Practice: 4 Bilder zur Probe</option><option value="all">FLUX 3 Klein Best Practice: alle 26 Bilder</option><option value="krea-probe">Krea 2 Best Practice: 4 Bilder zur Probe</option><option value="krea-all">Krea 2 Best Practice: alle 26 Bilder</option><option value="own">Bisher: Bilder selbst zusammenstellen</option></select>
+    <p id="seriesWayInfo"></p>
     <div id="seriesMissing" role="status" hidden>
       <p>Dafür fehlt noch:</p>
       <p id="missingModel"><a href="https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main/diffusion_models" target="_blank" rel="noopener noreferrer">FLUX 3 Klein herunterladen</a> (6 GB, mit kostenloser Anmeldung). Die Datei „flux3-image-klein-int8-convrot.safetensors“ kommt in den Ordner „diffusion_models“. Zwei weitere Dateien gehören dazu, sie stehen in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
       <p id="missingSkin"><a href="https://civitai.red/models/3044776/flux3-image-klein-natural-facial-skin-texture?modelVersionId=3461312" target="_blank" rel="noopener noreferrer">LoRA „Natural Facial Skin Texture“ herunterladen</a> (0,3 GB). Sie kommt in den Ordner „loras“.</p>
+      <p id="missingKrea">Krea 2 Turbo. Woher es kommt, steht in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
       <p>Danach diese Seite mit Strg + F5 neu laden.</p>
     </div>
     <label for="bodyPick">Bild mit dem ganzen Körper<span id="bodyOptional"> (optional)</span></label>
@@ -1459,7 +1460,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.76.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.77.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1849,7 +1850,7 @@ const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3Lat
 // Changing a whole picture uploads a copy without its history, so create() notes on it that the original was checked
 const INVENTED = "Vorlage nur aus Text entstanden";
 // The last four put a changed face back into its picture, which carries the same note
-const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "ImageStitch", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask", "ImageScale"]);
 // Krea2EfficientEdit samples by itself, with fields of the same names
@@ -2022,13 +2023,13 @@ const bodyPart = base => `${BODY_PART} It is the same body with the same build, 
 // Without these the hair touched the upper edge and "full body" ended at the thighs. Not part of the captions, so the LoRA learns the space as normal. Portraits have enough space without
 const ALONE = "One single picture of only one person, alone, shown once and centered.";
 const ROOM = { "full body": " The camera is far away, so the whole figure from the hair to the soles of the feet is small in the middle of the picture, with wide empty space above the head and below the feet.", "upper body": " The camera is a little further away, so there is wide empty space above the head." };
-// The same for ONE_ORIGINAL and BOTH_ORIGINALS, with the build where the body is seen. Without it upper bodies became broader and more muscular than the original
+// The same for ONE_ORIGINAL and TWO_ORIGINALS, with the build where the body is seen. Without it upper bodies became broader and more muscular than the original
 const FREE = "The hair ends well below the upper edge, with clear empty background above it", AS_WIDE = " have the same width and thickness as in the reference image, with relaxed muscles.";
 const ONE_ROOM = { [PORTRAIT]: ` ${FREE} and on both sides.`, "upper body": ` Shoulders, arms, chest and waist${AS_WIDE} ${FREE} and on both sides.`,
   "full body": ` Shoulders, arms, chest, waist and legs${AS_WIDE} The whole figure is in the middle. ${FREE} and below the feet.` };
-const BOTH_ROOM = Object.fromEntries(Object.entries(ONE_ROOM).map(([start, room]) => [start, room.replace("the reference image", "<ref_image_1>")]));
+const [BOTH_ROOM, SHEET_ROOM] = ["<ref_image_1>", "the character sheet"].map(name => Object.fromEntries(Object.entries(ONE_ROOM).map(([start, room]) => [start, room.replace("the reference image", name)])));
 function roomFor(base, scene = "") {
-  const rooms = base.includes(ALONE) ? ROOM : base.includes(BOTH_ORIGINALS) ? BOTH_ROOM : base.includes(ONE_ORIGINAL) ? ONE_ROOM : {};
+  const rooms = base.includes(ALONE) ? ROOM : base.includes(BOTH_ORIGINALS) ? BOTH_ROOM : base.includes(SHEET) ? SHEET_ROOM : base.includes(ONE_ORIGINAL) ? ONE_ROOM : {};
   return rooms[Object.keys(rooms).find(start => scene.startsWith(start))] ?? "";
 }
 // Takes the body picture out of a stored order
@@ -2038,23 +2039,27 @@ function faceOnly(g) {
   if (edit.source_latent_b) Object.assign(edit, { ref_boost_a: 1, ref_position: edit.ref_boost >= PINNED ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" });
   for (const { inputs } of Object.values(g)) for (const [key, from] of Object.entries(inputs)) {
     if (from?.[0] === "edit2") inputs[key] = ["edit", 0];
+    if (from?.[0] === "sheet") inputs[key] = ["photo", 0];
     if (["photo2", "source2"].includes(from?.[0])) delete inputs[key];
   }
-  for (const key of ["photo2", "source2", "edit2"]) delete g[key];
+  for (const key of ["photo2", "source2", "edit2", "sheet"]) delete g[key];
 }
 // Pictures that start like this have a single original: the face for portraits, the body picture alone for all others.
 // The edit LoRA of Krea 2 was not trained with two pictures of the same person, and one shows the build as well
 const ONE_ORIGINAL = "Create a new photograph of the same adult person as in the reference image.";
 // FLUX 3 is made for several originals and calls them like this. From the body picture alone it made up the face, which is tiny there. Portraits and other models get oneOnly()
 const BOTH_ORIGINALS = "Create a new photograph of the same adult person as in <ref_image_0> and <ref_image_1>. The face, hair and skin come from <ref_image_0>, the build and body proportions from <ref_image_1>.";
-const oneOnly = text => text.includes(BOTH_ORIGINALS) ? text.replace(BOTH_ORIGINALS, ONE_ORIGINAL).replace(/<ref_image_\d>/g, "the reference image") : text;
+// The edit LoRA of Krea 2 knows one picture per person, but also character sheets. So both originals go side by side on one
+const SHEET = "Create a new photograph of the same adult person as in the character sheet. The character sheet shows this one person twice: the face on the left, the body on the right. The new photograph is one single picture and shows the person once.";
+const TWO_ORIGINALS = [BOTH_ORIGINALS, SHEET];
+const oneOnly = text => TWO_ORIGINALS.some(x => text.includes(x)) ? text.replace(BOTH_ORIGINALS, ONE_ORIGINAL).replace(SHEET, ONE_ORIGINAL).replace(/<ref_image_\d>|the character sheet/g, "the reference image") : text;
 const isBodyPart = g => { const text = g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? ""; return text.startsWith(BODY_PART) || text.includes(ONE_ORIGINAL) && !g.save?._meta?.title?.startsWith(PORTRAIT); };
 // The likeness is a number from 1 to 4. Presets and orders saved before 0.59 only know true (3) and false (2)
 function likeOf(saved) { return saved === true ? 3 : Math.min(4, Math.max(1, Number(saved) || 2)); }
 // On the original with the whole figure the upper body is small, and the model made up its build. So such pictures get only that part, enlarged
 function closeBody(file, base, scene) {
   const whole = crops.get(file);
-  if (!whole?.upper || ![ONE_ORIGINAL, BOTH_ORIGINALS].some(x => base.includes(x)) || !scene.startsWith("upper body")) return file;
+  if (!whole?.upper || ![ONE_ORIGINAL, ...TWO_ORIGINALS].some(x => base.includes(x)) || !scene.startsWith("upper body")) return file;
   const part = new File([file], file.name, { type: file.type });
   crops.set(part, { ...whole.upper, whole });
   return part;
@@ -2068,7 +2073,7 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
   const second = photo?.second;
   // Two real people in a scene that never happened would be a forgery
   if (second && !(photo.invented && second.invented)) throw new Error("Zwei Bilder lassen sich nur verbinden, wenn beide hier aus Text entstanden sind.");
-  if (second && ![SAME_PERSON, BOTH_ORIGINALS].some(x => scene.includes(x))) scene = TOGETHER + scene;
+  if (second && ![SAME_PERSON, ...TWO_ORIGINALS].some(x => scene.includes(x))) scene = TOGETHER + scene;
   const { width, height } = exact.size ?? photo ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
   const g = {
     unet: n("UNETLoader", { unet_name: model, weight_dtype: "default" }),
@@ -2143,10 +2148,13 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
   if (photo && kindOf(family) === "krea2") {
     user.model = ["edit", 0];
     user = g.edit.inputs;
-    if (second) {
+    const beside = "beside (right of target)"; // a pinned one would dictate the layout
+    if (second && scene.includes(SHEET)) {
+      g.sheet = n("ImageStitch", { image1: ["photo", 0], direction: "right", match_image_size: true, spacing_width: 32, spacing_color: "white", image2: ["photo2", 0] });
+      Object.assign(user, { source_image: ["sheet", 0], ref_position: beside });
+      g.source.inputs.pixels = g.prompt.inputs.image = ["sheet", 0];
+    } else if (second) {
       g.source2 = n("VAEEncode", { pixels: ["photo2", 0], vae: ["vae", 0] });
-      // Both beside the new picture: a pinned one would dictate the layout
-      const beside = "beside (right of target)";
       Object.assign(user, { source_latent_b: ["source2", 0], source_image_b: ["photo2", 0], ref_boost_a: user.ref_boost, ref_position: beside, ref_position_a: beside });
       g.prompt.inputs.image_b = ["photo2", 0];
     } else if (exact.local) {
@@ -4842,13 +4850,14 @@ async function openMaker(values, seed = "") {
   if (!$("maker").open) $("maker").showModal();
   drawAgain();
 }
+const sizeLike = (width, height) => { $("size").value = [...$("size").options].map(o => o.value).sort((a, b) => Math.abs(a - width * height / 2 ** 20) - Math.abs(b - width * height / 2 ** 20))[0]; };
 // The person of the open picture, to change something about it
 $("toMaker").onclick = async () => {
   const person = shownPerson, x = shownSettings, notes = [], { naturalWidth: width, naturalHeight: height } = $("shown");
   $("viewer").close();
   await Promise.all([lorasReady, samplersReady]);
   applySettings(x, notes); // the same model and values, or the face would change
-  $("size").value = [...$("size").options].map(o => o.value).sort((a, b) => Math.abs(a - width * height / 2 ** 20) - Math.abs(b - width * height / 2 ** 20))[0];
+  sizeLike(width, height);
   showDefaults();
   await openMaker({ ...person, count: 1 }, String(x.sample.seed));
   $("makerInfo").textContent = ["Ändere, was anders werden soll, zum Beispiel die Frisur. Die Person wird ähnlich, aber nicht genau gleich. Für genau dasselbe Gesicht nimm in „Meine Bilder“ den Knopf „Bild bearbeiten“.", ...notes].join(" ");
@@ -5172,7 +5181,7 @@ function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));
   $("second").disabled = $("secondPick").disabled = locked;
   $("secondInfo").textContent = locked ? "Geht nur, wenn das erste Bild hier aus Text entstanden ist."
-    : $("second").files.length && [SAME_PERSON, ONE_ORIGINAL, BOTH_ORIGINALS].some(x => $("scene").value.includes(x)) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
+    : $("second").files.length && [SAME_PERSON, ONE_ORIGINAL, ...TWO_ORIGINALS].some(x => $("scene").value.includes(x)) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
     : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun.";
 }
 // A locked field keeps its file, but it does not count
@@ -6369,7 +6378,8 @@ async function loadRun(names) {
     return g && { name, g, title: g.save._meta.title };
   }))).filter(Boolean);
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
-  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own.find(y => y.g.photo2) ?? own[0] ?? rows[0], x = settingsOf(g), scene = [ROOM, ONE_ROOM, BOTH_ROOM].flatMap(Object.values).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
+  // The longest room first: the one for portraits is also the end of the others
+  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own.find(y => y.g.photo2) ?? own[0] ?? rows[0], x = settingsOf(g), scene = [ROOM, ONE_ROOM, BOTH_ROOM, SHEET_ROOM].flatMap(Object.values).sort((a, b) => b.length - a.length).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
   await trainQueue;
   await trainStore.load().catch(() => {}); // then it asks
@@ -6392,6 +6402,7 @@ async function loadRun(names) {
   $("scenes").value = [...new Set(rows.map(y => y.title))].join("\n");
   $("scenesFold").open = $("ownSeeds").checked = true;
   if (x.size?.width === x.size?.height) $("format").value = "1:1";
+  if (x.size?.width) sizeLike(x.size.width, x.size.height); // the originals are sent as large as the picture
   $("count").value = "1";
   $("keep").checked = false;
   showCount();
@@ -6473,7 +6484,7 @@ function remakeOrder({ g, name, text, files }, { after, begin, done, failed } = 
         words[field] = words[field].replace(old, () => text);
         next.save._meta.title = text;
       }
-      if (next.photo2 && [FACE_AND_BODY, BOTH_ORIGINALS].some(x => words[field].includes(x)) && text.startsWith(PORTRAIT)) faceOnly(next);
+      if (next.photo2 && [FACE_AND_BODY, ...TWO_ORIGINALS].some(x => words[field].includes(x)) && text.startsWith(PORTRAIT)) faceOnly(next);
       for (const [key, original] of Object.entries(files)) {
         if (!next[key]) continue;
         const file = closeBody(original, words[field], text);
@@ -7079,12 +7090,14 @@ const swimming = (scene, figure) => scene.replace(/\[swim (.+?)\]/, (_, color) =
 // Without the two files the pictures would not come out as intended, so then the window shows where to get them
 const bestModel = () => { const all = [...$("model").options].map(o => o.value).filter(x => familyOf(x) === "flux3" && !/base/i.test(x)); return all.find(x => MODELS[x]) ?? all[0]; };
 const bestLora = () => loraRows().find(row => SKIN_LORA.test(row.dataset.name))?.dataset.name;
+const bestKrea = () => { const now = $("model").value; return MODELS[now] === "krea2" ? now : Object.keys(MODELS).filter(x => MODELS[x] === "krea2" && has("model", x)).at(-1); }; // the last one is the most exact
 function bestMissing() {
-  const own = $("seriesWay").value === "own", model = !own && !bestModel(), skin = !own && !bestLora();
+  const way = $("seriesWay").value, flux = ["probe", "all"].includes(way), model = flux && !bestModel(), skin = flux && !bestLora(), krea = way.startsWith("krea") && !bestKrea();
   $("missingModel").hidden = !model;
   $("missingSkin").hidden = !skin;
-  $("seriesMissing").hidden = !model && !skin;
-  return model || skin;
+  $("missingKrea").hidden = !krea;
+  $("seriesMissing").hidden = !model && !skin && !krea;
+  return model || skin || krea;
 }
 const wearing = (scene, figure) => scene.replace(/\[set (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} bra and matching briefs` : `no shirt, wearing plain ${color} boxer briefs`);
 const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
@@ -7279,8 +7292,9 @@ $("seriesPortrait").onclick = async () => {
       "Such dir nach dem Erstellen das beste Porträt aus, öffne es in „Meine Bilder“ und klick dort wieder auf „Trainingsbilder für LoRA machen“.");
 };
 function showSets() {
-  const way = $("seriesWay").value, own = way === "own", count = own ? Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0) : (way === "all" ? VISIBLE : PROBE).length;
+  const way = $("seriesWay").value, own = way === "own", count = own ? Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0) : (way.endsWith("all") ? VISIBLE : PROBE).length;
   $("seriesWayInfo").hidden = own;
+  $("seriesWayInfo").textContent = (way.startsWith("krea") ? "Modell und Werte stellt mAIndory selbst ein. Die Bilder haben 2 Megapixel und brauchen deshalb länger." : "Modell, Haut-LoRA und Werte stellt mAIndory selbst ein.") + " Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Badekleidung. Nur für fotorealistische Figuren.";
   $("sets").hidden = $("bodyOptional").hidden = !own;
   // The new way also says the build in words, the picture alone was not enough
   const body = $("body"), same = body.querySelector("[value=same]");
@@ -7300,7 +7314,8 @@ for (const id in SETS) {
 }
 $("seriesForm").onsubmit = async e => {
   e.preventDefault();
-  if ($("seriesWay").value !== "own") return oneOriginal($("seriesWay").value === "all" ? VISIBLE : PROBE, $("figure").value, $("body").value);
+  const way = $("seriesWay").value;
+  if (way !== "own") return oneOriginal(way.endsWith("all") ? VISIBLE : PROBE, $("figure").value, $("body").value, way.startsWith("krea"));
   const body = $("body").value, own = body === "same", figure = $("figure").value, now = series, { portrait, region } = now;
   const files = bodyPicture ? await fileList(bodyPicture).catch(() => undefined) : null;
   if (series !== now) return;
@@ -7316,7 +7331,7 @@ $("seriesForm").onsubmit = async e => {
     showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.", "Behalte fürs Training nur die besten: Porträts, Oberkörper und ganze Figur gemischt, und überall dasselbe Gesicht.");
 };
-async function oneOriginal(lines, figure, build) {
+async function oneOriginal(lines, figure, build, krea) {
   const now = series, info = $("seriesInfo"), name = bodyPicture;
   if (bestMissing()) return void $("seriesMissing").querySelector("p:not([hidden]) > a").focus();
   if (!name) {
@@ -7341,19 +7356,24 @@ async function oneOriginal(lines, figure, build) {
   if (series !== now) return;
   // Worded as the maker of FLUX 3 asks: the finished photo in one block. Never "realistic", that gives the look of a rendered picture.
   // 2.5 is the lowest value that lays the original onto the new picture in Krea 2. Beside it, the figure moved to the right edge
-  if (!await fillSeries(`${BOTH_ORIGINALS} The person is an adult ${figure}. The person has ${build}. Full-color photograph, {Szene}. The face, hair and skin tone are the same as in <ref_image_0>; pose, framing, clothes and background are new. Only this one person is in the picture, centered. The skin shows fine pores and natural micro-texture, as in an unretouched photograph. Plain clothes without logos.`,
-    lines.map(x => swimming(x, figure)).join("\n"), "1", now.region, PINNED, files)) return;
-  $("model").value = bestModel();
+  // For the sheet the values its maker names: likeness 2 with 768 pixels for the text model, and 2 megapixels
+  if (!await fillSeries(`${krea ? SHEET : BOTH_ORIGINALS} The person is an adult ${figure}. The person has ${build}. Full-color photograph, {Szene}. The face, hair and skin tone are the same as in ${krea ? "the character sheet" : "<ref_image_0>"}; pose, framing, clothes and background are new. Only this one person is in the picture, centered. The skin shows fine pores and natural micro-texture, as in an unretouched photograph. Plain clothes without logos.`,
+    lines.map(x => swimming(x, figure)).join("\n"), "1", now.region, krea ? 2 : PINNED, files)) return;
+  $("model").value = krea ? bestKrea() : bestModel();
   $("model").onchange();
-  for (const row of loraRows()) setLora(row, row.dataset.name === bestLora(), 1);
+  if (krea) {
+    $("mode").value = "normal";
+    $("mode").onchange();
+  }
+  for (const row of loraRows()) setLora(row, !krea && row.dataset.name === bestLora(), 1);
   for (const id of ["steps", "sampler", "scheduler"]) $(id).value = factoryDefault(id);
-  $("size").value = "1";
+  $("size").value = krea ? "2" : "1";
   showDefaults();
   showCount();
   if (place) crops.set($("second").files[0], place);
-  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Modell, Haut-LoRA und Werte sind eingestellt. Gesichtsbilder entstehen aus dem ersten Bild, alle anderen aus beiden: das Gesicht vom ersten, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint.",
+  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, `${krea ? "Modell" : "Modell, Haut-LoRA"} und Werte sind eingestellt. Gesichtsbilder entstehen aus dem ersten Bild, alle anderen aus beiden: das Gesicht vom ersten, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint.`,
     ...place ? [] : ["mAIndory konnte nicht nachsehen, wo die Figur auf dem Bild mit dem ganzen Körper steht. Sie sollte dort in der Mitte sein."],
-    "Dann auf den Knopf zum Erstellen klicken.", ...lines === PROBE ? ["Sind die 4 Bilder gut, starte die Trainingsbilder noch einmal mit „alle 26 Bilder“."] : ["Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“. Behalte nur die besten."]);
+    "Dann auf den Knopf zum Erstellen klicken.", ...lines === PROBE ? [`Sind die 4 Bilder gut, starte die Trainingsbilder noch einmal mit „${krea ? "Krea 2" : "FLUX 3 Klein"} Best Practice: alle 26 Bilder“.`] : ["Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“. Behalte nur die besten."]);
 }
 $("toSecond").onclick = async () => {
   if (!await handOver("second")) return;
@@ -9400,10 +9420,10 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Without ownSeeds every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
       const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(exact.ownSeeds ? at : at % each))), scene = scenes[Math.floor(at / each)] ?? "", portrait = ownScenes[Math.floor(at / each)]?.startsWith(PORTRAIT),
-        base = portrait || familyOf(settings[5]) !== "flux3" ? oneOnly(given) : given, one = base.includes(ONE_ORIGINAL),
+        sheet = given.includes(SHEET), base = portrait || (sheet ? kindOf(familyOf(settings[5])) !== "krea2" : familyOf(settings[5]) !== "flux3") ? oneOnly(given) : given, one = base.includes(ONE_ORIGINAL),
         body = (one ? !portrait : base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW)) && exact.second && closeBody(exact.second, base, ownScenes[Math.floor(at / each)] ?? ""), face = (one || base.includes(FACE_AND_BODY)) && portrait,
         text = withStyle(withWords(withScene(withScene(body && !one ? bodyPart(base) : face ? base.replace(FACE_AND_BODY, "") : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
-      if (one && face) chosen[0] = Math.max(3, chosen[0]); // a face may stay close to its original
+      if (one && face) chosen[0] = sheet ? chosen[0] : Math.max(3, chosen[0]); // a face may stay close to its original
       else if (body && !one) chosen[0] = 2; // a strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       // LoRAs named by the scene or the drawn line, for this picture only; a ticked one keeps its strength

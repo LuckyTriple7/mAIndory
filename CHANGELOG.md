@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.77.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: **Krea 2 Best Practice** mit **4 Bildern zur Probe** und **allen 26 Bildern**, zusätzlich zu FLUX 3. Porträt und Bild mit dem ganzen Körper kommen nebeneinander auf ein einziges Bild, und Krea 2 macht daraus die neuen Bilder. Modell und Werte stellt mAIndory selbst ein, die Bilder haben 2 Megapixel.
+- Behoben: Nach **Diesen Trainingslauf laden** blieb bei FLUX 3 Klein Best Practice ein Satz zum Körperbau im Text stehen und kam bei neuen Bildern doppelt vor. Außerdem stand die Größe immer auf 1 Megapixel. Jetzt ist es die Größe der geladenen Bilder.
+
 ## [0.76.0.0] - 2026-12-30
 ### Trainingsbilder
 - Geändert: Bei **FLUX 3 Klein Best Practice** entstehen Oberkörper und ganze Figur jetzt aus beiden Vorlagen gleichzeitig: Gesicht, Haare und Haut vom Porträt, der Körperbau vom Bild mit dem ganzen Körper. Bisher gab es dafür nur das Bild mit dem ganzen Körper, und das kleine Gesicht darauf wurde auf den neuen Bildern leicht zu einem anderen.

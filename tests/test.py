@@ -2274,6 +2274,11 @@ def test_einevorlage():
         assert page.is_visible("#series") and k.value("#scene") != "" and "same adult person" not in k.value("#scene"), "nothing starts without the files"
         page.select_option("#seriesWay", "own")
         assert page.is_hidden("#seriesMissing"), "the old way needs none of them"
+        page.select_option("#seriesWay", "krea-probe")
+        assert page.is_hidden("#seriesMissing"), "Krea 2 needs none of them either"
+        page.evaluate("[...document.querySelector('#model').options].filter(x => MODELS[x.value] === 'krea2').forEach(x => x.remove())")
+        page.select_option("#seriesWay", "krea-all")
+        assert page.is_visible("#missingKrea") and page.is_hidden("#missingModel") and page.is_hidden("#missingSkin")
     LORAS[skin] = "flux3"
     OPTIONS["LoraLoaderModelOnly"][1].append(skin)
     try:
@@ -2366,6 +2371,73 @@ def one_original(skin):
         assert sum("swimsuit" in x for x in lines) == 9 and not any(x in k.value("#scenes") for x in ("[", "undefined", "no shirt", "bare upper", "briefs"))
         assert all("barefoot" in x or "shoes" in x or "sneakers" in x or "boots" in x for x in lines if x.startswith("full body shot")), "unnamed shoes are copied"
         assert page.evaluate("crops.get(document.querySelector('#second').files[0])") is None and "adult woman" in k.value("#scene")
+        one_sheet(k, face, whole, middle, upper)
+
+
+def one_sheet(k, face, whole, middle, upper):
+    """The same with Krea 2: both originals side by side as one picture, with the values the maker of the edit LoRA names."""
+    page = k.page
+    k.found = png(1024, 1024, spot=(300, 100, 400, 500))
+    k.gallery(face)
+    page.click("#toSeries")
+    page.wait_for_selector("#series[open]")
+    k.wait_text("#seriesInfo", "groß genug")
+    page.select_option("#seriesWay", "krea-all")
+    assert k.text("#setsInfo") == "Zusammen: 26 Bilder" and "2 Megapixel" in k.text("#seriesWayInfo")
+    page.select_option("#seriesWay", "krea-probe")
+    assert k.text("#setsInfo") == "Zusammen: 4 Bilder" and page.is_hidden("#seriesMissing") and page.is_hidden("#sets")
+    page.select_option("#figure", "man")
+    page.select_option("#body", "a slim build")
+    page.click("#bodyPick")
+    page.click(f"#pickerList [aria-label='{whole}']")
+    page.wait_for_selector("#bodyShown", state="visible")
+    k.found = png(832, 1248, spot=(466, 50, 332, 1160))
+    page.evaluate("document.querySelector('#mode').value = 'rebalance'")
+    page.click("#seriesGo")
+    k.wait_text("#notes", "Krea 2 Best Practice: alle 26 Bilder")
+    k.wait_text("#secondInfo", "derselben Figur")
+    assert k.value("#model") == KREA and page.evaluate("chosenLoras()") == [] and [k.value("#" + x) for x in ("like", "size", "format", "mode")] == ["2", "2", "1:1", "normal"] and k.text("#go") == "4 Bilder erstellen"
+    lines = k.value("#scenes").split("\n")
+    words = lambda g: g["prompt"]["inputs"].get("prompt", g["prompt"]["inputs"].get("text"))
+
+    def right(made, note=""):
+        for g, line in zip(made, lines):
+            portrait, waist, edit = line.startswith("close-up portrait"), line.startswith("upper body"), g["edit"]["inputs"]
+            assert g["save"]["_meta"]["title"] == line and line in words(g) and "adult man" in words(g) and "has a slim build" in words(g), (note, g)
+            assert (edit["ref_boost"], edit["ref_position"], g["prompt"]["inputs"]["grounding_px"]) == (2, "beside (right of target)", 768) and "source_latent_b" not in edit and "image_b" not in g["prompt"]["inputs"] and "balanced" not in g, (note, g)
+            assert (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (1456, 1456), (note, g["latent"])
+            assert edit["source_image"] == g["source"]["inputs"]["pixels"] == g["prompt"]["inputs"]["image"] == ["photo" if portrait else "sheet", 0], (note, g)
+            assert g["photo"]["_meta"]["source"] == face and "<ref_image" not in words(g) and ("same width and thickness" in words(g)) == (not portrait), (note, g)
+            if portrait:
+                assert "photo2" not in g and "sheet" not in g and "character sheet" not in words(g) and words(g).count("in the reference image") == 2, (note, words(g))
+            else:
+                assert g["sheet"]["class_type"] == "ImageStitch" and g["sheet"]["inputs"]["image1"] == ["photo", 0] and g["sheet"]["inputs"]["image2"] == ["photo2", 0] and g["sheet"]["inputs"]["direction"] == "right", (note, g)
+                assert g["photo2"]["_meta"]["source"] == whole and g["photo2"]["_meta"]["crop"] == ({**upper, "whole": middle} if waist else middle) and "reference image" not in words(g) and "shows the person once" in words(g), (note, g)
+    right(k.create(jobs=4))
+    # Another model does not know the sheet
+    page.select_option("#model", FLUX)
+    for g in k.create(jobs=4):
+        assert "photo2" not in g and "sheet" not in g and "character sheet" not in words(g) and "same adult person as in the reference image." in words(g), g
+    # Again after loading the run, and a line changed to a portrait
+    page.select_option("#model", KREA)
+    k.create(jobs=4)
+    scene, everything = k.value("#scene"), list(lines)
+    k.open()
+    page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+    k.gallery()
+    page.wait_for_function("document.querySelector('#byRun').options.length > 4")
+    run = page.evaluate("async name => runOf(await storedGraph(await (await fetch(pictureUrl(name))).blob()))", list(k.pictures)[-1])
+    page.select_option("#byRun", page.evaluate("run => [...document.querySelector('#byRun').options].find(x => x.value === run)?.value", run))
+    page.click("#runOpen")
+    k.wait_text("#notes", "Trainingslauf mit 4")
+    assert k.value("#scene") == scene and k.value("#model") == KREA and [k.value("#like"), k.value("#size")] == ["2", "2"]
+    assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and page.evaluate("crops.get(document.querySelector('#second').files[0])") == middle
+    for line in everything:
+        page.click(f'#variants button[title="{line}"]')
+        lines[:] = [line]
+        right(made := k.create(button="#again"), "loaded")
+    g = page.evaluate("g => (faceOnly(g), g)", made[0])
+    assert not any(x in str(g) for x in ("photo2", "sheet")) and g["edit"]["inputs"]["source_image"] == g["prompt"]["inputs"]["image"] == g["source"]["inputs"]["pixels"] == ["photo", 0], g
 
 
 def loaded(k, model, face, whole, middle, lines, right):
@@ -2378,7 +2450,7 @@ def loaded(k, model, face, whole, middle, lines, right):
     page.click("#runOpen")
     k.wait_text("#notes", "Trainingslauf mit 4")
     assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and k.value("#model") == model
-    assert "{Szene}" in k.value("#scene") and "empty background" not in k.value("#scene") and ("<ref_image_1>" in k.value("#scene")) == (model == FLUX), k.value("#scene")
+    assert "{Szene}" in k.value("#scene") and "empty background" not in k.value("#scene") and "Shoulders" not in k.value("#scene") and ("<ref_image_1>" in k.value("#scene")) == (model == FLUX), k.value("#scene")
     assert model == FLUX or k.value("#like") == "2.5"
     assert page.evaluate("crops.get(document.querySelector('#second').files[0])") == middle, "the whole figure, not only the upper body"
     for line in list(lines):
