@@ -758,6 +758,25 @@ def test_zwei_anhaken():
             k.page.wait_for_selector("#selection", state="hidden")
             assert files() == [first, second], files()
         assert k.value("#model") == KREA
+        # One dragged onto the other: they change places, with their previews, and a chosen format stays
+        k.page.wait_for_selector("#previews.swaps")
+        k.page.select_option("#format", index=2)
+        shape = k.value("#format")
+        size = "['#preview', '#secondShown'].map(x => document.querySelector(x).src)"
+        before = k.page.evaluate(size)
+        for a, b, wanted in (("#preview", "#secondShown", [woman, man]), ("#secondShown", "#preview", [man, woman])):
+            k.page.drag_and_drop(a, b)
+            k.page.wait_for_selector("#previews.swaps")
+            assert files() == wanted and k.value("#format") == shape, (files(), k.value("#format"))
+            k.page.wait_for_function("['#preview', '#secondShown'].every(x => document.querySelector(x).naturalWidth)")
+        assert not set(before) & set(k.page.evaluate(size)) and not k.page.locator(".aim").count()
+        k.page.drag_and_drop("#preview", "#preview")
+        assert files() == [man, woman], "dropped on itself"
+        # Training pictures: each one has its own part
+        k.page.evaluate("document.querySelector('#scene').value = SAME_PERSON")
+        k.page.drag_and_drop("#preview", "#secondShown")
+        assert files() == [man, woman]
+        k.page.select_option("#format", "")
         g, = k.create("Beide gehen spazieren")
         assert "photo2" in g
 

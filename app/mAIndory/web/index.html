@@ -138,6 +138,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 .picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
 #previews:has(#secondShown:not([hidden])) .picked { max-width: calc(50% - 4px); }
+#previews.swaps img { cursor: grab; }
+#previews .aim img { outline: 3px solid var(--accent); }
 /* The second one does not count then */
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
@@ -1478,7 +1480,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.84.1.4</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.84.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -5230,12 +5232,16 @@ function dropFigures() {
   for (const row of loraRows()) if (names.includes(row.dataset.name)) setLora(row, false);
 }
 
+// For training pictures each one has its own part, so they stay where they are
+const forTraining = () => [SAME_PERSON, ONE_ORIGINAL, BOTH_ORIGINALS].some(x => $("scene").value.includes(x)) || ["photo", "second"].some(x => crops.has($(x).files[0]));
+const canSwap = () => !!secondFile() && !forTraining();
 function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));
   $("second").disabled = $("secondPick").disabled = locked;
   $("secondInfo").textContent = locked ? "Geht nur, wenn das erste Bild hier aus Text entstanden ist."
     : $("second").files.length && [SAME_PERSON, ONE_ORIGINAL, BOTH_ORIGINALS].some(x => $("scene").value.includes(x)) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder." + (waists.has($("second").files[0]) ? " Oberkörperbilder entstehen aus deinem dritten Bild." : "")
-    : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun.";
+    : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun." + (canSwap() ? " Zum Tauschen ein Bild auf das andere ziehen." : "");
+  $("previews").classList.toggle("swaps", canSwap());
 }
 // A locked field keeps its file, but it does not count
 const secondFile = () => $("secondBox").hidden || $("second").disabled ? undefined : $("second").files[0];
@@ -5299,6 +5305,41 @@ for (const button of document.querySelectorAll(".picked button")) button.onclick
   }
   field.focus({ preventScroll: true }); // the button is gone
   await field.onchange();
+};
+
+// One of the two pictures dragged onto the other: they change places
+let swapping = null;
+const swapTarget = e => { const box = e.target.closest(".picked"); return swapping && box && box !== swapping ? box : null; };
+const showAim = box => { for (const x of $("previews").children) x.classList.toggle("aim", x === box); };
+$("previews").ondragstart = e => {
+  if (!canSwap()) return;
+  swapping = e.target.closest(".picked");
+  e.dataTransfer.clearData(); // or the picture itself would land in a field it is dropped on
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+};
+$("previews").ondragover = e => {
+  const box = swapTarget(e);
+  showAim(box);
+  if (box) e.preventDefault();
+};
+$("previews").ondragleave = e => { if (!$("previews").contains(e.relatedTarget)) showAim(null); };
+$("previews").ondragend = () => { swapping = null; showAim(null); };
+$("previews").ondrop = async e => {
+  if (!swapTarget(e) || !canSwap()) return;
+  e.preventDefault();
+  $("previews").ondragend(); // the dragged one is out of sight for a moment, so its own end may not arrive
+  const format = $("format").value, [one, two] = ["second", "photo"].map(id => {
+    const data = new DataTransfer(); // a list handed over directly would be shared
+    data.items.add($(id).files[0]);
+    return data.files;
+  });
+  $("photo").files = one;
+  $("second").files = two;
+  await $("photo").onchange();
+  await $("second").onchange();
+  $("format").value = format; // chosen for the new picture, not for the first one
+  showFormat();
 };
 
 // Only fills in the form, so the text can still be changed. Nothing about colour, as a black and white photo would get painted
