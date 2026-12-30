@@ -1,4 +1,5 @@
 # Opens the simple image page; starts ComfyUI first if it is not running. ASCII only (PowerShell 5.1).
+param([switch]$NoPage) # the helper starts it without a window of the page
 $Host.UI.RawUI.WindowTitle = 'mAIndory Programm (offen lassen)'
 $url = 'http://127.0.0.1:8188/extensions/mAIndory/index.html'
 # the version suffix avoids a stale cached page
@@ -25,10 +26,10 @@ function Open-Page {
     Start-Sleep -Milliseconds 200
   }
 }
-if (Test-Page) { Open-Page; exit }
+if (Test-Page) { if (-not $NoPage) { Open-Page }; exit }
 Write-Host 'mAIndory startet, bitte etwa eine halbe Minute warten ...'
 Write-Host 'Dieses Fenster offen lassen. Es schliesst sich von selbst, sobald du mAIndory schliesst.' -ForegroundColor Yellow
-$opened = $false
+$opened = $NoPage
 while ($true) {
   # Also after a restart from the page, which may have changed them
   try {

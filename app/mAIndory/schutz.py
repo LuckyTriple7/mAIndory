@@ -1,5 +1,7 @@
 """Settings (mAIndory.ini), encrypted pictures and the start password, all behind the cog of the page."""
 import asyncio
+import base64
+import functools
 import itertools
 import json
 import mimetypes
@@ -7,6 +9,8 @@ import os
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from email.utils import formatdate
 from io import BytesIO
 
 import folder_paths
@@ -14,19 +18,23 @@ import nodes
 import numpy as np
 import torch
 from aiohttp import web
-from PIL import Image
+from PIL import Image, ImageOps
 from PIL.PngImagePlugin import PngInfo
 from server import PromptServer
 
+from . import ordner
 from .tresor import Tresor, TresorError, derive, key_id
 
 HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
 INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
-NAMES = ("Bilder", "Modelle", "SkySend", "Branch")
+NAMES = ("Bilder", "Modelle", "Archiv", "SkySend", "Branch")
+KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"  # as in start.ps1
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
-UPLOADS = ("eingabe.png", "eingabe2.png", "maske.png", "haltung.png", "werkzeug.png")  # what this page sends; each overwrites the one before
+UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
+WINDOWS = os.name == "nt"
+is_reserved = getattr(os.path, "isreserved", lambda name: False)  # names like "con", which only Windows refuses
 tresor = Tresor(os.path.join(HOME, "mAIndory-tresor.json"))
 routes = PromptServer.instance.routes
 
@@ -63,21 +71,44 @@ def write_ini(values):
 switched_on = entry(SWITCH).lower() in ("an", "ein", "ja")
 
 
+def archive_folder():
+    """The archive from mAIndory.ini, or "". Never the folder the pictures lie in right now: moving there would delete them."""
+    path = entry("Archiv") and os.path.normpath(os.path.expandvars(entry("Archiv")))
+    return "" if path and os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(folder_paths.get_output_directory())) else path
+
+
+def lasting():
+    """The settings that only count from the next start, in a form to compare."""
+    def place(name, default=""):
+        return os.path.normcase(os.path.normpath(os.path.expandvars(entry(name) or default)))
+    return place("Bilder"), place("Modelle", folder_paths.models_dir), entry("SkySend").rstrip("/"), entry("Branch").lower() or "main"
+
+
+ARCHIVE, STARTED = archive_folder(), lasting()  # the archive changes at once with the settings
+REFUSED = bool(entry("Archiv")) and not ARCHIVE  # written by hand, another start would not help
+
+
+def needs_restart():
+    return lasting() != STARTED or bool(entry("Archiv")) and not ARCHIVE and not REFUSED
+
+
 def wrong(values):
     """What is wrong with new settings, or "". A mistake here would keep mAIndory from starting."""
     if set(values) != set(NAMES) or not all(isinstance(x, str) and len(x) < 1000 and x.isprintable() and '"' not in x for x in values.values()):
         return "Die Angaben sind unvollständig oder enthalten verbotene Zeichen."
-    for name in ("Bilder", "Modelle"):
+    for name in ("Bilder", "Modelle", *(["Archiv"] if values["Archiv"] else [])):
         path = os.path.expandvars(values[name])
-        if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)", path):
-            return f"{name} braucht einen vollständigen Ordner, zum Beispiel D:\\mAIndory\\{name}"
+        if not re.match(r"([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)" if WINDOWS else "/.", path):
+            return f"{name} braucht einen vollständigen Ordner, zum Beispiel " + (f"D:\\mAIndory\\{name}" if WINDOWS else f"/home/ich/mAIndory/{name}")
         try:
-            if name == "Bilder":
-                os.makedirs(path, exist_ok=True)
+            for part in KINDS if name == "Modelle" else ("",):
+                os.makedirs(os.path.join(path, part), exist_ok=True)
         except OSError:
-            return f"Der Ordner für die Bilder lässt sich nicht anlegen: {path}"
-        if not os.path.isdir(path):
-            return f"Diesen Ordner gibt es nicht: {path}"
+            if not os.path.isdir(path):  # an existing one may be for reading only
+                return f"Dieser Ordner lässt sich nicht anlegen: {path}"
+    pictures, archive = (os.path.realpath(os.path.expandvars(values[x])) for x in ("Bilder", "Archiv"))
+    if values["Archiv"] and os.path.normcase(pictures) == os.path.normcase(archive):
+        return "Das Archiv braucht einen eigenen Ordner, nicht den für fertige Bilder."
     if values["SkySend"] and not re.fullmatch(r"https://[^\s\"/?#]+(/[^\s\"?#]*)?", values["SkySend"]):
         return "SkySend braucht eine Adresse, die mit https:// beginnt."
     return "" if values["Branch"] in ("main", "dev") else "Der Zweig kann nur main oder dev sein."
@@ -85,23 +116,74 @@ def wrong(values):
 
 @routes.get("/mAIndory/settings")
 async def get_settings(request):
-    return web.json_response({name: entry(name) for name in NAMES})
+    values, own = {name: entry(name) for name in NAMES}, folder_paths.models_dir
+    # The page asks for a second folder; without one mAIndory.ini names ComfyUI's own
+    if os.path.normcase(os.path.normpath(os.path.expandvars(values["Modelle"]))) == os.path.normcase(os.path.normpath(own)):
+        values["Modelle"] = ""
+    return web.json_response({**values, "own": own, "restart": needs_restart(), "choose": at_home(request)})
 
 
 @routes.post("/mAIndory/settings")
 async def post_settings(request):
+    global ARCHIVE
     values = await request.json()
+    if isinstance(values, dict) and values.get("Modelle") == "":
+        values["Modelle"] = folder_paths.models_dir
     problem = await asyncio.to_thread(wrong, values)
     if problem:
         return web.json_response({"error": problem}, status=400)
     await asyncio.to_thread(write_ini, values)
-    return web.json_response({})
+    ARCHIVE = archive_folder()
+    return web.json_response({"restart": needs_restart()})
+
+
+def at_home(request):
+    """Whether the window for folders can be seen: it opens on this computer, not where a distant browser runs."""
+    return WINDOWS and request.url.host in ("127.0.0.1", "localhost")
+
+
+window = ThreadPoolExecutor(1)  # a thread of its own, as Windows wants it
+choosing = False
+
+
+@routes.post("/mAIndory/folder")
+async def choose_folder(request):
+    """Lets someone choose a folder and returns its path, or "" if they closed the window."""
+    global choosing
+    data = await request.json()
+    if not at_home(request):
+        return web.json_response({"error": "Das Ordnerfenster öffnet sich nur an dem PC, auf dem mAIndory läuft."}, status=400)
+    if choosing:
+        return web.json_response({"error": "Das Ordnerfenster ist schon offen."}, status=409)
+    choosing = True
+    try:
+        path = await asyncio.get_running_loop().run_in_executor(window, ordner.choose, str(data.get("title")), os.path.expandvars(str(data.get("start") or "")))
+        return web.json_response({"path": path})
+    except OSError:
+        return web.json_response({"error": "Windows hat das Ordnerfenster nicht geöffnet. Trage den Pfad von Hand ein."}, status=500)
+    finally:
+        choosing = False
+
+
+busy = []  # running functions that leave something behind if the program ends before them
+
+
+def unbroken(function):
+    """The program does not end by itself while this function runs."""
+    @functools.wraps(function)
+    def run(*values):
+        busy.append(function)
+        try:
+            return function(*values)
+        finally:
+            busy.remove(function)
+    return run
 
 
 @routes.post("/mAIndory/restart")
 async def restart(request):
     running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
-    if running or waiting or job["running"]:
+    if running or waiting or job["running"] or busy:
         return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
     threading.Timer(.5, os._exit, [AGAIN]).start()  # after the answer
     return web.json_response({})
@@ -118,7 +200,7 @@ async def end_soon():
         if PromptServer.instance.sockets or tresor.locked:  # every open page keeps a connection, except the one that asks for the password
             return
         running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
-        if not (running or waiting or job["running"] or time.monotonic() - opened < 10):
+        if not (running or waiting or job["running"] or busy or time.monotonic() - opened < 10):
             os._exit(0)
 
 
@@ -137,11 +219,105 @@ stop = threading.Event()
 
 def all_pictures():
     """Pictures of the page, its uploads and its previews. Training pictures stay readable, other programs need them."""
-    found = []
-    for folder in (folder_paths.get_output_directory(), folder_paths.get_temp_directory()):
+    found, uploads = [], folder_paths.get_input_directory()
+    for folder in (folder_paths.get_output_directory(), folder_paths.get_temp_directory(), uploads):
         if os.path.isdir(folder):
-            found += [x.path for x in os.scandir(folder) if x.is_file() and x.name.lower().endswith(PICTURES)]
-    return found + [x for x in (os.path.join(folder_paths.get_input_directory(), name) for name in UPLOADS) if os.path.isfile(x)]
+            found += [x.path for x in os.scandir(folder) if x.is_file() and (UPLOAD.fullmatch(x.name) if folder == uploads else x.name.lower().endswith(PICTURES))]
+    return found
+
+
+def archived(name):
+    """Where a picture of the archive lies, or None. Only a bare file name, so no path can lead elsewhere."""
+    if not ARCHIVE or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
+        return None
+    path = os.path.join(ARCHIVE, name)
+    return path if os.path.isfile(path) else None
+
+
+def list_archive():
+    """The names of all pictures in the archive, newest first like ComfyUI lists the others."""
+    found = [(x.stat().st_mtime, x.name) for x in os.scandir(ARCHIVE) if x.is_file() and x.name.lower().endswith(PICTURES)] if ARCHIVE else []
+    return [name for _, name in sorted(found, reverse=True)]
+
+
+moving = threading.Lock()
+
+
+@unbroken
+def archive_picture(name, back):
+    """Moves one picture into the archive or back; False if it is in neither place. The original goes only once the copy was read back."""
+    folder, shelf = os.path.abspath(folder_paths.get_output_directory()), ARCHIVE
+    source, target = (shelf, folder) if back else (folder, shelf)
+    if not shelf or not isinstance(name, str) or name != os.path.basename(name) or not name.lower().endswith(PICTURES):
+        return False
+    source, target = os.path.join(source, name), os.path.join(target, name)
+    with moving:
+        if not os.path.isdir(shelf):
+            raise OSError("drive missing")
+        if os.path.samefile(shelf, folder):
+            raise OSError("the same folder")  # the copy would be the original
+        if not os.path.isfile(source):
+            return os.path.isfile(target)  # done before, for example by another window
+        sealed = WINDOWS and (switched_on or not back)  # in the archive always; elsewhere there is no encryption yet
+        with open(source, "rb") as file:
+            data = file.read()
+        plain = tresor.decrypt(data)
+        if bool(key_id(source)) != sealed:
+            if sealed and not tresor.ready:
+                raise TresorError("Im Archiv ist alles verschlüsselt, dafür fehlt noch der Schlüssel. Schalte zuerst im Zahnrad „Bilder verschlüsseln“ ein.")
+            data = tresor.encrypt(plain) if sealed else plain
+        there = os.path.exists(target)
+        if not there:
+            tresor.replace(target, data, plain, os.stat(source))
+        elif tresor.read(target) != plain:
+            raise FileExistsError
+        else:  # left over from a move that was cut off
+            tresor.convert(target, sealed)
+        for attempt in range(10):
+            try:
+                os.remove(source)
+                return True
+            except FileNotFoundError:
+                return True
+            except PermissionError:  # the page is just loading it
+                if attempt == 9:
+                    if not there:
+                        os.remove(target)
+                    raise
+                time.sleep(.2)
+
+
+@routes.get("/mAIndory/archive")
+async def get_archive(request):
+    """Whether there is an archive. Its folder is only read when someone opens it."""
+    if "names" not in request.query:
+        return web.json_response({"on": bool(ARCHIVE)})
+    try:
+        return web.json_response({"names": await asyncio.to_thread(list_archive)})
+    except OSError:
+        return web.json_response({"error": "Der Archivordner ist nicht erreichbar. Ist das Laufwerk angeschlossen?"}, status=500)
+
+
+@routes.post("/mAIndory/archive")
+async def post_archive(request):
+    data = await request.json()
+    try:
+        found = await asyncio.to_thread(archive_picture, data.get("name"), bool(data.get("back")))
+        return web.json_response({} if found else {"error": "Die Datei ist nicht mehr im Ordner."}, status=200 if found else 410)
+    except TresorError as err:
+        return web.json_response({"error": str(err)}, status=400)
+    except FileExistsError:
+        return web.json_response({"error": "Am Ziel liegt schon ein anderes Bild mit diesem Namen."}, status=409)
+    except OSError:
+        return web.json_response({"error": "Die Datei ließ sich nicht verschieben und liegt noch am alten Ort. Ist das Laufwerk angeschlossen und genug Platz frei?"}, status=500)
+
+
+def archive_keys():
+    """The ids of the keys the archive needs. A missing drive needs none."""
+    try:
+        return keys_of(os.path.join(ARCHIVE, name) for name in list_archive())
+    except OSError:
+        return []
 
 
 def keys_of(paths):
@@ -173,18 +349,20 @@ def convert_all(encrypt):
         job["running"] = False
 
 
-def state():
+def state(archive=False):
     keys = keys_of(all_pictures())
-    needed = {x.hex() for x in keys if x}
-    return {"on": switched_on, "ready": tresor.ready, "has_key": bool(tresor.saved["current"]), "encrypted": sum(map(bool, keys)), "total": len(keys),
+    needed = {x.hex() for x in keys + (archive_keys() if archive else []) if x}
+    return {"available": WINDOWS, "on": switched_on, "ready": tresor.ready, "has_key": bool(tresor.saved["current"]), "encrypted": sum(map(bool, keys)), "total": len(keys),
             "missing": bool(needed - set(tresor.secrets)) or bool(tresor.saved["current"] and not tresor.ready), "password": bool(tresor.saved["password"]), "job": dict(job)}
 
 
 def act(data):
     global switched_on
     action, password = data.get("action"), data.get("password")
+    if not WINDOWS and action not in ("off", "stop"):
+        raise TresorError("Die Verschlüsselung gibt es bisher nur unter Windows.")
     if action == "create":
-        if not tresor.saved["current"] and any(keys_of(all_pictures())):
+        if not tresor.saved["current"] and any(keys_of(all_pictures()) + archive_keys()):
             raise TresorError("Es gibt schon verschlüsselte Bilder. Gib zuerst ihren Wiederherstellungsschlüssel ein.")
         return {"code": tresor.create()}
     if action == "code":
@@ -192,7 +370,7 @@ def act(data):
             raise TresorError("Das Passwort stimmt nicht.")
         return {"code": tresor.code()}
     if action == "recover":
-        tresor.recover(str(data.get("code")), {x.hex() for x in keys_of(all_pictures()) if x})
+        tresor.recover(str(data.get("code")), {x.hex() for x in keys_of(all_pictures()) + archive_keys() if x})
     elif action in ("on", "encrypt"):
         if not tresor.ready:
             raise TresorError("Der Schlüssel fehlt.")
@@ -215,7 +393,7 @@ def act(data):
 
 @routes.get("/mAIndory/vault")
 async def get_vault(request):
-    return web.json_response(await asyncio.to_thread(state) if "job" not in request.query else dict(job))
+    return web.json_response(await asyncio.to_thread(state, "archive" in request.query) if "job" not in request.query else dict(job))
 
 
 @routes.post("/mAIndory/vault")
@@ -262,10 +440,12 @@ def keep_import(name, data):
     if switched_on:
         data = tresor.encrypt(data)
     stem = re.sub(r"[^\w ()+-]", "_", os.path.splitext(name)[0]).strip()[:100]
-    if not stem or os.path.isreserved(stem):
+    if not stem or is_reserved(stem):
         stem = "bild"
     for number in itertools.count(1):
         file = f"{stem} ({number}){ending}" if number > 1 else stem + ending
+        if archived(file):
+            continue  # it may come back
         try:
             with open(os.path.join(folder_paths.get_output_directory(), file), "xb") as target:
                 target.write(data)
@@ -309,28 +489,106 @@ async def unlock(request):
     return web.json_response({"error": problem}, status=400)
 
 
+@routes.post("/mAIndory/reveal")
+async def reveal(request):
+    """Asked before the page shows its private folders again: without a password whether one is needed, else whether it is right."""
+    password = (await request.json()).get("password")
+    if password is None or not tresor.saved["password"]:
+        return web.json_response({"password": bool(tresor.saved["password"])})
+    async with one_try:
+        if await asyncio.to_thread(tresor.check, str(password)):
+            return web.json_response({})
+        await asyncio.sleep(1)
+    return web.json_response({"error": "Das Passwort stimmt nicht."}, status=400)
+
+
 # What ComfyUI itself reads and writes
-def sealed_path(request):
-    """The picture a /view request means, if it is an encrypted one."""
+def view_path(request):
+    """The file a /view request means, or None. A picture that is no longer in its folder may lie in the archive."""
     name, folder = folder_paths.annotated_filepath(request.query.get("filename", ""))
     folder = folder or folder_paths.get_directory_by_type(request.query.get("type", "output"))
     if not name or not folder:
         return None
     path = os.path.abspath(os.path.join(folder, request.query.get("subfolder", ""), os.path.basename(name)))
-    return path if os.path.commonpath((os.path.abspath(folder), path)) == os.path.abspath(folder) and os.path.isfile(path) and key_id(path) else None
+    if os.path.commonpath((os.path.abspath(folder), path)) != os.path.abspath(folder):
+        return None
+    if os.path.isfile(path):
+        return path
+    return archived(os.path.basename(name)) if path == os.path.join(os.path.abspath(folder_paths.get_output_directory()), os.path.basename(name)) else None
+
+
+def version(path):
+    """Changes with the file. Its time alone would not: a new comment keeps it."""
+    now = os.stat(path)
+    return now.st_ino, now.st_size, now.st_mtime_ns
+
+
+@functools.lru_cache(5000)
+def head(path, _):
+    """A PNG up to its pixels, as text: what it was made with and the comment. "" for other files."""
+    data, at = tresor.read(path), 8
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ""
+    while at < len(data) and data[at + 4:at + 8] != b"IDAT":
+        at += int.from_bytes(data[at:at + 4], "big") + 12
+    return base64.b64encode(data[:at]).decode() if at < len(data) else ""  # else it is damaged
+
+
+@routes.post("/mAIndory/heads")
+async def post_heads(request):
+    """Time and head of many pictures at once. Asked one by one, a full folder takes minutes from afar."""
+    names, folder = await request.json(), os.path.abspath(folder_paths.get_output_directory())
+
+    def read():
+        there, found = {x for x in os.listdir(folder) if x.lower().endswith(PICTURES)}, {}
+        for name in names:
+            path = os.path.join(folder, name) if name in there else archived(name)
+            if not path:
+                continue
+            try:
+                found[name] = os.path.getmtime(path), head(path, version(path))
+            except (OSError, TresorError):
+                pass  # deleted meanwhile, or its key is missing
+        return found
+    return web.json_response(await asyncio.to_thread(read))
+
+
+@functools.lru_cache(500)
+def shrunk(path, _):
+    """A small copy for overviews, kept only in memory: on the disk it would be readable."""
+    with Image.open(BytesIO(tresor.read(path))) as image:
+        image = ImageOps.exif_transpose(image)
+        image = image.convert("RGBA" if image.has_transparency_data else "RGB")
+        scale = 512 / min(image.size)  # the shorter side, the tiles crop the longer one
+        if scale < 1:
+            image.thumbnail([round(x * scale) for x in image.size])
+        file = BytesIO()
+        image.save(file, "WEBP", quality=80)
+        return file.getvalue()
+
+
+def small(request):
+    try:
+        path = view_path(request)
+        if path:
+            return web.Response(body=shrunk(path, version(path)), headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Type": "image/webp"})
+    except (OSError, ValueError, SyntaxError, TresorError, Image.DecompressionBombError):
+        pass
+    return shown(request)  # the whole one, or what is wrong with it
 
 
 def shown(request):
     try:
-        path = sealed_path(request)
+        path = view_path(request)
+        if not path or not key_id(path) and os.path.dirname(path) != ARCHIVE:
+            return None  # ComfyUI answers, but it does not know the archive
     except (OSError, ValueError):
-        return None  # ComfyUI answers
-    if not path:
         return None
     # The browser must not keep a readable copy on the disk
     headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Type": mimetypes.guess_type(path)[0] or "application/octet-stream"}
     try:
         data = tresor.read(path)
+        headers["Last-Modified"] = formatdate(os.path.getmtime(path), usegmt=True)  # like ComfyUI does for the others
     except TresorError as err:
         return web.Response(status=409, text=str(err))
     part = re.fullmatch(r"bytes=(\d+)-(\d+)", request.headers.get("Range", ""))
@@ -344,7 +602,8 @@ async def keep_upload(request):
     """Stores a picture sent by this page encrypted, without a readable file in between."""
     post = await request.post()  # ComfyUI gets the same one if this returns None
     image = post.get("image")
-    name = next((x for x in UPLOADS if x == getattr(image, "filename", "")), None)
+    known = UPLOAD.fullmatch(getattr(image, "filename", None) or "")
+    name = known and known[0]
     if not name or post.get("type", "input") != "input" or post.get("subfolder"):
         return None
 
@@ -361,21 +620,39 @@ async def protect(request, handler):
     path = request.path.removeprefix("/api")
     if path == "/extensions/mAIndory/index.html":
         opened = time.monotonic()
+    # The bare address belongs to ComfyUI. Locked it could not ask for the password, and under an address of its own people expect mAIndory
+    if request.path == "/" and (tresor.locked or request.url.host not in ("127.0.0.1", "localhost")):
+        return web.Response(status=302, headers={"Location": "/extensions/mAIndory/index.html"})
     if tresor.locked and path != "/mAIndory/unlock":
         if path in ("/extensions/mAIndory/index.html", "/extensions/mAIndory/editor.html"):
             return web.FileResponse(os.path.join(os.path.dirname(__file__), "web", "gesperrt.html"))
         return web.Response(status=423, text="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.")
     answer = None
     if request.method == "GET" and path == "/view":
-        answer = await asyncio.to_thread(shown, request)
+        answer = await asyncio.to_thread(small if "small" in request.query else shown, request)
     elif request.method == "POST" and switched_on and path in ("/prompt", "/upload/image"):
         if not tresor.ready:  # better no picture than a readable one nobody expects
             return web.Response(status=409, text="Die Verschlüsselung ist an, aber der Schlüssel fehlt. Klick auf das Zahnrad oben rechts.")
         if path == "/upload/image":
             answer = await keep_upload(request)
-    return await handler(request) if answer is None else answer  # an answer without extras counts as false
+    if answer is None:  # an answer without extras counts as false
+        answer = await handler(request)
+    # oauth2-proxy asks for gzip by itself and unpacks it before the slow part of the way; deflate it passes on
+    if (path == "/mAIndory/heads" or path.startswith("/extensions/mAIndory/") and path.endswith((".html", ".js", ".json"))) and "gzip" in request.headers.get("Accept-Encoding", ""):
+        answer.enable_compression(web.ContentCoding.deflate)
+    return answer
 
 PromptServer.instance.app.middlewares.append(protect)
+
+
+@web.middleware
+async def come_in(request, handler):
+    """ComfyUI refuses everyone sent by another website, so also after a login in front of it. The browser then calls the page once more, now from here. Only for opening the page itself."""
+    if request.method == "GET" and request.headers.get("Sec-Fetch-Site") == "cross-site" and request.headers.get("Sec-Fetch-Dest") == "document" and request.path in ("/", "/extensions/mAIndory/index.html", "/extensions/mAIndory/editor.html"):
+        return web.Response(text='<!DOCTYPE html><meta http-equiv="refresh" content="0">', content_type="text/html", headers={"Cache-Control": "no-store"})
+    return await handler(request)
+
+PromptServer.instance.app.middlewares.insert(0, come_in)  # before the one that refuses
 
 plain_save, plain_load = nodes.SaveImage.save_images, nodes.LoadImage.load_image
 
@@ -402,6 +679,7 @@ def load_image(self, image):
     if not key_id(path):
         return plain_load(self, image)
     with Image.open(BytesIO(tresor.read(path))) as found:
+        found = ImageOps.exif_transpose(found)  # photos of a phone often lie on their side and only say so
         pixels = torch.from_numpy(np.array(found.convert("RGBA")).astype(np.float32) / 255.)[None]
         clear = "A" in found.getbands() or "transparency" in found.info
     return pixels[..., :3], 1. - pixels[..., 3] if clear else torch.zeros((1, 64, 64))

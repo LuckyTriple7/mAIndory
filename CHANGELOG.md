@@ -2,6 +2,430 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.2.3] - 2026-12-30
+### Tastenkürzel
+- Entfernt: **Alt+6** und **Alt+9**, dafür gibt es jetzt **Alt+M** und **Alt+E**.
+
+## [0.84.2.2] - 2026-12-30
+### Tastenkürzel
+- Neu: **Alt+M** springt zu **Meine Bilder**, **Alt+E** öffnet den Explorer. **Alt+6** und **Alt+9** gehen weiter.
+
+## [0.84.2.1] - 2026-12-30
+### Start
+- Neu: Das Startbild zeigt unter dem Logo die Version.
+
+## [0.84.2.0] - 2026-12-30
+### Bilder bearbeiten
+- Neu: Zwei Bilder zum Bearbeiten lassen sich tauschen, indem man eines mit der Maus auf das andere zieht. Aus dem zweiten wird das erste und umgekehrt. Text, Modell und gewähltes Bildformat bleiben.
+
+## [0.84.1.4] - 2026-12-30
+### Szenen
+- Geändert: **Auf der Strandliege** hält das Buch jetzt mit beiden Händen. Mit einem Arm hinter dem Kopf entstand oft ein dritter Arm.
+
+## [0.84.1.3] - 2026-12-30
+### Szenen
+- Neu: **In den Dünen von Maspalomas** unter „Strand und Wasser“: barfuß über den Dünenkamm, dahinter das Meer.
+
+## [0.84.1.2] - 2026-12-30
+### Szenen
+- Geändert: **Auf der Strandliege** ohne Sandalen und ohne Handtuch, auf dem Tisch steht nur noch ein Glas Wasser.
+
+## [0.84.1.1] - 2026-12-30
+### Szenen und Charaktere
+- Behoben: Ein langer Modellname brach in eine zweite Zeile um und machte das Feld höher als die anderen. Er endet jetzt mit „…“, in der offenen Liste steht er ganz.
+
+## [0.84.1.0] - 2026-12-30
+### Einstellungen
+- Neu: **Ordner wählen …** neben den Ordnern im Zahnrad öffnet unter Windows das Auswahlfenster, der Pfad muss nicht mehr eingetippt werden. Von einem anderen Gerät aus fehlt der Knopf, weil sich das Fenster am PC öffnet.
+- Geändert: Der Archivordner gilt sofort nach dem Speichern, ohne Neustart.
+- Geändert: Braucht eine Änderung einen Neustart, sagt mAIndory das jetzt in einem eigenen Fenster mit **Jetzt neu starten** und **Später**. Bis dahin steht oben in der Leiste **Neustart nötig**.
+- Behoben: Stand in `mAIndory.ini` als Archiv derselbe Ordner wie für die fertigen Bilder, hätte **Ins Archiv** ein Bild gelöscht. Dann ist das Archiv jetzt aus.
+- Behoben: Zweimal schnell **Alt+P** ließ private Bilder manchmal versteckt, statt sie wieder zu zeigen.
+- Behoben: **Alt+P**, während das Archiv noch gelesen wurde, ließ es leer, bis man es noch einmal anklickte.
+
+## [0.84.0.0] - 2026-12-30
+### Meine Bilder
+- Neu: Archiv für Bilder, die für den Papierkorb zu schade sind. Im Zahnrad einen **Archivordner** festlegen, danach verschiebt **Ins Archiv** (Taste **I**) Bilder dorthin: in **Meine Bilder**, in der Großansicht und im Explorer, dort auch durch Ziehen. **Zurückholen** bringt sie mit Ordner und Favorit zurück.
+- Das Archiv ist unter Windows immer verschlüsselt und wird erst gelesen, wenn du es öffnest. Beim Verschieben verschwindet das Original erst, wenn die Kopie geprüft ist.
+
+## [0.83.2.0] - 2026-12-30
+### Speicher
+- Geändert: Das Häkchen zum Freigeben vor jedem neuen Auftrag steht jetzt im Zahnrad und heißt **Speicher vor jedem neuen Auftrag freigeben**. Bisher stand es unter dem Bild. Die bisherige Wahl bleibt erhalten.
+
+## [0.83.1.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: Bei **Krea 2 Best Practice** mit allen 26 Bildern sind 5 Texte neu gefasst. Krea 2 hatte dort das Lächeln, die Seitenansicht und die Ansicht von hinten nicht umgesetzt. FLUX 3 Klein und die 4 Bilder zur Probe bleiben gleich.
+
+## [0.83.0.0] - 2026-12-30
+### Absturz
+- Neu: Stürzt das Programm ab und startet neu, steht der Grund danach in `absturz.txt` im Installationsordner: Uhrzeit, Fehlermeldung, der Schritt, freier Speicher und Zustand der Grafikkarte. Prompts schreibt mAIndory nicht hinein. Bisher stand die Meldung nur im dunklen Textfenster.
+
+## [0.82.0.0] - 2026-12-30
+### Speicher
+- Neu: Häkchen **Vor jedem neuen Auftrag automatisch** unter **Speicher freigeben**. Ab Werk ist es aus. Bei mehreren Bildern wird nur einmal am Anfang freigegeben. **Nochmal erstellen** und **Durch neues ersetzen** lösen es nicht aus, und wenn in einem anderen Fenster gerade ein Bild entsteht, fällt es aus.
+
+## [0.81.0.0] - 2026-12-30
+### Auslastung
+- Neu: Der Balken für den RAM wird über 90 % rot und blinkt über 95 %. Die Temperatur der Grafikkarte wird über 80 °C rot und blinkt ab 85 °C. Sind die Animationseffekte in Windows ausgeschaltet, bleibt es rot ohne Blinken.
+
+## [0.80.1.0] - 2026-12-30
+### Warteliste
+- Behoben: Mit einem Passwort beim Start gingen nach einem Absturz alle wartenden Aufträge verloren, sobald man auf **Weitermachen** klickte. mAIndory war nach dem Neustart wieder gesperrt, und die Seite hielt das für einen Fehler im Auftrag. Jetzt fragt sie nach dem Passwort und macht beim ersten fehlenden Bild weiter.
+- Geändert: Ein Auftrag verschwindet nur noch aus der Liste, wenn er fertig ist oder du ihn abbrichst oder entfernst. Nach jedem anderen Fehler bleibt er als **Nicht fertig** stehen, und die übrigen Aufträge laufen weiter. **Weitermachen** versucht ihn noch einmal.
+
+## [0.80.0.0] - 2026-12-30
+### Trainingsbilder
+- Entfernt: der alte Weg **Bisher: Bilder selbst zusammenstellen** mit Alltag, Unterwäsche, Körper rundherum und Kamera oben und unten. Es bleiben **FLUX 3 Klein Best Practice** und **Krea 2 Best Practice**, jeweils mit 4 Bildern zur Probe oder allen 26. Ältere Trainingsläufe lassen sich weiter laden.
+
+## [0.79.0.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: **Krea 2 Best Practice** arbeitet jetzt mit 3 Bildern der Figur: Gesicht, ganzer Körper und neu **Bild vom Oberkörper**. Jedes neue Bild entsteht aus genau einem davon.
+- Behoben: Bei **Krea 2 Best Practice** war die Figur doppelt zu sehen. Ursache war das zusammengesetzte Bild aus Porträt und ganzem Körper, das es nicht mehr gibt. Trainingsläufe aus 0.77 und 0.78 damit bitte neu beginnen.
+
+## [0.78.0.1] - 2026-12-30
+### Szenen
+- Geändert: Steht beim Start aus dem Fenster **Szenen** noch etwas bei Prompt oder Szenen, kommt jetzt immer ein Hinweis, und beide Felder werden geleert, bevor die neuen Szenen hineinkommen. Bisher fehlte der Hinweis, wenn der Inhalt schon aus diesem Fenster stammte.
+
+## [0.78.0.0] - 2026-12-30
+### Szenen
+- Neu: Gruppe **Selfies** im Szenenkatalog mit 12 Szenen. Sechs davon entstehen vor dem Spiegel mit dem Handy in der Hand (Schlafzimmer, Flur, Badezimmer, Aufzug, Umkleidekabine, Fitnessstudio), sechs mit ausgestrecktem Arm (Sofa, Küche, Auto, Zug, Spaziergang, Aussichtspunkt). Alltägliches Licht und ruhiger Ausdruck, damit sie wie echte Handyfotos wirken.
+
+## [0.77.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: **Krea 2 Best Practice** mit **4 Bildern zur Probe** und **allen 26 Bildern**, zusätzlich zu FLUX 3. Porträt und Bild mit dem ganzen Körper kommen nebeneinander auf ein einziges Bild, und Krea 2 macht daraus die neuen Bilder. Modell und Werte stellt mAIndory selbst ein, die Bilder haben 2 Megapixel.
+- Behoben: Nach **Diesen Trainingslauf laden** blieb bei FLUX 3 Klein Best Practice ein Satz zum Körperbau im Text stehen und kam bei neuen Bildern doppelt vor. Außerdem stand die Größe immer auf 1 Megapixel. Jetzt ist es die Größe der geladenen Bilder.
+
+## [0.76.0.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: Bei **FLUX 3 Klein Best Practice** entstehen Oberkörper und ganze Figur jetzt aus beiden Vorlagen gleichzeitig: Gesicht, Haare und Haut vom Porträt, der Körperbau vom Bild mit dem ganzen Körper. Bisher gab es dafür nur das Bild mit dem ganzen Körper, und das kleine Gesicht darauf wurde auf den neuen Bildern leicht zu einem anderen.
+
+## [0.75.1.2] - 2026-12-30
+### Einstellungen
+- Behoben: Nach dem Neuladen der Seite (**Strg+R**) stand ein anderes Modell da als unter **Modell beim Start** gewählt. Es gilt jetzt bei jedem Laden der Seite.
+
+## [0.75.1.1] - 2026-12-30
+### Einstellungen
+- Behoben: **Modell beim Start** wurde nicht übernommen, wenn mAIndory mit einem Passwort geschützt ist. Nach dem Entsperren stand immer das erste Modell der Liste da.
+
+## [0.75.1.0] - 2026-12-30
+### LoRA umwandeln
+- Geändert: Umgewandelte LoRAs landen jetzt immer in `ComfyUI\models\loras` im Installationsordner. Bisher kamen sie in den zweiten Ordner für Modelle, sobald einer eingestellt war, und waren dort schwer zu finden.
+
+## [0.75.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: Der neue Weg heißt jetzt **FLUX 3 Klein Best Practice**. mAIndory wählt dafür selbst FLUX 3 Klein, die LoRA für natürliche Haut und die passenden Werte. Fehlt das Modell oder die LoRA, steht im Fenster ein Hinweis mit Link zum Herunterladen.
+- Geändert: Die Beschreibungen folgen jetzt den Regeln des Herstellers von FLUX 3. Das Wort „realistisch“ fehlt darin mit Absicht, denn damit wirken Bilder künstlich. Verlangt werden feine Poren und Platz über dem Kopf.
+- Geändert: Oberkörperbilder entstehen aus dem vergrößerten Oberkörper, und der **Körperbau** wird ausgewählt. Vorher wurden Schultern und Arme oft kräftiger als auf der Vorlage. Sportszenen gibt es dabei nicht mehr.
+- Geändert: Zur Probe entstehen 4 statt 3 Bilder, auch ein Oberkörper.
+- Geändert: Beim Prüfen ist ein Bild nur noch rot umrandet, wenn der Kopf fehlt, abgeschnitten ist oder den Rand berührt. Sonst steht dort höchstens **Wenig Platz über dem Kopf**.
+
+## [0.74.1.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: Für den neuen Weg empfiehlt mAIndory jetzt **FLUX 3 Klein** statt Krea 2. In der Probe wurden die Augen damit besser.
+
+## [0.74.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: Unter **Welche Art?** gibt es einen zweiten Weg mit 26 festen Bildern: 8 Gesicht, 8 Oberkörper, 8 ganze Figur und 2 von hinten. Auf der Hälfte der Körperbilder ist der Körper sichtbar, in Bade- oder Sportkleidung, auf den anderen ist die Figur angezogen. **Neu: 3 Bilder zur Probe** zeigt vorher, ob es mit deiner Figur klappt.
+- Dabei hat jedes Bild nur eine Vorlage: Gesichtsbilder das Porträt, alle anderen das Bild mit dem ganzen Körper. mAIndory sucht darauf die Figur und setzt sie in die Mitte.
+- Die bisherigen Zeilen stehen unverändert unter **Bisher: Bilder selbst zusammenstellen**.
+
+## [0.73.2.0] - 2026-12-30
+### Trainingsbilder
+- Behoben: Bei **Körper rundherum** trug die Figur manchmal zwei verschiedene Schuhe. Es bleiben jetzt die vom Vorlagenbild.
+
+## [0.73.1.0] - 2026-12-30
+### Trainingsbilder
+- Beim Prüfen sind Bilder, auf denen der Kopf fehlt oder am Rand klebt, jetzt deutlich rot umrandet.
+
+## [0.73.0.0] - 2026-12-30
+### Trainingsbilder
+- **Körper rundherum** zeigt die Figur jetzt in eng anliegender Kleidung statt in Unterwäsche. War sie auf dem Vorlagenbild angezogen, blieben manchmal ein Hosenbein, ein Schuh oder das T-Shirt übrig.
+- Bei **Unterwäsche** steht jetzt, wann sich diese Bilder lohnen.
+
+## [0.72.1.0] - 2026-12-30
+### Helfer
+- Behoben: Bei mehreren Bildern stand immer nur „1 Bild in Arbeit“. Jetzt steht dabei, wie viele noch warten.
+
+## [0.72.0.0] - 2026-12-30
+### Szenen und Trainingsbilder
+- Neu: **Jede Szene mit eigenem Startwert** unter **Szenen**, für mehr Unterschiede zwischen den Bildern. Bei Trainingsbildern ist es von selbst angehakt. Ohne den Haken beginnen wie bisher alle Szenen mit demselben Startwert.
+
+## [0.71.2.0] - 2026-12-30
+### Trainingsbilder
+- Behoben: Mit einem **Bild mit dem ganzen Körper** war die Figur auf Nahaufnahmen manchmal doppelt zu sehen. Porträts entstehen jetzt nur noch aus dem Gesichtsbild, auch mit **Durch neues ersetzen** bei älteren Bildern.
+
+## [0.71.1.0] - 2026-12-30
+### Oberfläche
+- Behoben: Das grüne ✓ und die Bewertung ★, ? und ✕ stehen jetzt in allen Listen mit Modellen und LoRAs: in den Einstellungen, bei **Charaktere** und **Szenen**, **Gesicht verschönern**, **Zwei Figuren**, beim Vergleichen, Filtern, Bearbeiten von Presets und Übernehmen von Einstellungen.
+- **Modell beim Start** lässt sich mit **Strg+K** finden.
+
+## [0.71.0.0] - 2026-12-30
+### Einstellungen
+- Neu: Im Zahnrad lässt sich unter **Modell beim Start** festlegen, mit welchem Modell mAIndory beim Öffnen und nach **Zurücksetzen** beginnt.
+
+## [0.70.1.0] - 2026-12-30
+### Oberfläche
+- Behoben: Hinter einer eigenen Anmeldung kam nach dem Anmelden manchmal eine leere Seite mit „Zugriff verweigert“ (403) statt mAIndory.
+
+## [0.70.0.0] - 2026-12-30
+### Meine Bilder
+- Viel weniger Daten beim Öffnen, vor allem aus der Ferne: Die Angaben aller Bilder kommen gebündelt statt einzeln aus jeder Datei.
+- **Meine Bilder**, der Explorer, die Bildauswahl und die Kacheln der LoRAs und Modelle laden kleine Vorschaubilder. Groß geöffnet kommt wie bisher das Original.
+
+## [0.69.0.0] - 2026-12-29
+### Helfer
+- Neu: Ein Knopf sorgt dafür, dass der Rechner am Netz nicht mehr von selbst einschläft. Ein zweiter Druck stellt die vorherige Zeit wieder ein. Im Akkubetrieb ändert sich nichts.
+### Oberfläche
+- Behoben: Unter der kurzen Adresse ohne Pfad stand bei gesperrtem mAIndory nur ein Hinweis, ohne Feld für das Passwort. Unter einer eigenen Adresse führt sie jetzt immer zu mAIndory.
+
+## [0.68.0.0] - 2026-12-29
+### Helfer
+- Neu: Die Seite des Helfers zeigt, seit wann mAIndory läuft und wie viele Bilder in Arbeit sind, dazu den Zustand des Rechners: Auslastung, Speicher, Temperatur der Grafikkarte, freier Platz, Strom und Akku, wann er einschläft und den letzten Neustart.
+- Neu: Die Seite lässt sich als App installieren, im Browser über **App installieren**. Von dort geht es auch zu mAIndory.
+### Oberfläche
+- Behoben: Hinter einer eigenen Anmeldung ließ sich mAIndory nicht als App installieren.
+
+## [0.67.0.0] - 2026-12-29
+### Helfer
+- Neu: Ein kleiner **Helfer** startet und beendet mAIndory, auch wenn es hängt, über ein Symbol neben der Uhr oder eine eigene Seite. Er ist freiwillig und wird mit der Verknüpfung **mAIndory Helfer** im Installationsordner gestartet. Auf Wunsch startet er mit Windows. Nur unter Windows.
+
+## [0.66.0.0] - 2026-12-29
+### LoRAs
+- Neu: Auch LoRAs lassen sich mit ★, ? und ✕ bewerten, im Formular und in der Übersicht. Gute stehen oben, aussortierte unten, und in der Übersicht lässt sich danach filtern. In **Charaktere** und **Szenen** steht das Zeichen hinter dem Namen.
+
+## [0.65.0.0] - 2026-12-29
+### LoRAs und Modelle
+- Neu: Beim Stift lässt sich eine **kurze Beschreibung** eintragen. Sie erscheint beim Zeigen mit der Maus auf den Namen: im Formular, in der Übersicht und in den LoRA-Listen von **Charaktere** und **Szenen**. Bei LoRAs steht dort nicht mehr der Dateiname, er steht weiter oben im Fenster hinter dem Stift.
+- Dieses Fenster ist breiter.
+### Vergleichen
+- Neu: **Automatisch bewegen** lässt die Grenze langsam von links nach rechts und zurück wandern, bis du sie selbst verschiebst.
+- Behoben: Beim Verschieben mit der Maus wurden die Bilder blau.
+
+## [0.64.0.0] - 2026-12-29
+### Explorer
+- Neu: Zwei markierte Bilder lassen sich **vergleichen** (Taste **V**). Sie liegen übereinander, links das ältere als **Vorher**, rechts das neuere als **Nachher**, und die Grenze lässt sich mit einem Schieberegler oder direkt im Bild verschieben. Die Bilder können auch in verschiedenen Spalten markiert sein.
+- Der Vergleich in **Meine Bilder** hat den Schieberegler auch, zusätzlich zur Ansicht nebeneinander.
+
+## [0.63.1.0] - 2026-12-29
+### Presets
+- **Ähnlichkeit zum Bild** steht im Fenster **Presets bearbeiten** jetzt sichtbar unter **Modell, LoRAs und Stil**, als Schieberegler wie im Formular. Vorher war es eine Zahl unter **Genaue Werte**.
+
+## [0.63.0.0] - 2026-12-29
+### Presets
+- Neu: **Kopieren** im Fenster **Presets bearbeiten** legt aus dem gezeigten Preset ein neues an, zum Beispiel „Strand (Kopie)“. Der Name ist gleich zum Ändern markiert, das alte Preset bleibt unverändert.
+
+### Modelle
+- Offizielle Modelle haben in der Modellliste und in der Übersicht ein grünes ✓, zusätzlich zur eigenen Bewertung. Das gewählte Modell ist in der Liste jetzt farbig hinterlegt.
+
+## [0.62.1.0] - 2026-12-29
+### Modelle
+- **Krea 2 Turbo INT8** (`krea2_turbo_int8_convrot.safetensors`) wird als offizielles Modell erkannt und geht damit auch bei Fotos.
+
+## [0.62.0.0] - 2026-12-29
+### Modelle
+- Neu: **Modelle bewerten** mit ★ gut, ? noch testen und ✕ aussortieren, über das Zeichen neben **Modell** oder in der Übersicht. Die Zeichen stehen in der Modellliste rechts, gute Modelle zuerst, aussortierte zuletzt. In der Übersicht lässt sich danach filtern.
+
+## [0.61.0.0] - 2026-12-29
+### Bild bearbeiten
+- **Krea 2 Raw** kann jetzt auch Bilder bearbeiten, im Formular und unter **Tools** bei Fotos und Selfies. Es lohnt sich vor allem, wenn etwas aus dem Bild verschwinden soll. Mit ausgewähltem Bild gelten 20 Schritte und CFG 3, ohne Bild weiter 52 und 3,5. Selbst eingestellte Werte bleiben, und der Stern merkt sich beide getrennt.
+
+## [0.60.0.0] - 2026-12-29
+### Modelle
+- Neu: **Krea 2 Raw** (`krea2_raw_int8_convrot.safetensors`) lässt sich zum Vergleichen benutzen, nur für Bilder aus Text. Es beginnt mit 52 Schritten und CFG 3,5, auch **Was soll nicht zu sehen sein?** wirkt damit. LoRAs für Krea 2 passen dazu.
+
+## [0.59.1.0] - 2026-12-29
+### Aussehen
+- Knöpfe, Häkchen, Regler und Markierungen sind jetzt violett wie das Logo statt grün, auch im Editor und auf der Passwortseite.
+
+## [0.59.0.0] - 2026-12-29
+### Bild bearbeiten
+- **Ähnlichkeit zum Bild** ist jetzt ein Schieberegler von 1 bis 4 statt der Auswahl „Normal“ und „Stark“. Darunter steht, ob Haltung und Ausschnitt gleich bleiben. Alte Presets, wartende Aufträge und Bilder werden umgerechnet: „Normal“ ist 2, „Stark“ ist 3.
+- Der Wert steht auch bei den Angaben zum Bild.
+
+## [0.58.0.0] - 2026-12-29
+### Bedienung
+- Neu: **Schnellsuche** mit der Lupe oben rechts oder **Strg+K**. Sie springt zu jedem Bereich des Formulars, zu den Tools und zu einzelnen Einstellungen und öffnet die Fenster.
+
+## [0.57.0.0] - 2026-12-29
+### Formular
+- Neu: Ist beim Auswählen eines Bildes unter **Foto oder Bild bearbeiten** noch eine Charakter-LoRA angekreuzt, weist ein Fenster darauf hin und wählt sie auf Wunsch ab. Andere LoRAs bleiben an.
+
+## [0.56.1.0] - 2026-12-29
+### LoRAs
+- Neu: Sind LoRAs angekreuzt, steht neben der Überschrift ein ✕. Es wählt alle auf einmal ab, auch bei zugeklappter Liste.
+
+## [0.56.0.0] - 2026-12-29
+### Formular
+- Neu: Bei **Foto oder Bild bearbeiten**, **Zweites Bild** und **Körperhaltung aus einem Bild übernehmen** lässt sich das Bild auch direkt **Aus „Meine Bilder“** wählen. Für Fotos gelten dieselben Sperren wie bei einer Datei vom Computer.
+
+## [0.55.1.0] - 2026-12-29
+### Einstellungen
+- Der zweite Modellordner hat jetzt ein eigenes Feld. Es bleibt leer, solange nur der eingebaute Ordner benutzt wird, und dieser steht zum Vergleich darunter.
+
+## [0.55.0.0] - 2026-12-29
+### Meine Bilder
+- Neu: Die Ordner lassen sich mit der Maus an eine beliebige Stelle ziehen, auch Unterordner innerhalb ihrer Zeile. Die Reihenfolge bleibt gespeichert und gilt auch im Explorer und in den Auswahllisten.
+- Neu: Jeder Ordner kann eine eigene Farbe bekommen.
+
+## [0.54.0.0] - 2026-12-29
+### Modelle und LoRAs
+- Neu: Ist im Zahnrad ein zweiter Modellordner eingetragen, lassen sich Modelle und LoRAs in der Übersicht auslagern (Pfeil nach rechts) und zurückholen (Pfeil nach links). Das Original verschwindet erst, wenn die Kopie vollständig ist.
+- Neu: Einen neuen Modellordner legt mAIndory beim Speichern samt allen Unterordnern an.
+
+## [0.53.0.0] - 2026-12-29
+### LoRAs, Modelle und Presets
+- Neu: Auch LoRAs, Modelle und Presets lassen sich als **Privat** markieren, beim Stift und unter **Bearbeiten**. **Alt+P** blendet sie zusammen mit den privaten Ordnern aus und wieder ein. Bei sichtbaren Bildern steht statt des Namens dann „Private LoRA“ oder „Privates Modell“.
+- Der Name oben ist jetzt violett wie das Logo und wird rosa, solange Privates ausgeblendet ist.
+
+## [0.52.0.0] - 2026-12-29
+### Meine Bilder
+- Neu: Ordner lassen sich im Explorer als **Privat** markieren, Unterordner gehören automatisch dazu. **Alt+P** blendet private Ordner und ihre Bilder in ganz mAIndory aus und wieder ein. Das Einblenden fragt nach dem Passwort vom Start, falls eins festgelegt ist. Ausgeblendetes bleibt auch nach einem Neustart ausgeblendet.
+- Behoben: Im Explorer war der Name des geöffneten Ordners kaum lesbar, solange die Maus darauf stand.
+
+## [0.51.0.0] - 2026-12-29
+### Hilfe
+- Neu: **Systeminfo** zeigt Grafikkarte, Grafikspeicher, Treiber, Prozessor, Arbeitsspeicher und die Versionen von Windows, ComfyUI, Python und PyTorch. Darunter steht, wie viel Speicherplatz Bilder, Trainingsbilder, Modelle, LoRAs und das Programm belegen und wie viel auf den Laufwerken frei ist.
+
+## [0.50.0.0] - 2026-12-29
+### Bild erweitern
+- Neu: **Ganze Figur von Kopf bis Fuß** macht aus einem Porträt ein Ganzkörperbild. mAIndory sucht den Kopf, setzt das Porträt passend verkleinert oben ein und malt den Körper darunter. Der Text wird dafür angepasst und lässt sich ändern.
+- Behoben: LoRAs, die verschoben oder für einen anderen Namen verknüpft wurden, fehlen beim Erweitern und beim Ändern eines Bereichs nicht mehr.
+
+## [0.49.1.0] - 2026-12-29
+### Datenschutz
+- Behoben: Mit eingeschalteter Verschlüsselung blieb beim **Verschönern** eines Fotos ein Zwischenbild (`werkzeug2.png`) unverschlüsselt im Eingabeordner liegen.
+- Behoben: Wurde mAIndory beim Teilen beendet, konnten lesbare Kopien im Temp-Ordner bleiben. mAIndory räumt jetzt erst auf und beendet sich danach. Reste nach einem Absturz verschwinden beim nächsten Start.
+- Behoben: Zwei gleichzeitig offene Fenster konnten sich gegenseitig die Vorlage eines wartenden Auftrags überschreiben. Jedes Fenster benutzt jetzt eigene Dateinamen.
+### Weitere Korrekturen
+- Behoben: Hochkant aufgenommene Handyfotos lagen beim Freistellen und Ausschneiden mit Verschlüsselung und beim Teilen ohne Prompt auf der Seite.
+- Behoben: Ein durchsichtiger Hintergrund bleibt beim Teilen ohne Prompt erhalten.
+- Behoben: Zwei Einstellungen, die im selben Moment gespeichert wurden, konnten sich überschreiben.
+- Behoben: Passt ein Modell nicht zum Foto, nennt der Hinweis jetzt das Modell, das wirklich gewählt wurde.
+- Behoben: Eine Wildcard mit `__` mitten im Namen konnte die Seite einfrieren.
+- Behoben (Linux): Fehlte in `mAIndory.ini` eine Zeile, wurde der neue Wert nicht gespeichert.
+
+## [0.49.0.0] - 2026-12-29
+### Presets
+- Neu: **Bearbeiten** öffnet ein Fenster, in dem sich jedes Preset ansehen, ändern, umbenennen und löschen lässt, ohne es vorher zu laden.
+- Neu: Presets merken sich auch **Zwei Figuren in einem Bild**: beide Figuren mit Stärke, Kleidung und Aussehen, die Anordnung auf der Bühne und die Haltung der Puppen. Ältere Presets lassen die Figuren im Formular unverändert.
+
+## [0.48.0.0] - 2026-12-29
+### Zwei Figuren in einem Bild
+- Neu: **Haltung der Puppen** fest vorgeben. Bisher stand sie nur als Satz im Prompt, und das Modell hielt sich nicht immer daran. Jetzt entsteht zuerst ein Bild nach Strichmännchen, die aus den Puppen gezeichnet werden, danach kommen die zwei Figuren mit ihren LoRAs hinein. Das dauert länger und lässt sich abschalten. Die Arme bestimmt weiter der Text.
+- Behoben: Mit eingeschalteter Verschlüsselung blieb das Bild, aus dem die Bühne die Positionen übernimmt, unverschlüsselt im Eingabeordner liegen.
+
+## [0.47.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Die Bühne übernimmt die Positionen aus einem Bild mit zwei Personen, aus **Meine Bilder** oder vom Computer. Gelesen werden nur die Körperpunkte, Gesicht und Kleidung nicht. Wer vorne ist, wird geschätzt.
+- Neu: **Tauschen** wechselt die Plätze beider Figuren.
+
+## [0.46.1.0] - 2026-12-28
+- Geändert: **Mehr Abwechslung zwischen den Bildern** geht jetzt auch bei zwei Figuren mit beiden LoRAs.
+
+## [0.46.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Auf einer kleinen Bühne stehen zwei Gliederpuppen. Ziehen verschiebt sie, der grüne Knopf dreht sie in alle Richtungen, der Regler holt sie näher oder schiebt sie weiter weg. Wer näher ist, steht vorne. mAIndory macht daraus die Bereiche beider LoRAs und schreibt dazu, wer wo ist und wer liegt.
+- Neu: Anordnungen lassen sich unter einem Namen speichern.
+- Entfernt: **Anordnung**, **Haltung beider Figuren** und der Haken für die ganze Bildbreite. Das macht jetzt die Bühne.
+- Geändert: Kleidung und der Weg über zwei Einzelbilder stehen unter **Mehr Einstellungen**.
+
+## [0.45.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Im Feld **Haltung beider Figuren** lässt sich frei beschreiben, wer wie liegt, sitzt oder steht.
+- Neu: **Vordere Figur braucht die ganze Bildbreite** ist für liegende Figuren. Die hintere bekommt dann den Bereich darüber.
+- Geändert: mAIndory schreibt nicht mehr von selbst dazu, dass beide Figuren stehen.
+
+## [0.44.0.0] - 2026-12-28
+### Prompts einfügen
+- Geändert: Auch ein eingefügter Prompt mit Modell, LoRAs oder Werten öffnet jetzt das Fenster zum Auswählen und Ändern. Bisher wurde alles sofort übernommen. **Nichts übernehmen** stellt den Text wieder her, der vorher im Feld stand.
+- Geändert: Wird dort für einen unbekannten Namen eine andere Datei gewählt, merkt sich mAIndory das. Der Knopf **Verknüpfen** entfällt. Dateien mit ähnlichem Namen stehen in der Auswahl oben.
+### Zwei Figuren in einem Bild
+- Neu: **Anordnung** legt fest, ob beide Figuren nebeneinander stehen oder eine vorne und die andere versetzt dahinter. Das geht mit **Beide LoRAs, jede auf ihrer Seite**.
+- Geändert: Die Felder für eine einzelne Figur heißen jetzt **Aussehen der ersten Figur** und **Aussehen der zweiten Figur**. Darunter steht, was hineingehört.
+
+## [0.43.0.0] - 2026-12-28
+### Angaben aus Bildern übernehmen
+- Neu: Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was sich übernehmen lässt: Prompt, Modell, LoRAs mit Stärke, Startwert, Schritte, Größe und mehr. Jeder Punkt lässt sich einzeln ankreuzen, Prompt und Werte auch ändern. **Nichts übernehmen** lässt das Formular, wie es ist.
+- Das Fenster erscheint bei **Foto oder Bild bearbeiten**, **Bild bearbeiten**, **Einstellungen ins Formular übernehmen** und **Prompt auslesen**. Es liest auch Bilder aus ComfyUI, Automatic1111 und Civitai.
+- Neu: Fehlt eine LoRA oder ein Modell, lässt sich im Fenster eine andere Datei auswählen.
+
+## [0.42.0.0] - 2026-12-28
+### Bilder ändern mit Krea 2
+- Neu: **Bild erweitern** malt an einer oder mehreren Seiten etwas dazu, um ein Achtel, ein Viertel oder die Hälfte des Bildes. Der Knopf steht im geöffneten Bild unter **Meine Bilder**, Taste **W**.
+- Neu: **Bereich ändern** hat ein zweites Verfahren. **Gründlich** fügt die Änderung besser ins Bild ein, dauert aber etwa dreimal so lange. **Schnell** arbeitet wie bisher.
+- Neu: Beim Bearbeiten eines Fotos oder Bildes berechnet **Nur den geänderten Teil neu berechnen** nach den ersten Schritten nur noch die Stelle, die sich ändert. Das geht schneller, und der Rest bleibt unverändert.
+### Bilder aus Text
+- Neu: **Mehr Abwechslung zwischen den Bildern** macht Gesichter, Kleidung und Bildausschnitt mit Krea 2 verschiedener. Das Bild hält sich dafür weniger genau an den Prompt.
+### Installer
+- Lädt die drei nötigen Erweiterungen und eine Datei für **Bild erweitern** und **Gründlich** (0,2 GB). Bei einer vorhandenen Installation den Installer noch einmal starten und danach mAIndory neu starten. Ohne sie sind die neuen Knöpfe ausgeblendet.
+
+## [0.41.0.0] - 2026-12-28
+### Zwei Figuren in einem Bild
+- Neu: Mit Krea 2 entstehen beide Figuren direkt mit ihren LoRAs, die erste links, die zweite rechts. Jede LoRA wirkt nur auf ihrer Seite, so bleiben zwei verschiedene Gesichter. Der bisherige Weg über zwei Einzelbilder bleibt bei **So entsteht das Bild** wählbar.
+- Neu: Die Stärke ist für jede Figur frei einstellbar. mAIndory merkt sie sich für jede LoRA.
+- Neu: Kleidung und Ausdruck lassen sich für jede Figur einzeln beschreiben.
+- Behoben: **Einstellungen ins Formular übernehmen** leert die Auswahl der zwei Figuren, wenn auf dem Bild keine zwei Figuren aus LoRAs sind.
+- Installer: lädt die nötige Erweiterung Krea2 Two Character Composer. Bei einer vorhandenen Installation den Installer noch einmal starten und danach mAIndory neu starten.
+
+## [0.40.0.0] - 2026-12-28
+### LoRA umwandeln
+- Neu: Nach dem Umwandeln steht im Fenster, wie stark die Textteile der LoRA sind. Sie verarbeiten den Prompt, zu stark trainiert übertönen sie ihn.
+- Neu: Auf Wunsch entsteht zusätzlich eine Kopie ohne Textteile, mit dem Zusatz `-ohne-Text`. Das kann helfen, wenn eine LoRA den Prompt nicht beachtet. Das Original bleibt unverändert.
+- Neu: Beides geht auch mit Krea-2-LoRAs, die schon im Ordner `loras` liegen.
+
+## [0.39.0.0] - 2026-12-28
+### Explorer
+- Neu: In der Großansicht legt **Entf** oder der Knopf oben links das Bild in den Papierkorb und zeigt gleich das nächste. **Strg+Z** holt es zurück. Daneben steht, das wievielte Bild gerade zu sehen ist.
+- Neu: Die Liste zeigt hinter jedem Bild auch Modell, LoRAs und den Anfang des Prompts. Favoriten tragen einen Stern.
+- Neu: Der Regler **Bildgröße** macht die Bilder in Kacheln und Liste kleiner oder größer. mAIndory merkt sich die Größe.
+- Geändert: Nach dem Blättern in der Großansicht ist das zuletzt gezeigte Bild markiert, nicht mehr das erste.
+
+## [0.38.0.0] - 2026-12-28
+### Explorer
+- Neu: Die Bilder sind nach Tagen gruppiert, mit Überschriften wie „Heute“, „Gestern“ oder „20.12.2026“. Ein Klick darauf markiert den ganzen Tag, mit Strg kommen weitere dazu.
+- Neu: Die Reihenfolge lässt sich umdrehen, **Neueste zuerst** oder **Älteste zuerst**. mAIndory merkt sie sich.
+- Neu: Jede Spalte hat ein Suchfeld und einen Knopf **Filter** für Modell, LoRA, Trainingsbilder und Favoriten. **Alle markieren** und Verschieben betreffen nur die angezeigten Bilder.
+
+## [0.37.0.0] - 2026-12-28
+### Explorer
+- Neu: **Als Liste mit Datum zeigen** wechselt im Explorer zu einer Liste. Vorn steht ein kleines Bild, dahinter Datum und Uhrzeit der Erstellung. Ein Klick auf das kleine Bild zeigt es groß. mAIndory merkt sich die Ansicht.
+
+## [0.36.0.0] - 2026-12-28
+### Debian
+- Neu: mAIndory läuft als **Testfassung** auch unter Debian 12 und 13. `python3 install.py` richtet alles ein, danach steht mAIndory im Startmenü. Die Schritte stehen in der README. Bilder mit einer Grafikkarte zu erstellen ist dort noch nicht geprüft.
+- Unter Debian gibt es die Verschlüsselung der Bilder noch nicht, der Abschnitt ist in den Einstellungen ausgeblendet. Das Passwort beim Start funktioniert.
+### Texte
+- Geändert: Einige Meldungen nennen jetzt den „Papierkorb des PCs“ und den „Installer“, damit sie unter beiden Systemen stimmen.
+
+## [0.35.0.0] - 2026-12-28
+### Start
+- Neu: Beim Start und beim Neuladen mit Strg+R zeigt ein Startbildschirm mit Logo, was gerade geladen wird. Der obere Balken steht für den ganzen Start, der untere für den aktuellen Schritt, zum Beispiel „Bilder werden eingelesen: 240 von 773“. **Überspringen** oder Esc öffnet mAIndory sofort, der Rest lädt im Hintergrund.
+- Geändert: Die Angaben zu den eigenen Bildern werden deutlich schneller eingelesen, weil vier Bilder gleichzeitig geladen werden.
+
+## [0.34.3.0] - 2026-12-28
+### Meine Bilder
+- Behoben: Trainingsläufe, deren Bilder alle gelöscht sind, standen weiter im Filter **Trainingsbilder**. Sie verschwinden jetzt von selbst. Liegen die Bilder noch im Papierkorb, steht der Lauf nur dort zur Auswahl.
+
+## [0.34.2.0] - 2026-12-28
+### Meine Bilder
+- Behoben: Ein Trainingslauf im Filter **Trainingsbilder** zeigte nichts an, wenn seine Bilder in einem anderen Ordner lagen als dem gerade geöffneten. Die Auswahl sucht jetzt in allen Ordnern. Ein Klick auf einen Ordner grenzt sie danach wieder ein.
+
+## [0.34.1.0] - 2026-12-28
+### Trainingsbilder
+- Geändert: Beim Prüfen der Köpfe steht der Fortschritt jetzt direkt über dem Knopf zum Speichern, zum Beispiel „12 von 31 Bildern fertig“. Vorher stand der Hinweis nur ganz oben.
+
+## [0.34.0.0] - 2026-12-28
+### Trainingsbilder
+- Geändert: Auf Trainingsbildern mit Oberkörper oder ganzer Figur ist jetzt mehr Platz über dem Kopf, und Ganzkörperbilder zeigen die Figur wirklich bis zu den Füßen. Bisher klebte der Kopf oft am oberen Rand. Eine damit trainierte LoRA kann Köpfe abschneiden.
+- Neu: Vor dem Speichern prüft mAIndory jedes Trainingsbild. Fehlt der Kopf oder klebt er am Rand, steht das beim Bild, und vor dem Speichern kommt eine Rückfrage. Dafür wird das Modell gebraucht, das auch Bereiche im Bild findet.
+- Geändert: Die Hinweise zum Training sagen genauer, welche und wie viele Bilder gut sind und dass zum Rufnamen „man“ oder „woman“ gehört.
+- Entfernt: Die 5 Nahaufnahmen ohne Kopf bei **Körper rundherum**. Es sind jetzt 7 Bilder statt 12.
+
+## [0.33.0.0] - 2026-12-28
+### Meine Bilder
+- Neu: Im geöffneten Bild steht bei den Angaben, wann es **erstellt** wurde, mit Datum und Uhrzeit. Hat eine Datei keine Zeit im Namen, zum Beispiel ein hinzugefügtes Foto, steht dort das **Dateidatum**.
+- Behoben: Verschlüsselte Bilder ohne Zeit im Namen fehlten im Filter nach Datum. Dafür muss mAIndory nach dem Update einmal neu gestartet werden.
+
 ## [0.32.2.0] - 2026-12-28
 ### Installer
 - Geändert: Installer und Texte aufgeräumt. In der README steht jetzt ein Prompt, mit dem eine KI durch die Installation führt.

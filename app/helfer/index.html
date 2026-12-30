@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mAIndory Helfer</title>
+<meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials"><!-- with the cookie, a login may be in front of it -->
+<style>
+:root { color-scheme: light dark; --page: light-dark(#f5f5f5, #141415); --field: light-dark(#fff, #232325); --text: light-dark(#171717, #ededed); --second: light-dark(#525252, #a9a9ae); --line: light-dark(#dcdce0, #37373b); --warn: light-dark(#a33a00, #ffb088);
+  --edge: light-dark(#88888d, #74747a); --accent: light-dark(#6d3bc7, #b794f4); --on: light-dark(#fff, #1d1030); }
+* { box-sizing: border-box; }
+body { display: grid; place-content: center; min-height: 100vh; margin: 0; padding: 16px; font: 16px/24px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--page); color: var(--text); }
+main { width: min(400px, calc(100vw - 32px)); }
+h1 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; }
+p { margin: 0 0 16px; }
+#now { color: var(--second); }
+#info:has(+ #now:not([hidden])) { margin-bottom: 0; }
+button, a { display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 11px 12px; font: inherit; font-weight: 500; text-align: center; text-decoration: none; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+a, #start { color: var(--on); background: var(--accent); border-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+h2 { margin: 32px 0 4px; font-size: 16px; line-height: 24px; font-weight: 600; }
+dl { margin: 0; }
+dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+dl > div:last-child, dl > div:has(.bar) { border: 0; }
+dt { color: var(--second); }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.warn { color: var(--warn); font-weight: 500; }
+.bar { grid-column: 1 / -1; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+[hidden] { display: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<h1>mAIndory Helfer</h1>
+<p id="info" role="status">Einen Moment ...</p>
+<p id="now" hidden></p>
+<a id="open" hidden>mAIndory öffnen</a>
+<button type="button" id="start" hidden>mAIndory starten</button>
+<button type="button" id="stop" hidden>mAIndory beenden</button>
+<section id="computer" hidden><h2 id="name"></h2><dl id="facts"></dl><button type="button" id="sleep" hidden></button></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// On this PC mAIndory has a port of its own, behind a proxy it has the same address
+$("open").href = (location.port === "8189" ? `http://${location.hostname}:8188` : "") + "/extensions/mAIndory/index.html";
+let busy = false, sleep = 0;
+const number = (x, digits = 0) => x.toLocaleString("de", { maximumFractionDigits: digits }), gb = x => number(x / 2 ** 30, x < 100 * 2 ** 30 ? 1 : 0);
+function duration(seconds) {
+  const minutes = Math.round(seconds / 60), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
+  if (days) return `${days} ${days === 1 ? "Tag" : "Tage"}${hours % 24 ? ` ${hours % 24} Std.` : ""}`;
+  return hours ? `${hours} Std.${minutes % 60 ? ` ${minutes % 60} Min.` : ""}` : `${minutes} Min.`;
+}
+function showInfo(x) {
+  const now = [x.runs && `Seit ${duration(x.runs)}`, x.orders !== null && (x.orders ? `1 Bild in Arbeit${x.orders > 1 ? `, ${x.orders - 1} ${x.orders === 2 ? "wartet" : "warten"} noch` : ""}` : "gerade nichts zu tun")].filter(Boolean).join(", ").replace(/^g/, "G");
+  $("now").textContent = now;
+  $("now").hidden = !now;
+  $("name").textContent = `Laptop ${x.name}`;
+  if (x.battery === undefined) $("name").textContent = `Rechner ${x.name}`;
+  sleep = x.sleep;
+  $("sleep").hidden = sleep === undefined;
+  $("sleep").textContent = sleep ? "Am Netz nicht mehr einschlafen" : `Am Netz wieder nach ${duration(x.before)} einschlafen`;
+  const rows = [
+    ["Prozessor", `${number(x.cpu)} %`, x.cpu],
+    ["Arbeitsspeicher", `${gb(x.ram[0])} von ${gb(x.ram[1])} GB`, 100 * x.ram[0] / x.ram[1]],
+    x.gpu !== undefined && ["Grafikkarte", `${number(x.gpu)} %${x.heat === undefined ? "" : `, ${number(x.heat)} °C`}`, x.gpu],
+    x.vram && ["Grafikspeicher", `${gb(x.vram[0])} von ${gb(x.vram[1])} GB`, 100 * x.vram[0] / x.vram[1]],
+    ...x.disks.map(([name, free, total]) => [`Laufwerk ${name}`, `${gb(free)} GB frei`, 100 - 100 * free / total, free < 20 * 2 ** 30]),
+    x.battery !== undefined && ["Strom", `${x.plugged ? "am Netz, Akku" : "nur Akku,"} ${number(x.battery)} %`, null, !x.plugged],
+    x.standby !== undefined && ["Schläft ein", x.standby ? `nach ${duration(x.standby)} ohne Eingabe` : "nie", null, !!x.standby],
+    ["Letzter Neustart", `vor ${duration(x.up)}`],
+  ].filter(Boolean);
+  $("facts").replaceChildren(...rows.map(([name, text, part, warn]) => {
+    const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name;
+    dd.textContent = text;
+    dd.classList.toggle("warn", !!warn);
+    row.append(dt, dd);
+    if (typeof part === "number") {
+      const bar = document.createElement("div"), full = document.createElement("i");
+      bar.className = "bar"; // the text beside it says the same
+      full.style.width = `${part}%`;
+      bar.append(full);
+      row.append(bar);
+    }
+    return row;
+  }));
+}
+function show({ state, text, info }) {
+  if (info) showInfo(info);
+  if (info || !state) $("computer").hidden = !info; // old numbers would look like new ones
+  if (!["running", "locked"].includes(state)) $("now").hidden = true;
+  if ($("info").textContent !== text) $("info").textContent = text;
+  $("open").hidden = !["running", "locked"].includes(state);
+  $("start").hidden = !["off", "failed"].includes(state);
+  $("stop").hidden = state === "off" || !state;
+}
+async function ask(name, options) {
+  try {
+    const r = await fetch(name, options);
+    if (r.status === 401) location.reload(); // the login in front of it has expired
+    if (!r.ok) throw new Error();
+    return await r.json();
+  } catch { return { state: "", text: "Der Helfer antwortet nicht. Ist der Rechner an und angemeldet? Sonst lade die Seite neu." }; }
+}
+async function press(name, text) {
+  busy = $("start").disabled = $("stop").disabled = true;
+  $("info").textContent = text;
+  show(await ask(name, { method: "POST" }));
+  busy = $("start").disabled = $("stop").disabled = false;
+}
+$("start").onclick = () => press("start", "mAIndory startet ...");
+$("stop").onclick = () => { if (confirm("mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren.")) press("stop", "mAIndory wird beendet ..."); };
+$("sleep").onclick = async () => {
+  const old = sleep;
+  busy = $("sleep").disabled = true;
+  const found = await ask(old ? "awake" : "sleep", { method: "POST" });
+  busy = $("sleep").disabled = false;
+  show(found);
+  if (found.info && !sleep === !old) alert("Windows hat die Änderung nicht übernommen.");
+};
+async function look() {
+  if (!busy) {
+    const found = await ask("status?info");
+    if (!busy) show(found); // a button may have been pressed meanwhile
+  }
+  setTimeout(look, 3000);
+}
+look();
+</script>
+</body>
+</html>

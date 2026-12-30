@@ -1,16 +1,21 @@
 """Encryption, settings and password with the real ComfyUI, on the processor and in a folder of its own.
 
 python echt.py C:\\ComfyUI     Nothing in that folder is changed, and no picture model is loaded.
+python echt.py C:\\ComfyUI D:\\  Also moves small files to another drive, in a folder that is gone afterwards.
 """
+import base64
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from nachbau import APP, png
@@ -28,6 +33,8 @@ def ask(path, data=None, **headers):
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data, headers), timeout=30) as r:
             status, body, kind = r.status, r.read(), r.headers.get("Content-Type", "")
             ask.headers = r.headers
+            if r.headers["Content-Encoding"] == "deflate":
+                body = zlib.decompress(body)
     except urllib.error.HTTPError as err:
         status, body, kind = err.code, err.read(), err.headers.get("Content-Type", "")
     return status, json.loads(body) if "json" in kind else body
@@ -63,6 +70,7 @@ def node(kind, **inputs):
 
 def main():
     home = Path(tempfile.mkdtemp(prefix="mAIndory-echt-"))
+    second = Path(tempfile.mkdtemp(prefix="mAIndory-echt-", dir=sys.argv[2])) if len(sys.argv) > 2 else home
     base, server = home / "ComfyUI", None
     try:
         for name in ("custom_nodes", "input", "output", "temp", "user", "models/checkpoints", "models/loras"):
@@ -72,15 +80,17 @@ def main():
         ini.write_text(f"\ufeff; Kommentar\nBilder={bilder}\nModelle={base / 'models'}\nSkySend=\nBranch=main\n", encoding="utf-8")
 
         # Stands in for the SkySend program: keeps what it would upload
-        (home / "skysend.py").write_text("import shutil, sys, pathlib\nfor x in sys.argv[2:]:\n    if x == '--json': break\n    shutil.copy(x, pathlib.Path(__file__).with_name('gesendet.png'))\nprint('{\"url\": \"https://share.example.com/x\"}')\n", encoding="utf-8")
+        (home / "skysend.py").write_text("import shutil, sys, pathlib, time\nfor x in sys.argv[2:]:\n    if x == '--json': break\n    shutil.copy(x, pathlib.Path(__file__).with_name('gesendet.png'))\nif pathlib.Path(__file__).with_name('langsam').exists(): time.sleep(12)\nprint('{\"url\": \"https://share.example.com/x\"}')\n", encoding="utf-8")
         (home / "skysend.cmd").write_text(f'@"{COMFY / "python_embeded" / "python.exe"}" "%~dp0skysend.py" %*\n')
-        env = {**os.environ, "USERPROFILE": str(home), "PATH": f"{home};{os.environ['PATH']}", "MAINDORY_SKYSEND": "https://share.example.com"}
+        env = {**os.environ, "USERPROFILE": str(home), "PATH": f"{home};{os.environ['PATH']}", "MAINDORY_SKYSEND": "https://share.example.com", "TEMP": str(home / "tmp"), "TMP": str(home / "tmp")}
+        (home / "tmp" / "mAIndory-teilen-alt" / "0").mkdir(parents=True)  # as if the last run had been killed while sharing
+        (home / "tmp" / "mAIndory-fremd").mkdir()
 
-        def start():
+        def start(*more):
             nonlocal server
             log = open(home / "log.txt", "ab")
             server = subprocess.Popen([COMFY / "python_embeded" / "python.exe", "-s", "-B", COMFY / "ComfyUI" / "main.py", "--cpu", "--disable-auto-launch", "--offline", "--port", str(PORT),
-                                       "--base-directory", base, "--windows-standalone-build"], stdout=log, stderr=log, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
+                                       "--base-directory", base, "--windows-standalone-build", *more], stdout=log, stderr=log, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
             for _ in range(240):
                 assert server.poll() is None, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-3000:]
                 try:
@@ -107,10 +117,19 @@ def main():
             return ask("/api/mAIndory/vault", data)
 
         start()
+        assert [x.name for x in (home / "tmp").glob("mAIndory-*")] == ["mAIndory-fremd"]
         make = {"image": node("EmptyImage", width=64, height=48, batch_size=1, color=0x336699), "save": node("SaveImage", images=["image", 0], filename_prefix="alt")}
         old = run(make)
         plain = (bilder / old).read_bytes()
         assert plain.startswith(b"\x89PNG") and good("/api/view?type=output&filename=" + old) == plain
+        (bilder / "Training" / "x").mkdir(parents=True)
+        (bilder / "Training" / "x" / "001.txt").write_bytes(b"12345")
+        (base / "models" / "loras" / "a.txt").write_bytes(b"123")
+        room, box = good("/api/mAIndory/space"), good("/api/mAIndory/system")
+        assert (room["groups"]["pictures"], room["groups"]["training"], room["groups"]["loras"], room["groups"]["models"]) == ([len(plain), 1], [5, 1], [3, 1], [0, 0]), room
+        assert room["groups"]["program"][1] < 1000 and len(room["drives"]) == 1 and 0 < room["drives"][0]["free"] < room["drives"][0]["total"], room
+        assert box["cpu"] and box["cores"][1] and box["system"].startswith("Windows 1") and box["torch"] and all(len(x) == 3 for x in box["gpus"]), box
+        shutil.rmtree(bilder / "Training")
         state = good("/api/mAIndory/vault")
         assert (state["on"], state["encrypted"], state["total"], state["missing"]) == (False, 0, 1, False), state
         assert vault(action="on")[0] == 400, "without a key"
@@ -122,6 +141,7 @@ def main():
         assert (bilder / new).read_bytes().startswith(MAGIC)
         seen = good("/api/view?type=output&filename=" + new)
         assert seen.startswith(b"\x89PNG") and b"EmptyImage" in seen and ask.headers["Cache-Control"] == "no-store"
+        assert parsedate_to_datetime(ask.headers["Last-Modified"]).timestamp() == int((bilder / new).stat().st_mtime)
         assert good("/api/view?type=output&filename=" + new, Range="bytes=8-107") == seen[8:108] and ask.headers["Content-Range"] == f"bytes 8-107/{len(seen)}"
         for bad in ("../mAIndory.ini", "..\\..\\mAIndory.ini", "fehlt.png", ""):
             assert ask("/api/view?type=output&filename=" + bad)[0] in (400, 403, 404), bad
@@ -131,6 +151,9 @@ def main():
         assert upload("eingabe.png", seen)[1] == {"name": "eingabe.png", "subfolder": "", "type": "input"}
         assert (base / "input" / "eingabe.png").read_bytes().startswith(MAGIC)
         assert upload("fremd.png", plain)[0] == 200 and (base / "input" / "fremd.png").read_bytes() == plain, "only what the page sends"
+        for name in ("werkzeug2.png", "eingabe_2.png"):  # the second one comes from a second window
+            assert upload(name, seen)[1]["name"] == name and (base / "input" / name).read_bytes().startswith(MAGIC), name
+        assert upload("eingabe_x.png", plain)[0] == 200 and (base / "input" / "eingabe_x.png").read_bytes() == plain
         assert upload("maske.png", png(64, 48, white=True))[0] == 200
         mixed = run({"photo": node("LoadImage", image="eingabe.png"), "mask": node("LoadImageMask", image="maske.png", channel="red"), "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0),
                      "both": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["both", 0], filename_prefix="misch")})
@@ -183,6 +206,9 @@ def main():
             os.utime(bilder / name, (10**9, 10**9))
             for text in ("Erste Notiz", "  Schöne Äste 🌳\nzweite Zeile "):
                 good("/api/mAIndory/comment", {"name": name, "text": text})
+                time_, begun = good("/api/mAIndory/heads", [name, "fehlt.png", "../mAIndory.ini"])[name]
+                begun = base64.b64decode(begun)
+                assert time_ == 10**9 and text.strip().encode() in begun and b"CLIPTextEncode" in begun and b"IDAT" not in begun, "also after a change that keeps the time"
                 with Image.open(BytesIO(good("/api/view?type=output&filename=" + name))) as image:
                     assert image.info["Comment"] == text.strip() and image.info["prompt"] == Image.open(BytesIO(bare)).info["prompt"]
                     assert image.tobytes() == Image.open(BytesIO(bare)).tobytes()
@@ -235,6 +261,49 @@ def main():
             sent = (home / "gesendet.png").read_bytes()
             assert sent == seen if keep else sent.startswith(b"\x89PNG") and b"EmptyImage" not in sent, keep
 
+        # A photo that lies on its side and says so, and a picture with a clear background
+        turned, note, photo, cut = Image.new("RGB", (96, 48), "blue"), Image.Exif(), BytesIO(), BytesIO()
+        turned.paste("red", (0, 0, 24, 48))
+        note[0x112] = 6  # the left edge belongs to the top
+        turned.save(photo, "JPEG", exif=note, quality=95)
+        clear = Image.new("RGBA", (64, 64), (200, 200, 200, 0))
+        clear.paste((255, 0, 0, 255), (16, 16, 48, 48))
+        clear.save(cut, "PNG")
+        photo, cut = (good("/api/mAIndory/import?name=" + name, data.getvalue())["name"] for name, data in (("quer.jpg", photo), ("klar.png", cut)))
+        assert (bilder / photo).read_bytes().startswith(MAGIC)
+        used = run({"photo": node("LoadImage", image=f"{photo} [output]"), "save": node("SaveImage", images=["photo", 0], filename_prefix="gedreht")})
+
+        def upright(data):
+            with Image.open(BytesIO(data)) as image:
+                (r, _, b), (r2, _, b2) = image.convert("RGB").getpixel((24, 4)), image.convert("RGB").getpixel((24, 90))
+                return image.size == (48, 96) and r > 200 > b and b2 > 200 > r2 and image.getexif().get(0x112, 1) == 1
+        assert upright(good("/api/view?type=output&filename=" + used))
+        for name in (photo, cut):
+            assert good("/api/mAIndory/share", {"names": [name], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": False})["url"]
+            sent = (home / "gesendet.png").read_bytes()
+            assert upright(sent) if name == photo else Image.open(BytesIO(sent)).tobytes() == clear.tobytes(), name
+        folder2 = Path(good("/api/mAIndory/training", {"name": "u", "pictures": [{"name": x, "text": "x"} for x in (photo, cut)]})["folder"])
+        assert upright((folder2 / "001.png").read_bytes()) and Image.open(folder2 / "002.png").mode == "RGB"
+
+        def little(name):
+            image = Image.open(BytesIO(good(f"/api/view?small=1&type=output&filename={name}")))
+            assert image.format == "WEBP" and ask.headers["Cache-Control"] == "no-store"
+            return image
+        big = good("/api/mAIndory/import?name=gross.png", png(1200, 1800))["name"]
+        assert little(big).size == (512, 768) and little(photo).size == (48, 96) and little(cut).convert("RGBA").getpixel((2, 2))[3] == 0 and little(old).size == (64, 48)
+        assert good("/api/mAIndory/heads", [photo])[photo][1] == "" and ask("/api/view?small=1&type=output&filename=../mAIndory.ini")[0] in (400, 403, 404)
+        (bilder / big).unlink()
+        # Packed for browsers, in a way a proxy does not undo; a page already known is not sent again
+        for path, data in ("/extensions/mAIndory/index.html", None), ("/api/mAIndory/heads", [old]):
+            whole = ask(path, data)[1]
+            assert ask(path, data, **{"Accept-Encoding": "gzip"})[1] == whole and ask.headers["Content-Encoding"] == "deflate", path
+        # Sent here by the login of another website; everything but the page itself stays refused
+        foreign = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Dest": "document"}
+        assert all(b'http-equiv="refresh"' in good(path, **foreign) for path in ("/", "/extensions/mAIndory/index.html"))
+        assert ask("/api/queue", **foreign)[0] == ask("/extensions/mAIndory/index.html", **{**foreign, "Sec-Fetch-Dest": "iframe"})[0] == ask("/", {}, **foreign)[0] == 403
+        good("/extensions/mAIndory/index.html")
+        assert ask("/extensions/mAIndory/index.html", None, **{"Accept-Encoding": "gzip", "If-Modified-Since": ask.headers["Last-Modified"]})[:2] == (304, b"")
+
         # Everything, there and back
         assert vault(action="encrypt")[0] == 200
         job = wait_job()
@@ -244,18 +313,21 @@ def main():
         assert not [x for x in base.rglob("*.neu")] and (folder / "001.png").read_bytes().startswith(b"\x89PNG")
 
         # Password, after a new start
-        assert ask("/api/mAIndory/password", {"old": "", "new": "abc"})[0] == 400
+        assert ask("/api/mAIndory/password", {"old": "", "new": "abc"})[0] == 400 and good("/api/mAIndory/reveal", {}) == {"password": False}
         assert ask("/api/mAIndory/password", {"old": "", "new": "geheim1"})[0] == 200
+        assert good("/api/mAIndory/reveal", {}) == {"password": True} and ask("/api/mAIndory/reveal", {"password": "falsch"})[0] == 400 and good("/api/mAIndory/reveal", {"password": "geheim1"}) == {}
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
         assert all(b"mAIndory ist gesperrt" in good(f"/extensions/mAIndory/{x}.html") for x in ("index", "editor"))
-        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault",
+        assert b"mAIndory ist gesperrt" in good("/")
+        for path in ("/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/heads", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
                      "/mAIndory/settings", "/api/mAIndory/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/mAIndory/../../view", "/mAIndory/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/api/prompt", {"prompt": make})[0] == ask("/api/mAIndory/password", {"old": "", "new": ""})[0] == ask("/api/mAIndory/vault", {"action": "decrypt"})[0] == 423
         assert ask("/api/mAIndory/unlock", {"password": "falsch"})[0] == 400 and ask("/api/queue")[0] == 423
         assert ask("/api/mAIndory/unlock", {"password": "geheim1"})[0] == 200 and good("/api/view?type=output&filename=" + old) == plain
-        assert b"mAIndory ist gesperrt" not in good("/extensions/mAIndory/index.html")
+        page = good("/extensions/mAIndory/index.html")
+        assert b"mAIndory ist gesperrt" not in page and good("/") != page == good("/", Host="maindory.example.com")  # ComfyUI itself only on this PC
         assert good("/extensions/mAIndory/szenen.json")["Hinweis"] and ask.headers["Cache-Control"] == "no-cache"
         # A list of the user is kept as it was written, and can be removed again
         assert ask("/api/userdata/eigene-szenen.json")[0] == 404 and good("/api/userdata/eigene-szenen.json?overwrite=true", '{ "ä":\n 1 }'.encode())
@@ -286,11 +358,14 @@ def main():
 
         # Settings
         values = good("/api/mAIndory/settings")
-        assert values == {"Bilder": str(bilder), "Modelle": str(base / "models"), "SkySend": "", "Branch": "main"}, values
-        for name, value in (("Bilder", "Bilder"), ("Modelle", r"C:\gibt\es\nicht"), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
+        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "own": str(base / "models"), "restart": False, "choose": True}, values
+        for name in ("own", "restart", "choose"):
+            values.pop(name)
+        for name, value in (("Archiv", "Archiv"), ("Archiv", str(bilder) + "\\."), ("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
         text = ini.read_text(encoding="utf-8-sig")
+        assert f"Modelle={base / 'models'}\n" in text, "no second folder"
         assert f"Bilder={home / 'Neuer Ördner'}\n" in text and "Branch=dev" in text and "; Kommentar" in text and (home / "Neuer Ördner").is_dir() and text.count("Bilder=") == 1
         read = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", f"[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '{APP.parent / 'einstellungen.ps1'}'; Get-Setting '{ini}' 'Bilder'; "
                                f"Set-Setting '{ini}' @{{}}; Get-Entry '{ini}' 'Verschlüsselung'"], capture_output=True, encoding="utf-8", check=True).stdout.split("\n")
@@ -298,11 +373,109 @@ def main():
         assert ini.read_text(encoding="utf-8-sig").count("Verschlüsselung=") == 1
         assert ask("/api/mAIndory/restart", {})[0] == 200 and server.wait(10) == 76
 
+        # A second model folder: made with everything in it, files move there and back and are never lost
+        def move(name, model=False):
+            status, answer = ask("/api/mAIndory/move", {"name": name, "model": model})
+            while status == 200 and (answer := good("/api/mAIndory/move"))["running"]:
+                time.sleep(.05)
+            return status, answer.get("error", "")
+        start()
+        assert good("/api/mAIndory/families")["second"] == "" and not any(good("/api/mAIndory/families")["places"].values())
+        other = second / "Zweite Mödelle"
+        assert ask("/api/mAIndory/settings", {**values, "Modelle": str(other)})[0] == 200 and len(list(other.iterdir())) == 8 and (other / "loras").is_dir() and good("/api/mAIndory/settings")["Modelle"] == str(other)
+        server.kill()
+        server.wait()
+        yaml, own = home / "modellordner.yaml", base / "models"
+        yaml.write_text(f"mAIndory:\n  base_path: '{other}'\n" + "".join(f"  {x.name}: {x.name}\n" for x in other.iterdir()), encoding="utf-8")
+        (own / "loras" / "Stil").mkdir()
+        (base / "models_nur_text").mkdir()
+        (own / "diffusion_models").mkdir(exist_ok=True)
+        files = {("Stil\\a.safetensors", False): (own / "loras", other / "loras"), ("m.safetensors", True): (own / "diffusion_models", other / "diffusion_models"), ("n.safetensors", True): (base / "models_nur_text", other / "models_nur_text")}
+        content = os.urandom(3 * 2 ** 24 + 5)
+        for (name, _), (here, _) in files.items():
+            (here / name).write_bytes(b"\2\0\0\0\0\0\0\0{}" + content)
+        start("--extra-model-paths-config", yaml)
+        for (name, model), (here, there) in files.items():
+            kind = "models" if model else "loras"
+            for source, target, outside in ((here, there, False), (there, here, True)):
+                found = good("/api/mAIndory/families")
+                assert found["second"] == str(other) and found["places"][kind][name] is outside, found
+                with open(source / name, "rb"):  # in use
+                    assert "am alten Ort" in move(name, model)[1] and (source / name).exists() and not (target / name).exists()
+                assert move(name, model) == (200, "") and not (source / name).exists() and (target / name).read_bytes()[10:] == content, name
+                assert not list(target.rglob("*.teil"))
+        (other / "loras" / "Stil" / "a.safetensors").write_bytes(b"x")
+        assert move("Stil\\a.safetensors")[0] == 409 and (own / "loras" / "Stil" / "a.safetensors").stat().st_size > 9
+        for bad in ("../../mAIndory.ini", str(ini), "fehlt.safetensors", "", None):
+            assert move(bad)[0] == 410 and move(bad, True)[0] == 410, bad
+        server.kill()
+        server.wait()
+
+        # The archive: always encrypted, found under the same address, never over another picture, and nothing is ever lost
+        def shelve(name, back=False):
+            return ask("/api/mAIndory/archive", {"name": name, "back": back})[0]
+        start()
+        assert good("/api/mAIndory/archive") == {"on": False} and shelve(old) == 410
+        shelf = second / "Archiv Ä"
+        assert ask("/api/mAIndory/settings", {**values, "Archiv": str(shelf)})[0] == 200 and shelf.is_dir(), "counts at once"
+        assert good("/api/mAIndory/archive") == {"on": True} and good("/api/mAIndory/archive?names") == {"names": []}
+        assert not good("/api/mAIndory/vault")["on"] and (bilder / old).read_bytes() == plain
+        stamp = (bilder / old).stat().st_mtime_ns
+        assert shelve(old) == 200 and shelve(old) == 200, "again changes nothing"
+        kept = shelf / old
+        assert kept.read_bytes().startswith(MAGIC) and not (bilder / old).exists() and abs(kept.stat().st_mtime_ns - stamp) < 10 ** 4, "encrypted although that is off"
+        assert good("/api/view?type=output&filename=" + old) == plain and good("/api/view?small=1&type=output&filename=" + old)[:4] == b"RIFF"
+        assert good("/api/mAIndory/archive?names")["names"] == [old] and base64.b64decode(good("/api/mAIndory/heads", [old])[old][1]) in plain
+        for bad in ("../mAIndory.ini", "..\\Archiv Ä\\" + old, str(kept), "fehlt.png", "", None, 5):
+            assert shelve(bad) == 410 and shelve(bad, True) == 410, bad
+        assert ask("/api/view?type=output&subfolder=x&filename=" + old)[0] == 404 and ask("/api/view?type=input&filename=" + old)[0] == 404
+        # Its comment, the check of the keys, decrypting all, and an import of the same name
+        assert ask("/api/mAIndory/comment", {"name": old, "text": "Schön"})[0] == 200 and kept.read_bytes().startswith(MAGIC) and "Schön".encode() in good("/api/view?type=output&filename=" + old)
+        assert ask("/api/mAIndory/comment", {"name": old, "text": ""})[0] == 200 and good("/api/view?type=output&filename=" + old) == plain
+        assert vault(action="decrypt")[0] == 200 and not wait_job()["failed"] and kept.read_bytes().startswith(MAGIC)
+        assert good("/api/mAIndory/import?name=" + old, plain)["name"] == old.replace(".png", " (2).png")
+        # Another picture with this name stays, and so does the one in the archive
+        (bilder / old).write_bytes(plain + b"x")
+        assert shelve(old) == 409 and shelve(old, True) == 409 and (bilder / old).read_bytes() == plain + b"x" and kept.exists()
+        # The same one, left over from a move that was cut off, is only tidied up
+        (bilder / old).write_bytes(plain)
+        assert shelve(old) == 200 and not (bilder / old).exists()
+        # In use: it stays, and there is no second one
+        with open(kept, "rb"):
+            assert shelve(old, True) == 500 and kept.exists() and not (bilder / old).exists()
+        assert shelve(old, True) == 200 and (bilder / old).read_bytes() == plain and not kept.exists() and (bilder / old).stat().st_mtime_ns // 10 ** 4 == stamp // 10 ** 4
+        assert not list(shelf.iterdir()) and not list(bilder.glob("*.neu"))
+        # The drive is gone
+        assert shelve(old) == 200
+        shelf.rename(second / "weg")
+        assert ask("/api/mAIndory/archive?names")[0] == 500 and shelve(old, True) == 500 and shelve(new) == 500 and (bilder / new).exists() and good("/api/mAIndory/vault?archive")
+        (second / "weg").rename(shelf)
+        # Only the archive is encrypted and the key file is gone: it is asked for, and no new key can be made
+        (home / "mAIndory-tresor.json").rename(home / "tresor.alt")
+        again()
+        assert good("/api/mAIndory/vault?archive")["missing"] and vault(action="create")[0] == 400 and shelve(old, True) == 400 and kept.exists()
+        (home / "tresor.alt").replace(home / "mAIndory-tresor.json")
+        again()
+        assert shelve(old, True) == 200 and (bilder / old).read_bytes() == plain
+        server.kill()
+        server.wait()
+
         # The program ends with its last page, but only if start.ps1 started it; test_schliessen has the page's part
         env["MAINDORY_BRANCH"] = "main"
         start()
+        # An upload under way is finished first, so no readable copy stays behind
+        (home / "langsam").touch()
+        sending = threading.Thread(target=ask, args=["/api/mAIndory/share", {"names": [new], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": False}])
+        sending.start()
+        for _ in range(50):
+            if list((home / "tmp").glob("mAIndory-teilen-*")):
+                break
+            time.sleep(.1)
+        assert ask("/api/mAIndory/restart", {})[0] == 409
         status = ask("/api/mAIndory/closed", {})
-        code = server.wait(25)
+        code = server.wait(40)
+        sending.join()
+        assert not list((home / "tmp").glob("mAIndory-teilen-*"))
         assert (status[0], code) == (200, 0), (status, code, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-1500:])
         print("ok")
     finally:
@@ -310,7 +483,36 @@ def main():
             server.kill()
             server.wait()
         shutil.rmtree(home, ignore_errors=True)
+        shutil.rmtree(second, ignore_errors=True)
+
+
+# Needs numpy, so it runs with the Python of ComfyUI. Picture part 3 x 1, text part 6 x .25 (alpha 1 of rank 2 halves it): 25 %
+SHARE = """
+import json, struct, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import numpy as np
+from convert import text_share
+f4, bf16 = lambda x: np.array(x, "<f4"), lambda x: (np.array(x, "<f4").view("<u4") >> 16).astype("<u2")
+image, text = "diffusion_model.blocks.0.attn.wk.", "diffusion_model.txtmlp.1."
+parts = {image + "lora_A.weight": ("BF16", bf16([[3, 0]])), image + "lora_B.weight": ("BF16", bf16([[0], [1]])),
+         text + "lora_A.weight": ("F32", f4([[6, 0], [0, 0]])), text + "lora_B.weight": ("F16", np.array([[.25, 0]], "<f2")), text + "alpha": ("F32", f4(1))}
+def share():
+    head, data = {}, b""
+    for name, (kind, x) in parts.items():
+        head[name] = {"dtype": kind, "shape": list(x.shape), "data_offsets": [len(data), len(data) + x.nbytes]}
+        data += x.tobytes()
+    head = json.dumps(head).encode()
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder, "x.safetensors")
+        file.write_bytes(struct.pack("<Q", len(head)) + head + data)
+        return text_share(file)
+assert share() == 25, share()
+parts[image + "lokr_w1"] = ("F32", f4([[1]]))
+assert share() is None
+"""
 
 
 if __name__ == "__main__":
+    subprocess.run([COMFY / "python_embeded" / "python.exe", "-I", "-c", SHARE, APP], check=True)
     main()

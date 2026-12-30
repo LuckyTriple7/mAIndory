@@ -1,4 +1,5 @@
 """mAIndory in a browser with a ComfyUI that only pretends: it stores the node graph of every job in a small PNG."""
+import base64
 import json
 import re
 import struct
@@ -18,7 +19,7 @@ KLEIN, ANIMA = "flux-2-klein-4b-fp8.safetensors", "anima-turbo-v1.2.safetensors"
 QWEN, REBUILT = "umbau_qwen.safetensors", "umbau_krea.safetensors"
 FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", ZIMAGE: "zimage", CHROMA: "chroma", SDXL: "SDXL", QWEN: "qwen21", REBUILT: "krea2"}
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
-LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", POSE_LORA: "krea2"}
+LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", "krea2_anypaint_rank32.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
@@ -50,14 +51,22 @@ OFFLINE = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' b
 class Maindory:
     def __init__(self, page, missing):
         self.page, self.missing = page, missing
-        self.jobs, self.pictures, self.stored, self.uploads, self.errors = [], {}, {}, {}, []
+        self.jobs, self.left, self.pictures, self.stored, self.uploads, self.errors = [], [], {}, {}, {}, []
         self.deleted, self.posts = [], []
         self.file_status = 200  # answer when a model or LoRA is deleted
+        self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.failure = None  # what the next job reports instead of a picture
-        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": ""}
+        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.archive = None  # name: file, as soon as there is an archive
+        self.archive_error = ""
+        self.restart, self.choose, self.chosen = False, True, ""  # chosen: the folder someone picks in the window of Windows
+        self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
+        self.shut = False  # asks for the password first, as after a start
+        self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
+        self.moves = []  # what the next questions about a moving file are answered with
         self.pages = {}  # what a model page says: address -> its texts, or a status
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
@@ -75,8 +84,15 @@ class Maindory:
             path = path.removeprefix("/api")
         elif not path.startswith(("/extensions/", "/internal/")) and path != "/favicon.ico":
             self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
+        if path == "/mAIndory/unlock":
+            if self.password and request.post_data_json.get("password") != self.password:
+                return reply({"error": "Das Passwort stimmt nicht."}, 400)
+            self.shut = False
+            return reply({})
+        if self.shut and not path.endswith(".html"):
+            return route.fulfill(status=423, body="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.", content_type="text/plain; charset=utf-8")
         if path == "/extensions/mAIndory/index.html":
-            return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
+            return route.fulfill(path=APP / "web" / ("gesperrt.html" if self.shut else "index.html"), headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/extensions/mAIndory/editor.html":
             return route.fulfill(path=APP / "web" / "editor.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/extensions/mAIndory/listen.js":
@@ -87,14 +103,19 @@ class Maindory:
             return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/mAIndory/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
-                          "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
+                          "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
-            return reply({"cpu": 5, "cpu_temp": 40, "ram": [1, 2]})
+            return reply(self.load)
+        if path == "/mAIndory/system":
+            return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
+        if path == "/mAIndory/space":
+            names = ("loras", "models", "encoders", "others", "training", "pictures", "uploads", "program")
+            return reply({"groups": {x: [2**29 * i, i] for i, x in enumerate(names)}, "drives": [{"name": "D:\\", "free": 2**30, "total": 2**31}]}, self.space_status)
         if path == "/mAIndory/version":
             return reply({"comfy": "0.50.0", "branch": "dev"})
         if path == "/mAIndory/share":
             return reply({"server": ""})
-        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart"):
+        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/reveal", "/mAIndory/folder"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/mAIndory/key":
             return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
@@ -110,7 +131,20 @@ class Maindory:
         if path == "/mAIndory/delete":
             name = request.post_data_json["name"]
             self.deleted.append(name)
-            return reply({}, 200 if self.pictures.pop(name, None) else 404)
+            return reply({}, 200 if self.pictures.pop(name, None) or (self.archive or {}).pop(name, None) else 404)
+        if path == "/mAIndory/archive":
+            if request.method == "GET" and "names" not in query:
+                return reply({"on": self.archive is not None})
+            self.posts.append(("archive", request.post_data_json if request.method == "POST" else "names"))
+            if self.archive_error:
+                return reply({"error": self.archive_error}, 500)
+            if request.method == "GET":
+                return reply({"names": list(reversed(self.archive))})
+            name, back = request.post_data_json["name"], request.post_data_json["back"]
+            source, target = (self.archive, self.pictures) if back else (self.pictures, self.archive)
+            if name in source:
+                target[name] = source.pop(name)
+            return reply({}, 200 if name in target else 410)
         if path == "/mAIndory/closed":
             return reply({})
         if path == "/mAIndory/import":
@@ -129,11 +163,19 @@ class Maindory:
             if self.file_status == 200:
                 self.pictures[request.post_data_json["name"]] = self.found
             return reply({}, self.file_status)
+        if path == "/mAIndory/move":
+            if request.method == "GET":
+                return reply(self.moves.pop(0))
+            self.posts.append(("move", request.post_data_json))
+            return reply({})
         if path == "/mAIndory/delete-file":
             self.posts.append(("delete-file", request.post_data_json))
             return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
+        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"):
+            node = path.rsplit("/", 1)[1]
+            return reply({} if node in self.missing else {node: {}})
         if path == "/object_info/KSampler":
             lists = {"sampler_name": [["euler", "er_sde", "res_multistep", "dpmpp_2m"]], "scheduler": [["simple", "karras", "beta"]]}
             return reply({"KSampler": {"input": {"required": lists}}})
@@ -155,6 +197,7 @@ class Maindory:
             return reply({"name": name})
         if path == "/prompt":
             self.jobs.append(request.post_data_json["prompt"])
+            self.left.append(request.post_data_json["extra_data"]["mAIndory_left"])
             return reply({"prompt_id": str(len(self.jobs) - 1)})
         if path.startswith("/history/"):
             return reply(self.history(path.rsplit("/", 1)[1]))
@@ -166,8 +209,11 @@ class Maindory:
         if path == "/internal/files/output":
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
-            found = self.pictures.get(query["filename"]) if query.get("type") == "output" else self.found
-            return route.fulfill(body=found, content_type="image/png") if found else route.fulfill(status=404)
+            found = {**(self.archive or {}), **self.pictures}.get(query["filename"]) if query.get("type") == "output" else self.found
+            return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
+        if path == "/mAIndory/heads":  # the whole file does as well; the time as in /view
+            known = {**(self.archive or {}), **self.pictures}
+            return reply({x: [1798369500, base64.b64encode(known[x]).decode()] for x in request.post_data_json if x in known})
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")
@@ -178,7 +224,7 @@ class Maindory:
         vault, job = self.vault, self.vault["job"]
         if request.method == "GET":
             if what == "settings":
-                return reply(self.settings)
+                return reply({**self.settings, "own": "C:\\mAIndory\\ComfyUI\\models", "restart": self.restart, "choose": self.choose})
             if "job" in query and job["running"]:
                 job["done"] += 1
                 if job["done"] >= job["total"]:
@@ -189,11 +235,26 @@ class Maindory:
         if what == "settings":
             if data["Bilder"] == "falsch":
                 return reply({"error": "Diesen Ordner gibt es nicht."}, 400)
+            self.restart = self.restart or any(data[x] != (self.settings[x] or "main" * (x == "Branch")) for x in ("Bilder", "Modelle", "SkySend", "Branch"))
+            if data["Archiv"] != self.settings["Archiv"]:
+                self.archive = {} if data["Archiv"] else None
             self.settings = data
+            return reply({"restart": self.restart})
+        elif what == "folder":
+            return reply({"path": self.chosen}) if self.chosen is not None else reply({"error": "Das Ordnerfenster ist schon offen."}, 409)
+        elif what == "restart":
+            if self.running:
+                return reply({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, 409)
+            self.restart = False
         elif what == "password":
             if data["old"] != self.password:
                 return reply({"error": "Das bisherige Passwort stimmt nicht."}, 400)
             self.password, vault["password"] = data["new"], bool(data["new"])
+        elif what == "reveal":
+            if "password" not in data:
+                return reply({"password": bool(self.password)})
+            if data["password"] != self.password:
+                return reply({"error": "Das Passwort stimmt nicht."}, 400)
         elif what == "vault":
             action = data["action"]
             if action in ("create", "code"):
@@ -235,6 +296,7 @@ class Maindory:
         self.page.wait_for_function("document.querySelectorAll('.lora').length")
         self.page.evaluate("lorasReady")
         self.page.evaluate("samplersReady")
+        self.page.wait_for_selector("#splash", state="hidden")
 
     def clear(self):
         self.page.click("#clear")

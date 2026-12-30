@@ -1,9 +1,12 @@
 """Serves web/index.html as a simple page at /extensions/mAIndory/index.html."""
 import asyncio
 import ctypes
+import glob
 import hashlib
 import json
+import logging
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -17,13 +20,15 @@ from urllib.parse import parse_qs, urlsplit
 
 import folder_paths
 import psutil
+import torch
 from comfyui_version import __version__ as COMFY
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
-from PIL import Image
+from PIL import Image, ImageOps
 from server import PromptServer
 
+from . import absturz, schutz
 from .family import detect_file
-from .schutz import tresor
+from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
@@ -33,7 +38,23 @@ WEB_DIRECTORY = "./web"
 for path in folder_paths.get_folder_paths("checkpoints"):
     folder_paths.add_model_folder_path("diffusion_models", path)
 # Only this page reads this folder: uncensored models that could also edit photos, offered here only for text and for pictures proven to be made from text
-folder_paths.add_model_folder_path("diffusion_models", os.path.join(folder_paths.base_path, "models_nur_text"))
+ONLY_TEXT = os.path.join(folder_paths.base_path, "models_nur_text")
+folder_paths.add_model_folder_path("diffusion_models", ONLY_TEXT)
+# The folder from mAIndory.ini, if it is another one than ComfyUI's own; start.ps1 has told ComfyUI about it. A change counts from the next start
+SECOND = os.path.normpath(os.path.expandvars(entry("Modelle") or folder_paths.models_dir))
+PAIRS = []  # the same folder here and there
+if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.models_dir)) and os.path.join(SECOND, "loras") in map(os.path.normpath, folder_paths.get_folder_paths("loras")):
+    PAIRS = [(os.path.join(folder_paths.models_dir, x), os.path.join(SECOND, x)) for x in ("checkpoints", "diffusion_models", "loras")] + [(ONLY_TEXT, os.path.join(SECOND, "models_nur_text"))]
+    folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
+
+
+def other_place(path):
+    """Where this file would lie in the other model folder, and whether it now lies in the second one. None for a file elsewhere."""
+    for own, second in PAIRS:
+        for here, there in ((own, second), (second, own)):
+            if os.path.normcase(path).startswith(os.path.normcase(here) + os.sep):
+                return there + path[len(here):], here == second
+    return None
 
 
 def scan(folder):
@@ -42,9 +63,14 @@ def scan(folder):
 
 def families():
     # SDXL loads from checkpoints, the newer models from diffusion_models; a file in the wrong one of the two could not be loaded
-    models = {name: found for name, found in scan("checkpoints").items() if found[0] == "SDXL"}
-    models.update({name: found for name, found in scan("diffusion_models").items() if found[0] != "SDXL"})
-    return {"loras": scan("loras"), "models": models}
+    full = {name: found for name, found in scan("checkpoints").items() if found[0] == "SDXL"}
+    newer = {name: found for name, found in scan("diffusion_models").items() if found[0] != "SDXL"}
+    loras = scan("loras")
+
+    def places(folder, names):
+        return {name: place[1] for name in names if (place := other_place(folder_paths.get_full_path(folder, name) or ""))}
+    return {"loras": loras, "models": {**full, **newer}, "second": SECOND if PAIRS else "",
+            "places": {"loras": places("loras", loras), "models": {**places("checkpoints", full), **places("diffusion_models", newer)}}}
 
 
 @PromptServer.instance.routes.get("/mAIndory/families")
@@ -72,6 +98,10 @@ except (AttributeError, OSError):
 
 def board_temperature():
     """Warmest sensor Windows offers without admin rights, in Celsius, or None. It sits near the CPU, the core itself is hotter."""
+    if os.name != "nt":
+        known = psutil.sensors_temperatures()
+        name = next((x for x in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if known.get(x)), None)
+        return max(x.current for x in known[name]) if name else None
     if not sensors:
         return None
     pdh, size, count = ctypes.windll.pdh, wintypes.DWORD(0), wintypes.DWORD(0)
@@ -85,18 +115,26 @@ def board_temperature():
     return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
 
 
+def nvidia(*wanted):
+    """The wanted values of each graphics card as texts; nothing without an NVIDIA card or an answer."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=" + ",".join(wanted), "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=5, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [[x.strip() for x in line.split(",")] for line in out.splitlines()]
+
+
 def load():
     """Usage of the whole computer, not only of this program; memory in bytes."""
     ram = psutil.virtual_memory()
     found = {"ram": [ram.total - ram.available, ram.total]}
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-        *numbers, heat = out.splitlines()[0].split(",")
+        *numbers, heat = nvidia("utilization.gpu", "memory.used", "memory.total", "temperature.gpu")[0]
         gpu, used, total = (float(x) for x in numbers)
         found.update(gpu=gpu, vram=[used * 2**20, total * 2**20])
         found["gpu_temp"] = float(heat)  # last: some cards answer "[N/A]"
-    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+    except (ValueError, IndexError):
         pass  # no NVIDIA card or no answer: the page leaves these two out
     return found
 
@@ -108,7 +146,11 @@ class FileOperation(ctypes.Structure):
 
 
 def recycle(path, warn=0):
-    """Moves a file to the Windows recycle bin."""
+    """Moves a file to the recycle bin of Windows or the trash of the Linux desktop."""
+    if os.name != "nt":
+        if subprocess.run(["gio", "trash", path], stdin=subprocess.DEVNULL).returncode or os.path.exists(path):
+            raise OSError("trash refused the file")
+        return
     # 3 = delete; undo, no confirmation, silent, no error window. The list of files ends with a double zero
     job = FileOperation(func=3, source=path + "\0", flags=0x40 | 0x10 | 0x4 | 0x400 | warn)
     if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job)) or job.aborted or os.path.exists(path):
@@ -116,16 +158,16 @@ def recycle(path, warn=0):
 
 
 def picture_path(name):
-    """Where a picture of the output folder lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
+    """Where a picture of the output folder or the archive lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
     folder = os.path.abspath(folder_paths.get_output_directory())
-    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else None
+    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else archived(name)
 
 
 def recycle_picture(name):
-    """Recycles one picture of the output folder; False if there is no such picture."""
+    """Recycles one picture of the output folder or the archive; False if there is no such picture."""
     path = picture_path(name)
     if path:
-        recycle(path)
+        recycle(path, 0x4000 if os.path.dirname(path) == schutz.ARCHIVE else 0)  # Windows asks if that drive has no bin
     return bool(path)
 
 
@@ -245,29 +287,89 @@ async def delete_file(request):
     return web.json_response({})
 
 
-def clean_copy(source, target):
-    """Saves the picture again without the stored prompt."""
+moving = {"running": False, "done": 0, "total": 0, "error": ""}
+
+
+@unbroken
+def move_file(path, target):
+    """The original goes only once the copy is complete, so a file is never lost on the way."""
+    part, folder = target + ".teil", os.path.dirname(target)  # ComfyUI does not list this ending
+    try:
+        os.makedirs(folder, exist_ok=True)
+        if os.stat(path).st_dev == os.stat(folder).st_dev:
+            return os.rename(path, target)
+        if shutil.disk_usage(folder).free < moving["total"] + 2 ** 29:
+            moving["error"] = "Auf dem anderen Laufwerk ist nicht genug Platz."
+            return
+        with open(path, "rb") as source, open(part, "wb") as copy:
+            while block := source.read(2 ** 24):
+                copy.write(block)
+                moving["done"] += len(block)
+            copy.flush()
+            os.fsync(copy.fileno())
+        if os.path.getsize(part) != moving["total"]:
+            raise OSError("incomplete copy")
+        os.replace(part, target)
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass  # someone else removed it, then the copy is the only one
+        except OSError:
+            os.remove(target)
+            raise
+    except OSError:
+        moving["error"] = "Die Datei ließ sich nicht verschieben und liegt noch am alten Ort. Vielleicht wird sie gerade benutzt oder das Laufwerk fehlt. Versuche es gleich noch einmal."
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+        moving["running"] = False
+
+
+@PromptServer.instance.routes.get("/mAIndory/move")
+async def get_move(request):
+    return web.json_response(moving)
+
+
+@PromptServer.instance.routes.post("/mAIndory/move")
+async def post_move(request):
+    data = await request.json()
+    path = await asyncio.to_thread(file_path, data.get("name"), data.get("model"))
+    place = other_place(path) if path else None
+    if not place:
+        return web.json_response({"error": "Diese Datei lässt sich nicht verschieben. Vielleicht liegt sie nicht mehr im Ordner."}, status=410)
+    if os.path.exists(place[0]):
+        return web.json_response({"error": "Im anderen Ordner liegt schon eine Datei mit diesem Namen."}, status=409)
+    running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
+    if running or waiting or moving["running"]:
+        return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
+    moving.update(running=True, done=0, total=os.path.getsize(path), error="")
+    threading.Thread(target=move_file, args=(path, place[0])).start()
+    return web.json_response({})
+
+
+def clean_copy(source, target, clear=False):
+    """Saves the picture again without the stored prompt, on request with its transparency."""
     with Image.open(BytesIO(tresor.read(source))) as image:
-        copy = image.convert("RGB")
+        image = ImageOps.exif_transpose(image)  # the note about its direction goes, too
+        copy = image.convert("RGBA" if clear and ("A" in image.getbands() or "transparency" in image.info) else "RGB")
     copy.info = {}
     copy.save(target)
 
 
+@unbroken
 def save_training(name, pictures):
     """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder, packs them also as <name>.zip and returns that folder."""
-    source = os.path.abspath(folder_paths.get_output_directory())
-    known = set(os.listdir(source))
-    # Only names the folder really contains, so no path can lead elsewhere
-    if not all(picture["name"] in known for picture in pictures):
+    sources = [picture_path(picture["name"]) for picture in pictures]
+    if not all(sources):
         raise LookupError
-    target = os.path.join(source, "Training", name)
+    target = os.path.join(os.path.abspath(folder_paths.get_output_directory()), "Training", name)
     if os.path.exists(target + ".zip"):
         raise FileExistsError
     os.makedirs(target)  # fails if it exists, so nothing is ever overwritten
     try:
-        for number, picture in enumerate(pictures, 1):
+        for number, (source, picture) in enumerate(zip(sources, pictures), 1):
             path = os.path.join(target, f"{number:03}")
-            clean_copy(os.path.join(source, picture["name"]), path + ".png")
+            clean_copy(source, path + ".png")
             with open(path + ".txt", "w", encoding="utf-8") as file:
                 file.write(" ".join(picture["text"].split()))
         shutil.make_archive(target, "zip", target)
@@ -283,7 +385,7 @@ def save_training(name, pictures):
 async def post_training(request):
     data = await request.json()
     name, pictures = data.get("name"), data.get("pictures")
-    if not isinstance(name, str) or not re.fullmatch(r"[\w-]([\w -]{0,58}[\w-])?", name) or os.path.isreserved(name) or not pictures:
+    if not isinstance(name, str) or not re.fullmatch(r"[\w-]([\w -]{0,58}[\w-])?", name) or is_reserved(name) or not pictures:
         return web.json_response({}, status=400)
     try:
         return web.json_response({"folder": await asyncio.to_thread(save_training, name, pictures)})
@@ -403,16 +505,20 @@ def stop_sharing():
         sharing.kill()
 
 
+# Readable copies of an upload during which the program was ended by force
+LEFT = "mAIndory-teilen-"
+for path in glob.glob(os.path.join(glob.escape(tempfile.gettempdir()), LEFT + "*")):
+    shutil.rmtree(path, ignore_errors=True)
+
+
+@unbroken
 def share(names, password, expires, downloads, keep):
     """Uploads pictures and returns what SkySend prints: its result, or its error. Without a valid login it opens the browser and waits."""
     global sharing
-    source = os.path.abspath(folder_paths.get_output_directory())
-    known = set(os.listdir(source))
-    # Only names the folder really contains, so no path can lead elsewhere
-    if not all(name in known and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) for name in names):
+    files = [picture_path(name) for name in names]
+    if not all(files):
         raise LookupError
-    with tempfile.TemporaryDirectory(prefix="mAIndory-") as folder:
-        files = [os.path.join(source, name) for name in names]
+    with tempfile.TemporaryDirectory(prefix=LEFT) as folder:
         for number, path in enumerate(files):
             if not keep or key_id(path):
                 os.mkdir(os.path.join(folder, str(number)))  # a.png and a.jpg would both become a.png
@@ -422,7 +528,7 @@ def share(names, password, expires, downloads, keep):
                         file.write(tresor.read(path))
                 else:
                     files[number] = os.path.join(folder, str(number), os.path.splitext(os.path.basename(path))[0] + ".png")
-                    clean_copy(path, files[number])
+                    clean_copy(path, files[number], clear=True)
         stop_sharing()  # one that still waits for a login nobody finished
         # shortcut: other programs of this Windows user can read the password while the upload runs, until SkySend takes it another way
         job = sharing = subprocess.Popen([skysend(), "upload", *files, "--json", "--server", SKYSEND, f"--password={password}", "--expires", f"{expires}s", "--downloads", str(downloads)],
@@ -491,16 +597,105 @@ async def get_load(request):
     return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
 
 
+def processor():
+    if os.name == "nt":
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    with open("/proc/cpuinfo", encoding="utf-8") as file:
+        return next((line.split(":", 1)[1].strip() for line in file if line.startswith("model name")), "")
+
+
+def hardware():
+    try:
+        cpu = processor()
+    except OSError:
+        cpu = ""
+    try:
+        system = f"Windows {platform.release()}, Version {platform.version()}" if os.name == "nt" else f"{platform.freedesktop_os_release()['PRETTY_NAME']}, Kernel {platform.release()}"
+    except (OSError, KeyError):
+        system = platform.platform()
+    return {"gpus": nvidia("name", "memory.total", "driver_version"), "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
+            "system": system, "comfy": COMFY, "python": platform.python_version(), "torch": torch.__version__.split("+")[0], "cuda": torch.version.cuda}
+
+
+def measure(folders, seen):
+    """Bytes and number of the files below these folders, without the folders already seen."""
+    size, count, waiting = 0, 0, list(folders)
+    while waiting:
+        folder = os.path.realpath(waiting.pop())
+        if folder in seen:
+            continue
+        seen.add(folder)
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            continue  # missing or locked
+        for entry in entries:
+            try:
+                if entry.is_dir():
+                    waiting.append(entry.path)
+                else:
+                    size, count = size + entry.stat().st_size, count + 1
+            except OSError:
+                pass  # gone in the meantime, or a link to nowhere
+    return [size, count]
+
+
+def space():
+    """What the folders of mAIndory take up, and how full their drives are."""
+    def paths(*names):
+        return [path for name in names for path in folder_paths.get_folder_paths(name)]
+    pictures, home = folder_paths.get_output_directory(), os.path.dirname(folder_paths.base_path)
+    # Each folder counts once, for the first group that has it, so the narrow ones come first
+    groups = {
+        "loras": paths("loras"),
+        "models": paths("checkpoints", "diffusion_models"),
+        "encoders": paths("text_encoders", "vae"),
+        "others": [folder_paths.models_dir, *paths(*(x for x in folder_paths.folder_names_and_paths if x != "custom_nodes"))],
+        "training": [os.path.join(pictures, "Training")],
+        **({"archive": [schutz.ARCHIVE]} if schutz.ARCHIVE else {}),
+        "pictures": [pictures],
+        "uploads": [folder_paths.get_input_directory(), folder_paths.get_temp_directory()],
+        "program": [folder_paths.base_path, *([sys.prefix] if sys.prefix.startswith(home + os.sep) else [])],  # a Python from elsewhere belongs to the computer
+    }
+    seen, drives = set(), {}
+    for folder in (x for group in groups.values() for x in group):
+        if os.path.isdir(folder) and (device := os.stat(folder).st_dev) not in drives:
+            usage, place = shutil.disk_usage(folder), os.path.realpath(folder)
+            while not os.path.ismount(place):
+                place = os.path.dirname(place)
+            drives[device] = {"name": place, "free": usage.free, "total": usage.total}
+    return {"groups": {name: measure(folders, seen) for name, folders in groups.items()}, "drives": list(drives.values())}
+
+
+@PromptServer.instance.routes.get("/mAIndory/system")
+async def get_system(request):
+    return web.json_response(await asyncio.to_thread(hardware))
+
+
+@PromptServer.instance.routes.get("/mAIndory/space")
+async def get_space(request):
+    return web.json_response(await asyncio.to_thread(space))
+
+
 # When the graphics memory runs out, ComfyUI's only working thread can die while its server lives on: the job then
 # "runs" forever and nothing can be started any more. The driver error sticks to the process, so only a new one helps;
 # start.ps1 starts it on this exit code.
 RESTART = 75
 report_thread = threading.excepthook
+errors = absturz.Errors(lambda: PromptServer.instance.last_node_id)
+logging.getLogger().addHandler(errors)
 
 
 def end_without_worker(crash):
     report_thread(crash)
     if crash.thread and "prompt_worker" in crash.thread.name:
+        try:
+            cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu")
+            absturz.write(os.path.join(HOME, "absturz.txt"), crash.exc_value, PromptServer.instance.last_node_id, errors.last, cards)
+        except Exception as err:  # starting again matters more
+            print("absturz.txt:", err)
         sys.stdout.flush()
         sys.stderr.flush()
         os._exit(RESTART)
