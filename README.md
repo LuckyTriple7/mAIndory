@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.74.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.75.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -175,7 +175,13 @@ Verschlüsselung=aus
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
 | SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
 
-**FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht. Für **Natürliche Hautstruktur** in **Gesicht verschönern** gibt es dazu eine [LoRA](https://huggingface.co/yang520333/Flux3-image-klein-natural-facial-skin-texture-lora): `Flux3 image klein Natural facial skin texture_000005000.safetensors` (0,3 GB) in den Ordner `loras` legen. Für sie gilt die Lizenz auf der verlinkten Seite.
+**FLUX 3 Klein** verlangt eine kostenlose Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht. Es braucht drei Dateien von der [Seite des Herstellers](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main) im Modellordner:
+
+- `diffusion_models`: `flux3-image-klein-int8-convrot.safetensors` (6 GB)
+- `text_encoders`: `qwen3vl_4b_int8_convrot.safetensors` (5 GB), in `qwen3vl_4b_fp8_scaled.safetensors` umbenannt
+- `vae`: `flux2-vae.safetensors` (0,3 GB), in `flux2_vae.safetensors` umbenannt
+
+Für **Natürliche Hautstruktur** in **Gesicht verschönern** und für die Trainingsbilder mit **FLUX 3 Klein Best Practice** gibt es dazu eine LoRA, bei [Civitai](https://civitai.red/models/3044776/flux3-image-klein-natural-facial-skin-texture?modelVersionId=3461312) oder [Hugging Face](https://huggingface.co/yang520333/Flux3-image-klein-natural-facial-skin-texture-lora): `Flux3 image klein Natural facial skin texture_000005000.safetensors` (0,3 GB) in den Ordner `loras` legen. Für sie gilt die Lizenz auf der verlinkten Seite.
 
 **FLUX.2 Klein 4B** (nur 4 Schritte, Bilder aus Text und aus Fotos) lädt der Installer ebenfalls nicht. Es braucht drei Dateien im Modellordner:
 
@@ -302,7 +308,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. mAIndory prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
 3. Unter **Welche Art?** den Weg wählen:
-   - **Neu: 3 Bilder zur Probe** und **Neu: alle 26 Bilder** (für fotorealistische Figuren): Nur das **Bild mit dem ganzen Körper** auswählen und angeben, ob die Figur ein Mann oder eine Frau ist. Am besten trägt sie darauf Badekleidung, ist barfuß und von Kopf bis Fuß zu sehen, denn verdeckte Körperteile muss das Modell raten. Gesichtsbilder entstehen nur aus dem Porträt, alle anderen nur aus diesem Bild, mit der Figur in der Mitte. Als Modell **FLUX 3 Klein** nehmen. Erst die Probe machen, dann alle.
+   - **FLUX 3 Klein Best Practice**, zuerst mit **4 Bildern zur Probe**, dann mit **allen 26 Bildern** (für fotorealistische Figuren): Modell, LoRA für natürliche Haut und Werte stellt mAIndory selbst ein. Fehlt das Modell oder die LoRA, steht im Fenster, wo es sie gibt. Auszuwählen sind das **Bild mit dem ganzen Körper**, der **Körperbau** und ob die Figur ein Mann oder eine Frau ist. Am besten trägt sie auf dem Bild Badekleidung, ist barfuß und von Kopf bis Fuß zu sehen, denn verdeckte Körperteile muss das Modell raten. Gesichtsbilder entstehen nur aus dem Porträt, alle anderen nur aus diesem Bild, mit der Figur in der Mitte. Für Oberkörperbilder vergrößert mAIndory den Oberkörper daraus, damit der Körperbau stimmt.
    - **Bisher: Bilder selbst zusammenstellen:** wie im Folgenden beschrieben.
 
    Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Darauf sollte die Figur vom Kopf bis zu den Füßen zu sehen sein, mit Platz über dem Kopf und in weichem Licht. Auch dieses Bild muss in mAIndory aus Text entstanden sein. Nahaufnahmen vom Gesicht entstehen weiter nur aus dem Porträt. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann ankreuzen, welche Bilder entstehen sollen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht:
@@ -312,7 +318,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
    - **Kamera oben und unten** (4): leicht von oben und leicht von unten
 
    Dann auf **Trainingsbilder eintragen** klicken. Zeilen lassen sich danach noch ändern. **Jede Szene mit eigenem Startwert** ist dabei angehakt, damit sich die Haltungen stärker unterscheiden. Zum Schluss auf **24 Bilder erstellen** klicken, die Zahl richtet sich nach der Auswahl.
-4. Ist ein Bild misslungen, es unten anklicken und **Durch neues ersetzen** wählen. Das alte kommt in den Papierkorb von **Meine Bilder** und lässt sich dort zurückholen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht, oder sie dort durch neue ersetzen. mAIndory prüft jedes Bild und zeigt an, wo der Kopf fehlt oder am Rand klebt. Diese Bilder nicht verwenden, sonst schneidet die fertige LoRA leicht Köpfe ab. Auch die Beschreibungen kurz mit den Bildern vergleichen: Steht dort etwas anderes, als zu sehen ist, lernt die LoRA es falsch. Das geht auch Tage später: In **Meine Bilder** beim Filter **Trainingsbilder** den Lauf auswählen und auf **Diesen Trainingslauf laden** klicken. Dann ist oben alles wieder wie direkt nach dem Erstellen: Vorlage, Szenen, Modell und alle Bilder. Für ein Gesicht [empfiehlt fal.ai](https://fal.ai/learn/tools/how-to-use-krea-2-open-source) 6 bis 20 Bilder. Soll auch der Körper stimmen, gehören Oberkörper und ganze Figur dazu. Wichtiger als die Menge ist, dass die Figur auf allen Bildern gleich aussieht. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
+4. Ist ein Bild misslungen, es unten anklicken und **Durch neues ersetzen** wählen. Das alte kommt in den Papierkorb von **Meine Bilder** und lässt sich dort zurückholen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht, oder sie dort durch neue ersetzen. mAIndory prüft jedes Bild und umrandet es rot, wenn der Kopf fehlt oder am Rand klebt. Diese Bilder nicht verwenden, sonst schneidet die fertige LoRA leicht Köpfe ab. **Wenig Platz über dem Kopf** ist nur ein Hinweis. Auch die Beschreibungen kurz mit den Bildern vergleichen: Steht dort etwas anderes, als zu sehen ist, lernt die LoRA es falsch. Das geht auch Tage später: In **Meine Bilder** beim Filter **Trainingsbilder** den Lauf auswählen und auf **Diesen Trainingslauf laden** klicken. Dann ist oben alles wieder wie direkt nach dem Erstellen: Vorlage, Szenen, Modell und alle Bilder. Für ein Gesicht [empfiehlt fal.ai](https://fal.ai/learn/tools/how-to-use-krea-2-open-source) 6 bis 20 Bilder. Soll auch der Körper stimmen, gehören Oberkörper und ganze Figur dazu. Wichtiger als die Menge ist, dass die Figur auf allen Bildern gleich aussieht. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
 5. Name und Rufname eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
 6. Die ZIP-Datei bei einem Trainingsdienst trainieren lassen, zum Beispiel bei [fal.ai](#lora-bei-falai-trainieren-krea-2). **Die Bilder verlassen dabei den eigenen Rechner.**
 

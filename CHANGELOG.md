@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.75.0.0] - 2026-12-30
+### Trainingsbilder
+- Neu: Der neue Weg heißt jetzt **FLUX 3 Klein Best Practice**. mAIndory wählt dafür selbst FLUX 3 Klein, die LoRA für natürliche Haut und die passenden Werte. Fehlt das Modell oder die LoRA, steht im Fenster ein Hinweis mit Link zum Herunterladen.
+- Geändert: Die Beschreibungen folgen jetzt den Regeln des Herstellers von FLUX 3. Das Wort „realistisch“ fehlt darin mit Absicht, denn damit wirken Bilder künstlich. Verlangt werden feine Poren und Platz über dem Kopf.
+- Geändert: Oberkörperbilder entstehen aus dem vergrößerten Oberkörper, und der **Körperbau** wird ausgewählt. Vorher wurden Schultern und Arme oft kräftiger als auf der Vorlage. Sportszenen gibt es dabei nicht mehr.
+- Geändert: Zur Probe entstehen 4 statt 3 Bilder, auch ein Oberkörper.
+- Geändert: Beim Prüfen ist ein Bild nur noch rot umrandet, wenn der Kopf fehlt, abgeschnitten ist oder den Rand berührt. Sonst steht dort höchstens **Wenig Platz über dem Kopf**.
+
 ## [0.74.1.0] - 2026-12-30
 ### Trainingsbilder
 - Geändert: Für den neuen Weg empfiehlt mAIndory jetzt **FLUX 3 Klein** statt Krea 2. In der Probe wurden die Augen damit besser.
