@@ -2341,6 +2341,7 @@ def one_original(skin):
 def three_originals(k, face, whole, middle):
     """The same with Krea 2: every new picture has exactly one of three originals, with the values the maker of the edit LoRA names."""
     page = k.page
+    k.clear()  # the 26 scenes are still in the form
     k.create("Derselbe Mann, Oberkörper")
     chest = list(k.pictures)[-1]
     k.pictures[chest] = png(1024, 1024, k.jobs[-1])
