@@ -1560,7 +1560,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.86.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.86.1.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1743,7 +1743,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
   listStart();
-  findChatModels().then(listChatModels);
+  findChatModels().then(listChatModels, () => {});
   showClosing();
   $("privateBox").hidden = !privacy.all.hidden;
   $("settings").showModal();
@@ -2464,12 +2464,11 @@ function bigger(photo, factor) {
 }
 
 // The files ComfyUI finds for one kind of model; none if it is too old for that kind
-async function installed(node, field) {
-  try {
-    const [type, extra] = (await api("/api/object_info/" + node))[node].input.required[field];
-    return Array.isArray(type) ? type : extra.options;
-  } catch { return []; }
+async function offered(node, field) {
+  const [type, extra] = (await api("/api/object_info/" + node))[node].input.required[field];
+  return Array.isArray(type) ? type : extra.options;
 }
+const installed = (node, field) => offered(node, field).catch(() => []);
 const SEED_MODEL = "seedvr2_3b_int8_convrot.safetensors", SEED_VAE = "seedvr2_ema_vae_fp16.safetensors";
 Promise.all([installed("UNETLoader", "unet_name"), installed("VAELoader", "vae_name")]).then(([models, vaes]) => { $("wayBox").hidden = !models.includes(SEED_MODEL) || !vaes.includes(SEED_VAE); });
 // Its memory grows with the picture, about 0.5 GB per megapixel. So above 4.5 megapixels Real-ESRGAN does the rest
@@ -4305,7 +4304,7 @@ const TURN_MARKS = /<\|[^<>|\s]*\|?>|<\w+\|>/g; // its own marks for turns and p
 const NO_CHAT = "Das Sprachmodell Gemma 4 (7,5 GB) wurde nicht gefunden. Starte den Installer noch einmal und wähle es dort aus.";
 let chatModels = [], answering = null, chatLoaded = false;
 const chatModel = () => chatModels.includes(pageSettings.all.chatModel) ? pageSettings.all.chatModel : chatModels.find(x => /e4b/i.test(x)) ?? chatModels[0];
-const findChatModels = async () => { chatModels = (await installed("CLIPLoader", "clip_name")).filter(x => /(^|[\\/])gemma4_/i.test(x)); };
+const findChatModels = async () => { chatModels = (await offered("CLIPLoader", "clip_name")).filter(x => /(^|[\\/])gemma4_/i.test(x)); };
 function listChatModels() {
   $("chatModelBox").hidden = !chatModels.length;
   $("chatModel").replaceChildren(...chatModels.map(x => new Option(plainName(x), x)));
@@ -4416,8 +4415,12 @@ $("chatOpen").onclick = async () => {
   $("chat").showModal();
   $("chatLines").scrollTop = $("chatLines").scrollHeight;
   $("chatText").focus();
-  await findChatModels();
-  if (!chatJob) $("chatInfo").textContent = chatModels.length ? "" : NO_CHAT;
+  let said = "";
+  try {
+    await findChatModels();
+    if (!chatModels.length) said = NO_CHAT;
+  } catch (err) { said = err.message; }
+  if (!chatJob) $("chatInfo").textContent = said;
 };
 $("chatText").onkeydown = e => {
   if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;

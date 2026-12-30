@@ -3160,6 +3160,13 @@ def test_chat():
         page.wait_for_timeout(300)
         assert [x[1] for x in k.posts if x[0] == "/free"] == [{"unload_models": True}]
 
+        # A stopped program is not a missing model
+        page.route("**/api/object_info/CLIPLoader", lambda route: route.abort())
+        page.keyboard.press("Alt+c")
+        page.wait_for_function("document.querySelector('#chatInfo').textContent.includes('läuft nicht mehr')")
+        page.click("#chatClose")
+        page.unroute("**/api/object_info/CLIPLoader")
+
         # The description, first of a picture made from text, then of a photo
         k.answer = "Ein Strand"
         k.pictures["foto.png"] = png(64, 64)

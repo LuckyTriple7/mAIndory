@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.86.1.1] - 2026-12-30
+### Chat
+- Behoben: Der Chat und **Bild beschreiben** brachten mAIndory beim ersten Wort zum Absturz. Schuld war der Compiler von ComfyUI, ein Beschleuniger. Er ist jetzt für Gemma 4 aus, für Bilder bleibt er an.
+- Behoben: Lief mAIndory nicht mehr, meldete der Chat fälschlich, Gemma 4 sei nicht gefunden worden.
+
 ## [0.86.1.0] - 2026-12-30
 ### Installation
 - Neu: Der Installer lädt auf Wunsch **Krea 2 Turbo INT8**, die genauere Fassung von Krea 2 (12,6 GB).
