@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.2.3] - 2026-12-30
+### Tastenkürzel
+- Entfernt: **Alt+6** und **Alt+9**, dafür gibt es jetzt **Alt+M** und **Alt+E**.
+
 ## [0.84.2.2] - 2026-12-30
 ### Tastenkürzel
 - Neu: **Alt+M** springt zu **Meine Bilder**, **Alt+E** öffnet den Explorer. **Alt+6** und **Alt+9** gehen weiter.

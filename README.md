@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.84.2.2**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.84.2.3**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -277,10 +277,10 @@ Mit der Tastatur geht es auch:
 | **Alt+3** | Bildformat |
 | **Alt+4** | LoRAs |
 | **Alt+5** | Tools |
-| **Alt+M** oder **Alt+6** | Meine Bilder |
+| **Alt+M** | Meine Bilder |
 | **Alt+7** | Szenenkatalog |
 | **Alt+8** | Charakter erschaffen |
-| **Alt+E** oder **Alt+9** | Explorer für **Meine Bilder** |
+| **Alt+E** | Explorer für **Meine Bilder** |
 | **Alt+P** | private Ordner, LoRAs, Modelle und Presets aus- und einblenden |
 | **Strg+Enter** | Bild erstellen (im Formular) |
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |

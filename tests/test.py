@@ -5089,15 +5089,16 @@ def test_kopfleiste():
     with maindory() as k:
         page = k.page
         assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-4:] == ["Meine Bilder", "Explorer", "Szenen", "Charaktere"]
-        for key, window in (("Digit7", "catalog"), ("Digit8", "maker"), ("Digit9", "explorer"), ("e", "explorer")):
+        for key, window in (("Digit7", "catalog"), ("Digit8", "maker"), ("e", "explorer")):
             page.keyboard.press(f"Alt+{key}")
             page.wait_for_selector(f"#{window}[open]")
             page.click(f"#{window}Close")
         page.wait_for_function("!document.querySelector('#gallery').open")  # the explorer closes it a moment later
-        for key in ("Digit6", "m"):
-            page.evaluate("document.querySelector('#gallery').open = false")
+        for key in ("Digit6", "Digit9"):
             page.keyboard.press(f"Alt+{key}")
-            assert page.evaluate("document.querySelector('#gallery').open"), "the others still jump"
+        assert not page.evaluate("document.querySelector('#gallery').open || document.querySelector('#explorer').open"), "letters instead"
+        page.keyboard.press("Alt+m")
+        assert page.evaluate("document.querySelector('#gallery').open"), "the others still jump"
         # Started far down, the new picture comes into view
         page.set_viewport_size({"width": 1300, "height": 700})
         page.evaluate("() => { document.body.style.minHeight = '4000px'; scrollTo({ top: 3000, behavior: 'instant' }); }")
