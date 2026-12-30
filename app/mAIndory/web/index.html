@@ -704,8 +704,9 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #splash { width: min(440px, calc(100% - 32px)); background: #fff; outline: none; }
 #splash::backdrop { background: var(--page); }
 #splash > div { color-scheme: light; color: var(--text); text-align: center; }
-#splash img { display: block; width: 100%; height: auto; margin-bottom: 24px; }
+#splash img { display: block; width: 100%; height: auto; margin-bottom: 8px; }
 #splash p { margin: 0 0 8px; text-align: left; font-variant-numeric: tabular-nums; }
+#splash #splashVersion { min-height: 20px; margin-bottom: 24px; text-align: center; color: var(--second); } /* its place is kept, the number comes a moment later */
 #splash progress { display: block; width: 100%; height: 20px; margin-bottom: 16px; accent-color: #6d3bc7; }
 [hidden] { display: none !important; }
 </style>
@@ -713,6 +714,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <body>
 <dialog id="splash" tabindex="-1" aria-label="mAIndory startet"><div>
   <img src="logo.webp" width="960" height="633" alt="mAIndory">
+  <p id="splashVersion"></p>
   <p id="splashTotal">Gesamt</p>
   <progress id="splashAll" value="0" aria-labelledby="splashTotal"></progress>
   <p id="splashStep">mAIndory wird geladen …</p>
@@ -1480,7 +1482,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.84.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.84.2.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1552,6 +1554,7 @@ document.getElementById("splash").focus();
 <script src="listen.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+$("splashVersion").textContent = "Version " + $("version").textContent;
 let locked = false, working = false, hasRebalance = true, hasDuo = false, hasVary = false, hasLocal = false, hasFill = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const n = (class_type, inputs) => ({ class_type, inputs });

@@ -3445,6 +3445,7 @@ def test_startbildschirm():
         page.route("**/api/mAIndory/heads", lambda route: held.append(route))
         page.reload()
         page.wait_for_function("document.querySelector('#splashStep').textContent === 'Bilder werden eingelesen: 0 von 170'")
+        assert k.text("#splashVersion") == "Version " + page.text_content("#version")
         assert k.text("#splashTotal") == "Gesamt: Schritt 4 von 4" and page.evaluate("[splashAll.value, splashAll.max, splashBar.value, splashBar.max]") == [3, 4, 0, 170]
         page.wait_for_timeout(300)
         assert len(held) == 4 and len(held[0].request.post_data_json) == 40, "four at a time, each for many pictures"

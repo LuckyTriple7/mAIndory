@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.84.2.1] - 2026-12-30
+### Start
+- Neu: Das Startbild zeigt unter dem Logo die Version.
+
 ## [0.84.2.0] - 2026-12-30
 ### Bilder bearbeiten
 - Neu: Zwei Bilder zum Bearbeiten lassen sich tauschen, indem man eines mit der Maus auf das andere zieht. Aus dem zweiten wird das erste und umgekehrt. Text, Modell und gewähltes Bildformat bleiben.
