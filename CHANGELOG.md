@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.85.0.0] - 2026-12-30
+### Presets
+- Neu: Presets lassen sich in Kategorien einteilen. Ein Klick auf **Preset** zeigt zuerst nur die Kategorien, ein Klick auf eine Kategorie ihre Presets. Ohne Kategorien bleibt die Liste, wie sie war.
+- Neu: Unter **Kategorien** legst du Kategorien an, benennst sie um, löschst sie und hakst ihre Presets an. Auch unter **Bearbeiten** lässt sich die Kategorie wählen.
+- Neu: Eine Kategorie kann **Privat** sein. Alt+P blendet sie dann mit Namen und allen Presets darin aus.
+
+### Behoben
+- An einem anderen Gerät fehlte die LoRA-Auswahl in **Szenen** und **Charakter erschaffen**, sobald dort einmal die Einstellungen offen waren.
+
 ## [0.84.3.0] - 2026-12-30
 ### Helfer
 - Neu: Stürzt der Helfer ab oder wird er abgeschossen, startet er nach 10 Sekunden von selbst neu. Über **Helfer beenden** am Symbol bleibt er aus.

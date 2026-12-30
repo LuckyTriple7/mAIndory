@@ -61,7 +61,16 @@ textarea { display: block; min-height: 128px; resize: vertical; }
 #resume { width: auto; margin-bottom: 16px; }
 #setups { display: flex; flex-wrap: wrap; gap: 8px; }
 #setups label { flex-basis: 100%; margin: 0; }
-#sceneLists, #wildList, #setup { flex: 1 1 200px; width: auto; }
+#sceneLists, #wildList, #setup, #setupList { flex: 1 1 200px; width: auto; }
+#setupList { min-width: 0; }
+#setupList > div { left: 0; right: auto; max-height: min(60vh, 480px); padding: 8px; overflow-y: auto; }
+#setupList div summary, #setupList button { width: 100%; min-height: 36px; margin: 0; padding: 8px; border-radius: 8px; overflow-wrap: anywhere; }
+#setupList div summary:hover { background: var(--raised); }
+#setupList button { display: block; font-weight: 400; text-align: left; background: none; }
+#setupList button:hover { background: var(--raised); }
+#setupList details button { padding-left: 24px; }
+#setupList [aria-current] { font-weight: 600; }
+#setupList .shut { margin-right: 4px; }
 #listing .check { margin: 0; }
 ::placeholder { color: var(--second); opacity: 1; }
 input[type=file] { padding: 4px; color: var(--second); }
@@ -144,7 +153,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #likeInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #seriesWayInfo, #bodyPickInfo, #waistInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #groupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #likeInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #seriesWayInfo, #bodyPickInfo, #waistInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -603,11 +612,17 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #catalogActions, #sceneActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #sceneEdit { width: min(560px, calc(100% - 32px)); }
 #setupEdit { width: min(760px, 96vw); max-height: 96vh; }
+#groupEdit { width: min(560px, calc(100% - 32px)); max-height: 96vh; }
+#groupRows { max-height: 40vh; overflow-y: auto; border: 1px solid var(--hair); border-radius: 8px; }
+#groupRows label { margin: 0; padding: 8px 12px; cursor: pointer; }
+#groupRows label + label { border-top: 1px solid var(--hair); }
+#groupRows span { min-width: 0; overflow-wrap: anywhere; }
+#groupRows small { display: block; font-size: 13px; color: var(--second); }
 #setupParts details { margin-top: 16px; }
 #setupParts .takeRow button { flex: none; }
 #setupParts .takeRow ~ .takeRow textarea { min-height: 72px; }
-#setupForm > label { margin-top: 16px; }
-#setupActions { flex-wrap: wrap; position: sticky; bottom: -24px; padding: 12px 0; background: var(--page); }
+#setupForm > label, #groupForm > label { margin-top: 16px; }
+#setupActions, #groupActions { flex-wrap: wrap; position: sticky; bottom: -24px; padding: 12px 0; background: var(--page); }
 #finder { width: min(560px, calc(100% - 32px)); margin-top: 72px; padding: 16px; }
 #finderList { max-height: min(60vh, 480px); margin-top: 12px; overflow-y: auto; }
 #finderList div { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
@@ -625,7 +640,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
 #pickerList button[aria-pressed=true]::after { content: "✓"; position: absolute; top: 8px; right: 8px; width: 24px; border-radius: 12px; font-size: 14px; line-height: 24px; background: var(--accent); color: var(--on); }
 #pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
-#paintActions, #setupActions, #widenActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
+#paintActions, #setupActions, #groupActions, #widenActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -742,8 +757,8 @@ document.getElementById("splash").focus();
 <p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
 <main id="bench">
 <form id="form">
-  <label for="setup">Preset</label>
-  <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, die zwei Figuren, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupOpen" title="Presets ansehen, ändern, umbenennen und löschen" hidden>Bearbeiten</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
+  <label for="setup" id="setupLabel">Preset</label>
+  <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><details class="pick" id="setupList" hidden><summary id="setupShown" aria-labelledby="setupLabel setupShown"></summary><div></div></details><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, die zwei Figuren, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupOpen" title="Presets ansehen, ändern, umbenennen und löschen" hidden>Bearbeiten</button><button type="button" id="groupsOpen" title="Presets in Kategorien einteilen, auch in private" hidden>Kategorien</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
   <p id="setupInfo" role="status"></p>
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
@@ -1206,10 +1221,26 @@ document.getElementById("splash").focus();
   <form id="setupForm" novalidate>
     <label for="setupName">Name</label>
     <input id="setupName" required maxlength="80" autocomplete="off">
+    <label for="setupGroup">Kategorie</label>
+    <select id="setupGroup" autocomplete="off"></select>
     <label class="check" id="setupPrivateBox"><input type="checkbox" id="setupPrivate" autocomplete="off"> Privat, Alt+P blendet Privates aus und wieder ein</label>
     <div id="setupParts"></div>
     <p id="setupEditInfo" role="status"></p>
     <div id="setupActions"><button class="primary">Speichern</button><button id="setupUse">Speichern und laden</button><button type="button" id="setupCopy" title="Legt ein neues Preset mit den Werten dieses Fensters an, das vorhandene bleibt, wie es gespeichert ist">Kopieren</button><button type="button" id="setupDrop">Löschen</button><button type="button" id="setupClose">Schließen</button></div>
+  </form>
+</dialog>
+<dialog id="groupEdit" aria-labelledby="groupEditTitle">
+  <h2 id="groupEditTitle">Kategorien für Presets</h2>
+  <label for="groupPick">Kategorie</label>
+  <select id="groupPick" autocomplete="off"></select>
+  <form id="groupForm">
+    <label for="groupName">Name</label>
+    <input id="groupName" required maxlength="80" autocomplete="off">
+    <label class="check" id="groupPrivateBox"><input type="checkbox" id="groupPrivate" autocomplete="off"> Privat, gilt für alle Presets darin, auch für spätere. Alt+P blendet Privates aus und wieder ein</label>
+    <span class="fieldName" id="groupRowsTitle">Presets in dieser Kategorie</span>
+    <div id="groupRows" role="group" aria-labelledby="groupRowsTitle"></div>
+    <p id="groupInfo" role="status"></p>
+    <div id="groupActions"><button class="primary">Speichern</button><button type="button" id="groupDrop" title="Die Presets darin bleiben">Kategorie löschen</button><button type="button" id="groupClose">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="widener" aria-labelledby="widenTitle">
@@ -1258,12 +1289,12 @@ document.getElementById("splash").focus();
   <h2 id="settingsTitle">Einstellungen</h2>
   <form id="iniForm">
     <label for="iniBilder">Ordner für fertige Bilder</label>
-    <div class="pathRow"><input id="iniBilder" required autocomplete="off" spellcheck="false"><button type="button" class="pick" data-field="iniBilder" hidden>Ordner wählen …</button></div>
+    <div class="pathRow"><input id="iniBilder" required autocomplete="off" spellcheck="false"><button type="button" class="folderPick" data-field="iniBilder" hidden>Ordner wählen …</button></div>
     <label for="iniModelle">Zweiter Ordner für Modelle und LoRAs (optional)</label>
-    <div class="pathRow"><input id="iniModelle" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\KI\Modelle" aria-describedby="iniModelleInfo"><button type="button" class="pick" data-field="iniModelle" hidden>Ordner wählen …</button></div>
+    <div class="pathRow"><input id="iniModelle" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\KI\Modelle" aria-describedby="iniModelleInfo"><button type="button" class="folderPick" data-field="iniModelle" hidden>Ordner wählen …</button></div>
     <p id="iniModelleInfo">Zum Auslagern, zum Beispiel auf eine andere Festplatte. Der Ordner wird beim Speichern mit allen Unterordnern angelegt. Nach dem Neustart steht unter „Modelle und LoRAs ansehen“ neben jeder Datei ein Pfeil: → lagert sie aus, ← holt sie zurück.<br>Der erste Ordner bleibt immer: <b id="iniOwn"></b></p>
     <label for="iniArchiv">Archivordner (optional)</label>
-    <div class="pathRow"><input id="iniArchiv" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\mAIndory-Archiv" aria-describedby="iniArchivInfo"><button type="button" class="pick" data-field="iniArchiv" hidden>Ordner wählen …</button></div>
+    <div class="pathRow"><input id="iniArchiv" autocomplete="off" spellcheck="false" placeholder="zum Beispiel D:\mAIndory-Archiv" aria-describedby="iniArchivInfo"><button type="button" class="folderPick" data-field="iniArchiv" hidden>Ordner wählen …</button></div>
     <p id="iniArchivInfo">Für Bilder, die du behalten willst, aber nicht ständig brauchst. „Ins Archiv“ verschiebt sie hierher und verschlüsselt sie immer. Das Archiv wird erst gelesen, wenn du es öffnest. Denk bei deinem Backup auch an diesen Ordner.</p>
     <label for="iniSkySend">SkySend-Server zum Teilen (optional)</label>
     <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
@@ -1482,7 +1513,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.84.3.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.85.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1673,7 +1704,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     const values = await ask("settings");
     for (const name of INI) $("ini" + name).value = values[name] ?? "";
     $("iniBranch").value ||= "main"; // empty means the same
-    for (const button of document.querySelectorAll(".pick")) button.hidden = !values.choose;
+    for (const button of document.querySelectorAll(".folderPick")) button.hidden = !values.choose;
     showRestart(values.restart);
     shelf = values.Archiv;
     $("iniOwn").textContent = values.own ?? "ComfyUI\\models";
@@ -1709,7 +1740,7 @@ $("iniForm").onsubmit = e => {
 };
 let shelf = ""; // the archive as it is saved
 // Windows shows its own window for folders, because a browser never tells the path of one
-for (const button of document.querySelectorAll(".pick")) button.onclick = () => attempt("iniInfo", async () => {
+for (const button of document.querySelectorAll(".folderPick")) button.onclick = () => attempt("iniInfo", async () => {
   const field = $(button.dataset.field), title = document.querySelector(`label[for=${field.id}]`).textContent.replace(" (optional)", "");
   $("iniInfo").textContent = "Das Ordnerfenster von Windows ist offen.";
   const { path } = await ask("folder", { start: field.value.trim(), title });
@@ -2715,7 +2746,9 @@ function loraStore(file) {
   return store;
 }
 // What Alt+P hides, also after a restart: { folders, loras, models, setups: lists of names, hidden: true }. Only this page leaves it out, the files stay where they are
-const privacy = loraStore("private-folders.json"), marksOf = kind => privacy.all[kind] ?? [], isMarked = (kind, name) => marksOf(kind).includes(name), isOut = (kind, name) => !!privacy.all.hidden && isMarked(kind, name);
+const privacy = loraStore("private-folders.json"), marksOf = kind => privacy.all[kind] ?? [], isMarked = (kind, name) => marksOf(kind).includes(name), isOut = (kind, name) => !!privacy.all.hidden && (isMarked(kind, name) || kind === "setups" && inPrivate(name));
+// The categories of the presets: { name: { private: true or false, presets: names } }. A preset stands in one at most
+const setupGroups = loraStore("setup-groups.json"), setupGroupOf = name => Object.keys(setupGroups.all).find(x => setupGroups.all[x].presets.includes(name)) ?? "", inPrivate = name => !!setupGroups.all[setupGroupOf(name)]?.private;
 const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="privat"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const lockSign = (kind, name) => isMarked(kind, name) ? [Object.assign(document.createElement("span"), { className: "shut", innerHTML: LOCK })] : [];
 const setMark = (kind, name, on) => privacy.change(all => { all[kind] = [...(all[kind] ?? []).filter(x => x !== name), ...on ? [name] : []]; }).then(() => otherWindows.postMessage(""));
@@ -4496,8 +4529,9 @@ function showTriggers(dialog) {
 $("catalogTriggers").oninput = $("catalogWho").oninput = () => showTriggers($("catalog"));
 $("makerTriggers").oninput = () => { rememberMaker(); showPerson(); };
 for (const box of document.querySelectorAll(".pick")) {
-  box.closest("dialog").addEventListener("pointerdown", e => { if (!box.contains(e.target)) box.open = false; });
-  box.closest("dialog").addEventListener("keydown", e => {
+  const around = box.closest("dialog") ?? document;
+  around.addEventListener("pointerdown", e => { if (!box.contains(e.target)) box.open = false; });
+  around.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !box.open) return;
     e.preventDefault(); // only the list, not the window
     box.open = false;
@@ -5726,14 +5760,43 @@ async function fileSettings(file, g) {
 }
 
 const setups = loraStore("setups.json"), SETUP_FIELDS = ["style", "format", "size", "count", "width", "height"], PROMPT_FIELDS = ["scene", "scenes", "random"];
+const nameOrder = (a, b) => a.localeCompare(b, "de", { numeric: true });
 let shownSetup = "";
 function showSetups(name = "") {
-  const names = Object.keys(setups.all).filter(x => !isOut("setups", x));
-  $("setup").replaceChildren(new Option("Kein Preset", ""), ...names.sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
+  const names = Object.keys(setups.all).filter(x => !isOut("setups", x)).sort(nameOrder);
+  $("setup").replaceChildren(new Option("Kein Preset", ""), ...names.map(x => new Option(x, x)));
   $("setup").value = shownSetup = names.includes(name) ? name : "";
   $("setupDelete").hidden = !$("setup").value;
-  $("setupOpen").hidden = !names.length;
+  $("setupOpen").hidden = $("groupsOpen").hidden = !names.length;
+  showSetupList(names);
 }
+// Without categories the select is enough. With them it only holds the value, and this list opens one category at a time
+function showSetupList(names) {
+  const list = $("setupList"), used = [...new Set(names.map(setupGroupOf))].sort((a, b) => !a - !b || nameOrder(a, b)); // "" is none and comes last
+  const line = (name, text = name) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: text, onclick() {
+      list.open = false;
+      $("setupShown").focus();
+      $("setup").value = name;
+      $("setup").onchange();
+    } });
+    if (name === shownSetup) button.ariaCurrent = "true";
+    return button;
+  };
+  list.hidden = !used.some(Boolean);
+  $("setup").hidden = !list.hidden;
+  list.open = false;
+  $("setupShown").textContent = shownSetup || "Kein Preset";
+  list.lastElementChild.replaceChildren(line("", "Kein Preset"), ...used.map(group => {
+    const box = document.createElement("details"), head = document.createElement("summary"), inside = names.filter(x => setupGroupOf(x) === group);
+    box.name = "setupGroup"; // the browser closes the others
+    if (setupGroups.all[group]?.private) head.append(Object.assign(document.createElement("span"), { className: "shut", innerHTML: LOCK }));
+    head.append(`${group || "Ohne Kategorie"} (${inside.length})`);
+    box.append(head, ...inside.map(x => line(x)));
+    return box;
+  }));
+}
+$("setupList").ontoggle = () => { if (!$("setupList").open) for (const box of $("setupList").querySelectorAll("details")) box.open = false; };
 async function changeSetups(edit, name, done) { // returns whether it worked
   try {
     await setups.change(edit);
@@ -5745,8 +5808,7 @@ async function changeSetups(edit, name, done) { // returns whether it worked
 $("setup").onchange = async () => {
   const name = $("setup").value, x = setups.all[name], notes = [], same = y => y?.prompt && PROMPT_FIELDS.every(id => $(id).value.trim() === y.prompt[id]);
   if (x?.prompt && PROMPT_FIELDS.some(id => $(id).value.trim()) && !Object.values(setups.all).some(same) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return showSetups(shownSetup);
-  shownSetup = name;
-  $("setupDelete").hidden = !x;
+  showSetups(name);
   $("setupInfo").textContent = "";
   if (!x) return;
   $("setupPrompt").checked = !!x.prompt; // so saving it again keeps it that way
@@ -5795,7 +5857,16 @@ $("setupDelete").onclick = async () => {
   if (confirm(`Preset „${name}“ löschen? Die Felder bleiben, wie sie sind.`) && await changeSetups(all => { delete all[name]; }, "", "Gelöscht.")) dropSetupMark(name);
 };
 // The same fields once more in a window, so a preset can be changed without loading it
-const dropSetupMark = name => { if (isMarked("setups", name)) setMark("setups", name, false).catch(() => {}); }; // a mark without its preset does no harm
+const dropSetupMark = name => { // a mark without its preset does no harm
+  if (isMarked("setups", name)) setMark("setups", name, false).catch(() => {});
+  if (setupGroupOf(name)) placeSetup(name, "").catch(() => {});
+};
+const placeSetup = (name, group) => setupGroups.change(all => {
+  if (group && !all[group]) throw new Error(); // deleted in another window
+  for (const x of Object.values(all)) x.presets = x.presets.filter(y => y !== name);
+  if (group) all[group].presets.push(name);
+}).then(() => otherWindows.postMessage(""));
+const openGroups = () => Object.keys(setupGroups.all).filter(x => !(privacy.all.hidden && setupGroups.all[x].private)).sort(nameOrder);
 let readSetup = null, setupDirty = false;
 const leaveSetup = () => !setupDirty || confirm("Die Änderungen an diesem Preset sind noch nicht gespeichert. Verwerfen?");
 function editSetup(name) {
@@ -5864,6 +5935,8 @@ function editSetup(name) {
   fit();
   $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
   $("setupPick").value = $("setupName").value = name;
+  $("setupGroup").replaceChildren(option("Ohne Kategorie", ""), ...openGroups().map(y => option(setupGroups.all[y].private ? `${y} (privat)` : y, y)));
+  $("setupGroup").value = setupGroupOf(name);
   $("setupPrivateBox").hidden = !!privacy.all.hidden;
   $("setupPrivate").checked = isMarked("setups", name);
   setupDirty = false;
@@ -5886,7 +5959,7 @@ function editSetup(name) {
   };
 }
 $("setupOpen").onclick = async () => {
-  await Promise.all([lorasReady, samplersReady, setups.load().catch(() => {}), stages.load().catch(() => {})]);
+  await Promise.all([lorasReady, samplersReady, setups.load().catch(() => {}), setupGroups.load().catch(() => {}), stages.load().catch(() => {})]);
   showSetups($("setup").value);
   const names = [...$("setup").options].slice(1).map(o => o.value);
   if (!names.length) return; // deleted in another window
@@ -5914,7 +5987,9 @@ $("setupForm").onsubmit = async e => {
   if (other && isOut("setups", other)) { info.textContent = `Ein Preset „${other}“ gibt es schon.`; return; }
   if (other && !confirm(`„${other}“ gibt es schon. Überschreiben?`)) return;
   name = other ?? name;
-  const shown = $("setup").value, loaded = [old, name].includes(shown), secret = $("setupPrivate").checked;
+  const shown = $("setup").value, loaded = [old, name].includes(shown), secret = $("setupPrivate").checked, group = $("setupGroup").value;
+  try { if (setupGroupOf(name) !== group) await placeSetup(name, group); } // first, so one in a private category is never in the open
+  catch { info.textContent = "Das Preset konnte nicht gespeichert werden. Gibt es die Kategorie noch, und läuft das Programm noch?"; return; }
   const saved = await changeSetups(all => { delete all[old]; all[name] = next; }, loaded ? name : shown, loaded && !load ? "Gespeichert. Im Formular stehen noch die Werte von vorher." : "Gespeichert.");
   info.textContent = $("setupInfo").textContent;
   if (!saved) return;
@@ -5930,14 +6005,16 @@ $("setupForm").onsubmit = async e => {
 };
 // What the window shows becomes a preset of its own, the old one stays as it was saved
 $("setupCopy").onclick = async () => {
-  const next = readSetup(), old = $("setupPick").value, info = $("setupEditInfo"), secret = $("setupPrivate").checked;
+  const next = readSetup(), old = $("setupPick").value, info = $("setupEditInfo"), secret = $("setupPrivate").checked, group = $("setupGroup").value;
   if (!next) return;
   await setups.load().catch(() => {}); // changeSetups reports it
   const taken = new Set(Object.keys(setups.all).map(x => x.toLowerCase())), base = old.replace(/ \(Kopie(?: \d+)?\)$/, "").slice(0, 66).trim();
   let name = `${base} (Kopie)`;
   for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} (Kopie ${i})`;
-  try { if (secret) await setMark("setups", name, true); } // first, so a private one is never in the open
-  catch { info.textContent = "Das Preset konnte nicht kopiert werden. Läuft das Programm noch?"; return; }
+  try { // first, so a private one is never in the open
+    if (secret) await setMark("setups", name, true);
+    if (setupGroupOf(name) !== group) await placeSetup(name, group);
+  } catch { info.textContent = "Das Preset konnte nicht kopiert werden. Gibt es die Kategorie noch, und läuft das Programm noch?"; return; }
   const saved = await changeSetups(all => { all[name] = next; }, $("setup").value, `Kopiert. „${old}“ ist unverändert.`);
   info.textContent = $("setupInfo").textContent;
   if (!saved) return;
@@ -5959,6 +6036,78 @@ $("setupDrop").onclick = async () => {
 };
 $("setupEdit").oncancel = e => { if (e.target === $("setupEdit") && !leaveSetup()) e.preventDefault(); };
 $("setupClose").onclick = () => { if (leaveSetup()) $("setupEdit").close(); };
+// The categories are made, filled and deleted in a window of their own
+let editedGroup = "", groupDirty = false; // "" is a new one
+const leaveGroup = () => !groupDirty || confirm("Die Änderungen an dieser Kategorie sind noch nicht gespeichert. Verwerfen?");
+function editGroup(name) {
+  $("groupPick").replaceChildren(new Option("Neue Kategorie …", ""), ...openGroups().map(x => new Option(x, x)));
+  $("groupPick").value = $("groupName").value = editedGroup = name;
+  $("groupPrivateBox").hidden = !!privacy.all.hidden;
+  $("groupPrivate").checked = !!setupGroups.all[name]?.private;
+  $("groupDrop").hidden = !name;
+  $("groupRows").replaceChildren(...[...$("setup").options].slice(1).map(({ value }) => {
+    const row = Object.assign(document.createElement("label"), { className: "check" }), text = document.createElement("span"), now = setupGroupOf(value);
+    text.append(value);
+    if (now && now !== name) text.append(Object.assign(document.createElement("small"), { textContent: `jetzt in „${now}“` }));
+    row.append(Object.assign(document.createElement("input"), { type: "checkbox", value, checked: !!now && now === name, autocomplete: "off" }), text);
+    return row;
+  }));
+  groupDirty = false;
+}
+$("groupsOpen").onclick = async () => {
+  await Promise.all([setups.load().catch(() => {}), setupGroups.load().catch(() => {})]); // saving reports it
+  showSetups($("setup").value);
+  if (!$("setup").options[1]) return; // deleted in another window
+  $("groupInfo").textContent = "";
+  editGroup(setupGroupOf($("setup").value) || openGroups()[0] || "");
+  $("groupEdit").showModal();
+};
+$("groupPick").onchange = () => {
+  if (!leaveGroup()) { $("groupPick").value = editedGroup; return; }
+  $("groupInfo").textContent = "";
+  editGroup($("groupPick").value);
+};
+$("groupForm").oninput = () => { groupDirty = true; };
+$("groupForm").onsubmit = async e => {
+  e.preventDefault();
+  const old = editedGroup, name = $("groupName").value.trim().replace(/\s+/g, " "), secret = $("groupPrivate").checked, info = $("groupInfo");
+  const boxes = [...$("groupRows").querySelectorAll("input")], listed = boxes.map(x => x.value), wanted = boxes.filter(x => x.checked).map(x => x.value);
+  if (!name) { info.textContent = "Gib der Kategorie einen Namen."; return; }
+  let wrong = "Die Kategorie konnte nicht gespeichert werden. Läuft das Programm noch?";
+  const refuse = text => { wrong = text; throw new Error(); };
+  try {
+    await setupGroups.change(all => {
+      const before = all[old];
+      if (old && !before) refuse("Diese Kategorie wurde in einem anderen Fenster gelöscht oder umbenannt.");
+      delete all[old];
+      const taken = ["Ohne Kategorie", ...Object.keys(all)].find(x => x.toLowerCase() === name.toLowerCase());
+      if (taken) refuse(`Eine Kategorie „${taken}“ gibt es schon.`);
+      for (const x of Object.values(all)) x.presets = x.presets.filter(y => !wanted.includes(y));
+      // Hidden presets are not in the list and stay where they are
+      all[name] = { private: secret, presets: [...(before?.presets ?? []).filter(x => !listed.includes(x)), ...wanted] };
+    });
+  } catch { info.textContent = wrong; return; }
+  otherWindows.postMessage("");
+  showSetups($("setup").value);
+  editGroup(name);
+  info.textContent = "Gespeichert.";
+};
+$("groupDrop").onclick = async () => {
+  const name = editedGroup, info = $("groupInfo");
+  try {
+    await setupGroups.load();
+    const { private: secret, presets } = setupGroups.all[name] ?? { presets: [] };
+    if (!confirm(`Kategorie „${name}“ löschen? Die Presets darin bleiben${secret ? " und werden einzeln als privat markiert" : ""}.`)) return;
+    if (secret) await privacy.change(all => { all.setups = [...new Set([...all.setups ?? [], ...presets])]; }); // first, so nothing comes to light
+    await setupGroups.change(all => { delete all[name]; });
+  } catch { info.textContent = "Die Kategorie konnte nicht gelöscht werden. Läuft das Programm noch?"; return; }
+  otherWindows.postMessage("");
+  showSetups($("setup").value);
+  editGroup(openGroups()[0] ?? "");
+  info.textContent = "Gelöscht.";
+};
+$("groupEdit").oncancel = e => { if (e.target === $("groupEdit") && !leaveGroup()) e.preventDefault(); };
+$("groupClose").onclick = () => { if (leaveGroup()) $("groupEdit").close(); };
 setups.load().then(async () => { await knowPrivate(); showSetups(); }).catch(() => {}); // saving reports it
 
 let pictures = [], current = 0, shownPerson = null, shownSettings = null, shownCut = null;
@@ -7582,6 +7731,8 @@ const GOALS = [
   ["Modell bewerten", "Formular", "stern gut testen aussortieren ausmisten kreuz", "modelMark"],
   ["Modelle und LoRAs ansehen", "Fenster", "übersicht auslagern löschen umbenennen bewerten stern aussortieren", "browserOpen"],
   ["Preset auswählen", "Formular", "vorlage laden speichern", "setup"],
+  ["Preset auswählen", "Formular", "vorlage laden speichern kategorie", "setupList"], // only one of the two is in sight
+  ["Kategorien für Presets", "Fenster", "vorlage ordnen einteilen gruppe privat", "groupsOpen"],
   ["Presets bearbeiten", "Fenster", "vorlage umbenennen kopieren duplizieren löschen", "setupOpen"],
   ["Prompt verfeinern", "Formular", "sprachmodell ausschreiben verbessern", "refine"],
   ["Szenen, eine pro Zeile", "Formular", "szenenliste mehrere", "scenesFold"],
@@ -7852,7 +8003,7 @@ let privacyKnown = null;
 // Before any list of pictures is shown. If it cannot be read, better no pictures than private ones
 const knowPrivate = () => privacyKnown ??= (async () => {
   try {
-    await privacy.load();
+    await Promise.all([privacy.load(), setupGroups.load()]);
     showDiscreet();
     await folders.load().catch(err => { if (privacy.all.hidden) throw err; });
     readPlaced();
@@ -8171,7 +8322,7 @@ function askStart(then = null) {
   $("reveal").showModal();
 }
 async function hidePrivate() {
-  if (!["folders", "loras", "models", "setups"].some(kind => marksOf(kind).length)) throw new Error("Noch ist nichts als privat markiert. Das geht bei Ordnern im Explorer, bei LoRAs und Modellen mit dem Stift daneben und bei Presets mit „Bearbeiten“.");
+  if (!["folders", "loras", "models", "setups"].some(kind => marksOf(kind).length) && !Object.values(setupGroups.all).some(x => x.private)) throw new Error("Noch ist nichts als privat markiert. Das geht bei Ordnern im Explorer, bei LoRAs und Modellen mit dem Stift daneben und bei Presets mit „Bearbeiten“ oder „Kategorien“.");
   privacy.all = { ...privacy.all, hidden: true };
   await showPrivacy(); // before it is saved: someone may already be looking
   try { await privacy.change(all => { all.hidden = true; }); } catch { throw new Error("Das ließ sich nicht speichern. Nach dem Neuladen wäre wieder alles zu sehen. Läuft das Programm noch?"); }
@@ -8202,7 +8353,7 @@ $("reveal").onclose = () => { $("revealPassword").value = ""; };
 // The text of a private preset, while it is out of sight
 let putAside = null;
 function showSecrets() {
-  const secret = privacy.all.hidden && isMarked("setups", shownSetup) && setups.all[shownSetup]?.prompt, fill = texts => {
+  const secret = isOut("setups", shownSetup) && setups.all[shownSetup]?.prompt, fill = texts => {
     PROMPT_FIELDS.forEach((id, i) => { $(id).value = texts[i] ?? ""; });
     chooseList("");
     clearRefined();
@@ -8255,7 +8406,7 @@ async function showPrivacy() {
 // Everything outside the overview that could still show a hidden picture or name
 function clearPrivate() {
   const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
-  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit"]) if ($(id).open) $(id).close(); // they list names
+  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "taker", "setupEdit", "groupEdit"]) if ($(id).open) $(id).close(); // they list names
   $("notes").hidden = true;
   $("defaultInfo").textContent = "";
   // What a picture was made with; read again it says "Private LoRA"

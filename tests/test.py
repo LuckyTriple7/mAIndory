@@ -3041,6 +3041,92 @@ def test_preset_editor():
         assert saved() == {} and page.is_hidden("#setupOpen")
 
 
+def test_preset_kategorien():
+    """Presets in categories: a list that opens one at a time, and a private category hides all that is in it."""
+    with maindory() as k:
+        page, press, groups, private = k.page, k.page.keyboard.press, "/userdata/setup-groups.json", "/userdata/private-folders.json"
+        page.evaluate("window.confirm = () => true")
+        for name in ("Düne", "Gesicht", "Welle"):
+            page.fill("#scene", "Text " + name)
+            page.evaluate("name => { window.prompt = () => name; }", name)
+            page.click("#setupSave")
+            page.wait_for_function("name => shownSetup === name", arg=name)
+        before = json.dumps(k.stored["/userdata/setups.json"])
+        assert page.is_visible("#setup") and page.is_hidden("#setupList"), "without categories as it always was"
+
+        def group(name, *presets, secret=False):
+            page.select_option("#groupPick", "")
+            page.fill("#groupName", name)
+            page.set_checked("#groupPrivate", secret)
+            for x in presets:
+                page.check(f'#groupRows input[value="{x}"]')
+            page.click("#groupForm .primary")
+            k.wait_text("#groupInfo", "Gespeichert")
+        page.click("#groupsOpen")
+        group("Strand", "Düne", "Welle")
+        group("Geheimfach", "Welle", secret=True)
+        assert k.stored[groups] == {"Strand": {"private": False, "presets": ["Düne"]}, "Geheimfach": {"private": True, "presets": ["Welle"]}}, k.stored[groups]
+        assert json.dumps(k.stored["/userdata/setups.json"]) == before
+        for name in ("strand", "ohne kategorie"):
+            page.select_option("#groupPick", "")
+            page.fill("#groupName", name)
+            page.click("#groupForm .primary")
+            k.wait_text("#groupInfo", "gibt es schon")
+        page.click("#groupClose")
+
+        # First only the categories, then what is in one of them
+        heads = lambda: [x.strip() for x in page.locator("#setupList details > summary").all_inner_texts()]
+        entry = lambda name: page.locator("#setupList button", has_text=name)
+        assert page.is_hidden("#setup") and k.text("#setupShown") == "Welle"
+        page.click("#setupShown")
+        assert heads() == ["Geheimfach (1)", "Strand (1)", "Ohne Kategorie (1)"] and entry("Düne").is_hidden()
+        page.locator("#setupList details > summary").nth(1).click()
+        entry("Düne").click()
+        k.wait_text("#setupInfo", "Geladen")
+        assert k.value("#scene") == "Text Düne" and k.text("#setupShown") == "Düne" and page.locator("#setupList[open]").count() == 0
+        page.click("#setupShown")
+        assert entry("Düne").is_hidden()
+        press("Escape")
+        assert page.locator("#setupList[open]").count() == 0
+
+        # Hidden with its name and the text of the loaded one, although no preset is marked itself
+        page.evaluate("$('setup').value = 'Welle', $('setup').onchange()")
+        k.wait_text("#setupInfo", "Geladen")
+        press("Alt+p")
+        page.wait_for_function("privacy.all.hidden && !$('scene').value")
+        assert heads() == ["Strand (1)", "Ohne Kategorie (1)"] and k.text("#setupShown") == "Kein Preset"
+        page.click("#groupsOpen")
+        assert page.locator("#groupPick option").all_inner_texts() == ["Neue Kategorie …", "Strand"] and page.is_hidden("#groupPrivate") and page.locator('#groupRows input[value="Welle"]').count() == 0
+        page.select_option("#groupPick", "")
+        page.fill("#groupName", "geheimfach")
+        page.click("#groupForm .primary")
+        k.wait_text("#groupInfo", "gibt es schon")
+        page.click("#groupClose")
+        press("Alt+p")
+        page.wait_for_function("!privacy.all.hidden && $('scene').value === 'Text Welle'")
+
+        # Another name stays in the category, a copy too
+        page.click("#setupOpen")
+        assert k.value("#setupGroup") == "Geheimfach"
+        page.click("#setupCopy")
+        k.wait_text("#setupEditInfo", "Kopiert")
+        page.fill("#setupName", "Brandung")
+        page.click("#setupForm .primary")
+        k.wait_text("#setupEditInfo", "Gespeichert")
+        page.wait_for_function("setupGroups.all.Geheimfach.presets.join() === 'Welle,Brandung'")
+        page.select_option("#setupGroup", "Strand")
+        page.click("#setupForm .primary")
+        page.wait_for_function("setupGroups.all.Strand.presets.join() === 'Düne,Brandung' && !setupDirty")
+        page.click("#setupClose")
+
+        # A deleted private category leaves its presets private
+        page.click("#groupsOpen")
+        page.select_option("#groupPick", "Geheimfach")
+        page.click("#groupDrop")
+        k.wait_text("#groupInfo", "Gelöscht")
+        assert k.stored[private]["setups"] == ["Welle"] and list(k.stored[groups]) == ["Strand"] and "Welle" in k.stored["/userdata/setups.json"]
+
+
 def test_nebeneinander():
     """Two ticked pictures large side by side; enlarged, both show the same spot."""
     with maindory() as k:
@@ -5720,7 +5806,7 @@ def test_zahnrad():
         # The archive counts at once, its buttons too
         page.fill("#iniBilder", "D:\\Bilder")
         k.chosen = "F:\\Archiv"
-        page.click('.pick[data-field="iniArchiv"]')
+        page.click('.folderPick[data-field="iniArchiv"]')
         k.wait_text("#iniInfo", "Jetzt noch auf „Speichern“")
         assert k.value("#iniArchiv") == "F:\\Archiv" and k.posts[-1] == ("folder", {"start": "", "title": "Archivordner"})
         page.click("#iniSave")
@@ -5728,11 +5814,11 @@ def test_zahnrad():
         assert page.is_hidden("#restartAsk") and page.is_hidden("#restartHint") and page.evaluate("hasArchive")
         # Closed without a choice, already open elsewhere
         k.chosen = ""
-        page.click('.pick[data-field="iniBilder"]')
+        page.click('.folderPick[data-field="iniBilder"]')
         page.wait_for_function("!document.querySelector('#iniInfo').textContent")
         assert k.value("#iniBilder") == "D:\\Bilder"
         k.chosen = None
-        page.click('.pick[data-field="iniModelle"]')
+        page.click('.folderPick[data-field="iniModelle"]')
         k.wait_text("#iniInfo", "schon offen")
         # What needs a restart says so, and goes on saying it
         page.fill("#iniBilder", " E:\\Neu ")
@@ -5762,7 +5848,7 @@ def test_zahnrad():
         k.choose = False
         page.click("#settingsOpen")
         page.wait_for_function("document.querySelector('#iniBilder').value")
-        assert page.is_hidden("#restartHint") and not page.locator(".pick:visible").count()
+        assert page.is_hidden("#restartHint") and not page.locator(".folderPick:visible").count()
         k.errors.clear()  # the browser itself reports the refused ones
 
 
