@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.79.0.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: **Krea 2 Best Practice** arbeitet jetzt mit 3 Bildern der Figur: Gesicht, ganzer Körper und neu **Bild vom Oberkörper**. Jedes neue Bild entsteht aus genau einem davon.
+- Behoben: Bei **Krea 2 Best Practice** war die Figur doppelt zu sehen. Ursache war das zusammengesetzte Bild aus Porträt und ganzem Körper, das es nicht mehr gibt. Trainingsläufe aus 0.77 und 0.78 damit bitte neu beginnen.
+
 ## [0.78.0.1] - 2026-12-30
 ### Szenen
 - Geändert: Steht beim Start aus dem Fenster **Szenen** noch etwas bei Prompt oder Szenen, kommt jetzt immer ein Hinweis, und beide Felder werden geleert, bevor die neuen Szenen hineinkommen. Bisher fehlte der Hinweis, wenn der Inhalt schon aus diesem Fenster stammte.
