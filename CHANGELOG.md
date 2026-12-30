@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.91.0.1] - 2026-12-31
+### Einstellungen
+- Geändert: Bei den neuen Versionen und den beiden Turbo-Schaltern stehen nur noch kurze Auswahltexte.
+
 ## [0.91.0.0] - 2026-12-31
 ### Einstellungen
 - Neu: Im Zahnrad gibt es **Turbo für Gemma im Chat**. Er schaltet den Beschleuniger wieder ein, mit dem der Chat abgestürzt ist, nur zum Testen und am Anfang aus.

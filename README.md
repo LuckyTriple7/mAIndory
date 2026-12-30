@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.91.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.91.0.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -157,7 +157,7 @@ Verschlüsselung=aus
 | `SkySend` | optional, siehe [Bilder per Link teilen](#bilder-per-link-teilen-optional) | leer, also aus |
 | `Branch` | Zweig auf GitHub, nach dem sich die Suche nach neuen Versionen und die Links in der Hilfe richten: `main` (stabil) oder `dev` (das Neueste) | wie die geladene ZIP-Datei, sonst `main` |
 | `Turbo` | `an` oder `aus`: ein neuer Beschleuniger von ComfyUI (`--fast diffusion_graphs`) für Krea 2 und Qwen Image 2.1. Er wirkt nur auf die Teile des Modells, die ganz im VRAM liegen. Bei Abstürzen oder seltsamen Bildern wieder ausschalten | `aus` |
-| `GemmaTurbo` | `an` oder `aus`: der Beschleuniger von ComfyUI für Gemma 4 im Chat. Nur zum Testen, damit ist mAIndory schon abgestürzt | `aus` |
+| `GemmaTurbo` | `an` oder `aus`: der Beschleuniger von ComfyUI für Gemma 4 im Chat. Damit ist mAIndory schon abgestürzt | `aus` |
 | `Verschlüsselung` | `an` oder `aus`, bitte über das Zahnrad ändern, siehe [Bilder verschlüsseln](#bilder-verschlüsseln-optional) | `aus` |
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und mAIndory neu starten. Der Archivordner gilt sofort, wenn er im Zahnrad gespeichert wird.
