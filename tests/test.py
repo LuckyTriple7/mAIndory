@@ -2181,7 +2181,7 @@ def test_ganzer_koerper():
         assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
         lines = k.value("#scenes").split("\n")
         assert len(set(lines)) == 7 and all(x.startswith("full body") for x in lines)
-        assert all("fitted" in x and "trousers" in x for x in lines) and not any(x in k.value("#scenes") for x in ("briefs", "no shirt", "barefoot", "[", "undefined")) and "adult" not in k.value("#scene")
+        assert all("fitted" in x and "trousers" in x for x in lines) and not any(x in k.value("#scenes") for x in ("briefs", "no shirt", "barefoot", "shoes", "[", "undefined")) and "adult" not in k.value("#scene")
         page.fill("#scene", k.value("#scene").replace("Plain clothes", "The person is an adult man. Plain clothes"))  # as with underwear and in older runs
         page.fill("#scenes", lines[0])
         for model in (KREA, FLUX, KLEIN, QWEN):

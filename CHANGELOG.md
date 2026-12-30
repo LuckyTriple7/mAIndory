@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.73.2.0] - 2026-12-30
+### Trainingsbilder
+- Behoben: Bei **Körper rundherum** trug die Figur manchmal zwei verschiedene Schuhe. Es bleiben jetzt die vom Vorlagenbild.
+
 ## [0.73.1.0] - 2026-12-30
 ### Trainingsbilder
 - Beim Prüfen sind Bilder, auf denen der Kopf fehlt oder am Rand klebt, jetzt deutlich rot umrandet.

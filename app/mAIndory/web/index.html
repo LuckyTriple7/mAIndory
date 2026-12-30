@@ -1445,7 +1445,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.73.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.73.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7004,9 +7004,9 @@ const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray
   "full body from head to feet, seen from the side, walking, neutral expression, [set black], barefoot, plain white background, even studio light",
   "full body from head to feet, sitting on a wooden stool, hands on the knees, calm expression, [set gray], barefoot, plain beige background, soft studio light",
   "full body from head to feet, standing, both arms stretched overhead, eyes on the window, [set dark red], barefoot, in a bright bedroom, morning light"];
-// Every side of the whole figure, so the proportions are learned. In close-fitting clothes: undressing a dressed original left parts of its clothes on. No close views of the body: a LoRA trained with pictures without a head leaves it out later
+// Every side of the whole figure, so the proportions are learned. In close-fitting clothes: undressing a dressed original left parts of its clothes on. No word about shoes: other ones than on the original came out as one of each. No close views of the body: a LoRA trained with pictures without a head leaves it out later
 const AROUND = ["seen from the front", "three-quarter view, turned to the left", "three-quarter view, turned to the right", "side view, facing left", "side view, facing right", "seen from behind", "three-quarter view from behind"]
-  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, wearing a fitted ${["gray", "black", "dark green", "navy blue", "dark red", "light blue", "beige"][i]} T-shirt, slim ${["black", "gray", "navy blue"][i % 3]} trousers and black shoes, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
+  .map((view, i) => `full body from head to feet, ${view}, standing straight, arms relaxed at the sides, neutral expression, wearing a fitted ${["gray", "black", "dark green", "navy blue", "dark red", "light blue", "beige"][i]} T-shirt, slim ${["black", "gray", "navy blue"][i % 3]} trousers, plain ${["light gray", "white", "beige"][i % 3]} background, even studio light`);
 const wearing = (scene, figure) => scene.replace(/\[set (.+?)\]/, (_, color) => figure === "woman" ? `wearing a plain ${color} bra and matching briefs` : `no shirt, wearing plain ${color} boxer briefs`);
 const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
   "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
