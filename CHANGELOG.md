@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.73.1.0] - 2026-12-30
+### Trainingsbilder
+- Beim Prüfen sind Bilder, auf denen der Kopf fehlt oder am Rand klebt, jetzt deutlich rot umrandet.
+
 ## [0.73.0.0] - 2026-12-30
 ### Trainingsbilder
 - **Körper rundherum** zeigt die Figur jetzt in eng anliegender Kleidung statt in Unterwäsche. War sie auf dem Vorlagenbild angezogen, blieben manchmal ein Hosenbein, ein Schuh oder das T-Shirt übrig.

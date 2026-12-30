@@ -2025,13 +2025,14 @@ def test_trainingsbilder():
             assert text in k.text("#trainRows"), state
             page.fill("#trainName", "Figur")
             if state == "edge":
-                assert "Auf 1 Bild fehlt der Kopf" in k.text("#trainHeads")
+                border = lambda: page.eval_on_selector("#trainRows > div", "x => getComputedStyle(x).borderTopWidth")
+                assert "Auf 1 Bild fehlt der Kopf" in k.text("#trainHeads") and border() == "3px"
                 posts = len(k.posts)
                 page.click("#trainSave")
                 asked = page.evaluate("asked")
                 assert len(asked) == 1 and "Trotzdem speichern?" in asked[0] and len(k.posts) == posts and "Speichere" not in k.text("#trainInfo")
                 page.click("#trainRows .picked button")
-            assert k.text("#trainHeads") == "", "left out, or a thing without a head"
+            assert border() == "0px" and k.text("#trainHeads") == "", "left out, or a thing without a head"
             page.click("#trainClose")
 
 

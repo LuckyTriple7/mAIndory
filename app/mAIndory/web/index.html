@@ -464,6 +464,9 @@ dialog::backdrop { background: #0009; }
 #trainRows p { margin: 0; font-size: 13px; color: var(--second); }
 #trainRows p:empty, #trainHeads:empty { display: none; }
 #trainRows .out :is(img, textarea) { opacity: .35; }
+/* As in headProblem(): without any head at all it is no figure */
+#trainRows:has(> [data-head=ok], > [data-head=edge]) > :is([data-head=none], [data-head=edge]):not(.out) { --bad: light-dark(#b3261e, #ff8a80); padding: 8px; border: 3px solid var(--bad); border-radius: 12px; }
+#trainRows > :is([data-head=none], [data-head=edge]) .side p:last-child { font-weight: 600; color: var(--bad, var(--second)); }
 #trainRows .out .picked svg { transform: rotate(45deg); } /* the cross becomes a plus */
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
@@ -1442,7 +1445,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.73.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.73.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6500,7 +6503,7 @@ function headProblem() {
   const heads = usedRows().map(row => row.dataset.head), bad = heads.filter(x => x === "none" || x === "edge").length, failed = heads.filter(x => x === "failed").length;
   if ($("findForm").hidden) return "";
   if (heads.includes(undefined)) return `mAIndory prüft gerade, ob überall der Kopf ganz zu sehen ist: ${heads.filter(Boolean).length} von ${heads.length} Bildern fertig …`;
-  return bad && heads.some(x => x === "ok" || x === "edge") ? `Auf ${plural(bad, "Bild", "Bildern")} fehlt der Kopf oder er klebt am Rand. Die fertige LoRA schneidet dann leicht Köpfe ab. Ersetze diese Bilder oder lass sie weg.`
+  return bad && heads.some(x => x === "ok" || x === "edge") ? `Auf ${plural(bad, "Bild", "Bildern")} fehlt der Kopf oder er klebt am Rand, oben rot umrandet. Die fertige LoRA schneidet dann leicht Köpfe ab. Ersetze diese Bilder oder lass sie weg.`
     : failed ? `Bei ${plural(failed, "Bild", "Bildern")} ließ sich der Kopf nicht prüfen. Sieh selbst nach, ob er ganz zu sehen ist.` : "";
 }
 function trainRow({ name, text, g }) {
