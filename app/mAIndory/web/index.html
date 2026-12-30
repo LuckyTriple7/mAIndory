@@ -1318,6 +1318,9 @@ document.getElementById("splash").focus();
     <label for="iniTurbo">Turbo für Krea 2 und Qwen Image 2.1</label>
     <select id="iniTurbo" aria-describedby="iniTurboInfo"><option value="aus">aus</option><option value="an">an, zum Ausprobieren</option></select>
     <p id="iniTurboInfo">Ein neuer Beschleuniger von ComfyUI. Er wirkt nur auf die Teile des Modells, die ganz im VRAM liegen, bei kleineren Modellen also mehr. Bei Abstürzen oder seltsamen Bildern wieder ausschalten.</p>
+    <label for="iniGemmaTurbo">Turbo für Gemma im Chat</label>
+    <select id="iniGemmaTurbo" aria-describedby="iniGemmaTurboInfo"><option value="aus">aus</option><option value="an">an, nur zum Testen</option></select>
+    <p id="iniGemmaTurboInfo">Achtung: Damit ist mAIndory beim Schreiben schon abgestürzt. Gilt auch für „Bild beschreiben“. Warte vor dem Testen, bis alle Bilder fertig sind.</p>
     <p>Der Archivordner gilt sofort nach dem Speichern, alles andere nach einem Neustart von mAIndory. Vorhandene Dateien bleiben in ihrem alten Ordner.</p>
     <div class="buttons"><button class="primary" id="iniSave">Speichern</button></div>
     <p id="iniInfo" role="status"></p>
@@ -1566,7 +1569,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.90.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.91.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1693,7 +1696,7 @@ async function attempt(info, action) {
   $(info).textContent = "";
   try { await action(); } catch (err) { $(info).textContent = err.message; } finally { buttons.forEach(x => { x.disabled = false; }); }
 }
-const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo"];
+const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo", "GemmaTurbo"];
 let vault = null, vaultWatch = false;
 function showVault() {
   const { available = true, on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
@@ -1759,7 +1762,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     const values = await ask("settings");
     for (const name of INI) $("ini" + name).value = values[name] ?? "";
     $("iniBranch").value ||= "main"; // empty means the same
-    $("iniTurbo").value ||= "aus";
+    for (const id of ["iniTurbo", "iniGemmaTurbo"]) $(id).value ||= "aus";
     for (const button of document.querySelectorAll(".folderPick")) button.hidden = !values.choose;
     showRestart(values.restart);
     shelf = values.Archiv;
@@ -8139,6 +8142,7 @@ const GOALS = [
   ["SkySend-Server", "Einstellungen", "teilen link senden", "iniSkySend"],
   ["Neue Versionen von mAIndory", "Einstellungen", "update aktualisieren", "iniBranch"],
   ["Turbo für Krea 2 und Qwen Image 2.1", "Einstellungen", "schneller geschwindigkeit beschleuniger fast", "iniTurbo"],
+  ["Turbo für Gemma im Chat", "Einstellungen", "schneller geschwindigkeit beschleuniger sprachmodell", "iniGemmaTurbo"],
   ["Modell beim Start", "Einstellungen", "standard vorgabe default", "startModel"],
   ["Speicher vor jedem neuen Auftrag freigeben", "Einstellungen", "automatisch ram vram leeren", "freeFirst"],
   ["mAIndory schließen", "Einstellungen", "beenden nachfragen", "askClose"],

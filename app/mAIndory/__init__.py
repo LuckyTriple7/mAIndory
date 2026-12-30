@@ -48,7 +48,8 @@ if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.mo
     folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
 
 # ComfyUI's compiler crashes the graphics driver when Gemma 4 writes with room for a long answer (ComfyUI 0.50.0, "illegal memory access",
-# https://github.com/Comfy-Org/ComfyUI/issues/17115). This is ComfyUI's own switch for one model; pictures keep the compiler
+# https://github.com/Comfy-Org/ComfyUI/issues/17115). This is ComfyUI's own switch for one model; pictures keep the compiler.
+# GemmaTurbo in mAIndory.ini leaves it on, to try it again
 try:
     from comfy.text_encoders.gemma4 import Gemma4Transformer
 
@@ -56,7 +57,7 @@ try:
 
     def without_compiler(self, *args, **kwargs):
         build_gemma(self, *args, **kwargs)
-        self.graph_dynamic_vbar_blocks = False
+        self.graph_dynamic_vbar_blocks = schutz.is_on("GemmaTurbo")
 
     Gemma4Transformer.__init__ = without_compiler
 except (ImportError, AttributeError) as err:  # another ComfyUI; everything else still works

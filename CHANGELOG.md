@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.91.0.0] - 2026-12-31
+### Einstellungen
+- Neu: Im Zahnrad gibt es **Turbo für Gemma im Chat**. Er schaltet den Beschleuniger wieder ein, mit dem der Chat abgestürzt ist, nur zum Testen und am Anfang aus.
+
 ## [0.90.0.0] - 2026-12-31
 ### Chat
 - Neu: **Löschen** unter einer Antwort entfernt diese Antwort und ihre Frage. Gemma berücksichtigt sie danach nicht mehr.

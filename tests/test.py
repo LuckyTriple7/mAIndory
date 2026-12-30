@@ -5929,7 +5929,7 @@ def test_zahnrad():
         k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
         assert page.is_enabled("#restart") and page.is_enabled("#restartLater")
         k.running = False
-        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main", "Turbo": "an"}, k.settings
+        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main", "Turbo": "an", "GemmaTurbo": "aus"}, k.settings
         with page.expect_navigation():
             page.click("#restart")
         k.ready()
