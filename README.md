@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.86.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.86.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -49,7 +49,7 @@ STEPS
 1. Ask me which graphics card I have, which drive has enough space, and whether ComfyUI is already installed.
 2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version. Check the free disk space and the RAM. If something does not fit, stop and tell me.
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
-4. Explain the optional models before I start: Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB) and Gemma 4 for the chat and for describing pictures (7.5 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
+4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB) and Gemma 4 for the chat and for describing pictures (7.5 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("Weitere Informationen", then "Trotzdem ausführen").
 6. Go through the questions with me: the folder, then the optional models with j (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
 7. Wait until the window says "Fertig." This can take a long time.
@@ -90,7 +90,7 @@ Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noc
 Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ```powershell
-.\Install.cmd -Target D:\mAIndory -ZImage -Chroma -SDXL -Extras -Chat -Yes
+.\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Yes
 ```
 
 ### Debian (Testfassung)
@@ -171,6 +171,7 @@ Verschlüsselung=aus
 | Modell | Wofür | Download |
 |---|---|---|
 | Krea 2 Turbo mit Identity Edit und General Edit | immer dabei: Bilder aus Text und aus Fotos | 14 GB |
+| Krea 2 Turbo INT8 | genauere Fassung von Krea 2 | 12,6 GB |
 | Z-Image-Turbo | Bilder aus Text | 10 GB |
 | Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
@@ -193,7 +194,7 @@ Für **Natürliche Hautstruktur** in **Gesicht verschönern** und für die Train
 
 Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
-**Krea 2 Turbo INT8** ist eine genauere Fassung des mitgelieferten Krea 2: [`krea2_turbo_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13,5 GB) in `diffusion_models` legen. Alles, was mit Krea 2 geht, geht auch damit.
+**Krea 2 Turbo INT8** ist eine genauere Fassung des mitgelieferten Krea 2: [`krea2_turbo_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (12,6 GB). Der Installer lädt es auf Wunsch, von Hand gehört die Datei in `diffusion_models`. Alles, was mit Krea 2 geht, geht auch damit.
 
 **Krea 2 Raw** ist das Krea 2 vor der Beschleunigung. Krea empfiehlt es zum Trainieren von LoRAs, nicht zum Bildermachen. Zum Vergleichen geht es trotzdem: [`krea2_raw_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13,5 GB) in `diffusion_models` legen. mAIndory nimmt dann 52 Schritte und CFG 3,5. Ein Bild kostet etwa 13-mal so viel Rechenarbeit wie mit Turbo. Beim Bearbeiten eines Bildes sind es 20 Schritte und CFG 3, also etwa fünfmal so viel. Der Entwickler von Identity Edit empfiehlt das, wenn etwas aus dem Bild **verschwinden** soll, für alles andere reicht Turbo. **Körperhaltung aus einem Bild**, zwei Figuren aus LoRAs und Rebalance gehen mit Raw nicht. LoRAs für Krea 2 lassen sich ankreuzen. Größer als 1 Megapixel ist nicht vorgesehen.
 

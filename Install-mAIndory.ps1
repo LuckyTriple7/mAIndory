@@ -9,6 +9,8 @@
   Eigener Ordner für die Bildmodelle, z. B. D:\KI\Modelle. Steht danach in mAIndory.ini.
 .PARAMETER Bilder
   Eigener Ordner für die fertigen Bilder. Steht danach in mAIndory.ini.
+.PARAMETER KreaInt8
+  Installiert zusätzlich Krea 2 Turbo INT8, die genauere Fassung von Krea 2 (12,6 GB).
 .PARAMETER ZImage
   Installiert zusätzlich Z-Image-Turbo (10 GB).
 .PARAMETER Chroma
@@ -25,10 +27,10 @@
   Legt kein Desktop-Symbol an.
 #>
 [CmdletBinding()]
-param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Yes, [switch]$NoShortcut)
+param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.86.0.0'
+$version = '0.86.1.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -55,6 +57,7 @@ $models = @(
   @{ Set = 'Extras'; Path = 'checkpoints\sdpose_wholebody_fp16.safetensors'; Size = 1916645792; Url = "$pose/checkpoints/sdpose_wholebody_fp16.safetensors"; Hash = '63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721' }
   @{ Set = 'Extras'; Path = 'diffusion_models\rt_detr_v4-x-hgnet_fp16.safetensors'; Size = 123968978; Url = "$pose/diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors"; Hash = '581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476' }
   @{ Set = 'Extras'; Path = 'loras\krea2_turbo_openpose_controlnet.safetensors'; Size = 228587504; Url = "$hf/thedeoxen/Krea-2-pose-controlnet/resolve/1da9762ca46e6c9e4014b309bf0147889f10982a/krea2_turbo_openpose_controlnet.safetensors"; Hash = '0ddc3aafce4abdf7af3309b2f00c1bacdf15df1f2b4fb7adc9ff71795da90ecf' }
+  @{ Set = 'KreaInt8'; Path = 'diffusion_models\krea2_turbo_int8_convrot.safetensors'; Size = 13492686496; Url = "$krea/diffusion_models/krea2_turbo_int8_convrot.safetensors"; Hash = '8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1' }
   @{ Set = 'Chat'; Path = 'text_encoders\gemma4_e4b_it_int8_convrot.safetensors'; Size = 8090965702; Url = "$hf/Comfy-Org/gemma-4/resolve/63d0f7c476756b88910170c1df75e2384ea1af31/text_encoders/gemma4_e4b_it_int8_convrot.safetensors"; Hash = '974d0c838ef4ac1a989b06ccb4e57691c21b6270dd8e345ffa7531f9388f117c' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
@@ -142,13 +145,14 @@ function Install-mAIndory {
 
   if (-not $Yes) {
     Write-Host "`nKrea 2 wird immer installiert (Bilder aus Text und aus Fotos). Zusätzlich möglich:"
+    if (-not $KreaInt8) { $KreaInt8 = Test-Answer '  Krea 2 Turbo INT8, genauere Fassung von Krea 2, 12,6 GB?' }
     if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, nur aus Text, 10 GB?' }
     if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, nur aus Text, langsamer, 14 GB?' }
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
     if (-not $Extras) { $Extras = Test-Answer '  Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, 7,4 GB?' }
     if (-not $Chat) { $Chat = Test-Answer '  Chat und Bilder beschreiben mit Gemma 4, 7,5 GB?' }
   }
-  $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' })
+  $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' })
   $root = $chosen.Modelle.TrimEnd('\')
   $todo = @($models | Where-Object { (@($_.Set) -match "^($($sets -join '|'))$") -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum

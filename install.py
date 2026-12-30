@@ -181,12 +181,13 @@ def install(wish):
     check_computer()
     if not wish.yes:
         print("\nKrea 2 wird immer installiert (Bilder aus Text und aus Fotos). Zusätzlich möglich:")
+        wish.kreaint8 = wish.kreaint8 or yes("  Krea 2 Turbo INT8, genauere Fassung von Krea 2, 12,6 GB?")
         wish.zimage = wish.zimage or yes("  Z-Image-Turbo, nur aus Text, 10 GB?")
         wish.chroma = wish.chroma or yes("  Chroma1-HD, nur aus Text, langsamer, 14 GB?")
         wish.sdxl = wish.sdxl or yes("  SDXL 1.0, älter, viele LoRAs, 6,5 GB?")
         wish.extras = wish.extras or yes("  Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, 7,4 GB?")
         wish.chat = wish.chat or yes("  Chat und Bilder beschreiben mit Gemma 4, 7,5 GB?")
-    sets = {"Krea"} | {name for name in ("ZImage", "Chroma", "SDXL", "Extras", "Chat") if getattr(wish, name.lower())}
+    sets = {"Krea"} | {name for name in ("KreaInt8", "ZImage", "Chroma", "SDXL", "Extras", "Chat") if getattr(wish, name.lower())}
     todo = [x for x in models if sets & {*x["sets"]} and not any((place / x["path"]).exists() for place in (root, comfy / "models"))]
     # What each drive needs; the models may lie on another one
     need = {}
@@ -268,6 +269,7 @@ if __name__ == "__main__":
     parser.add_argument("target", nargs="?", help="Installationsordner, zum Beispiel ~/mAIndory")
     parser.add_argument("--modelle", help="eigener Ordner für die Bildmodelle")
     parser.add_argument("--bilder", help="eigener Ordner für die fertigen Bilder")
+    parser.add_argument("--kreaint8", action="store_true", help="zusätzlich Krea 2 Turbo INT8, die genauere Fassung von Krea 2 (12,6 GB)")
     parser.add_argument("--zimage", action="store_true", help="zusätzlich Z-Image-Turbo (10 GB)")
     parser.add_argument("--chroma", action="store_true", help="zusätzlich Chroma1-HD (14 GB)")
     parser.add_argument("--sdxl", action="store_true", help="zusätzlich SDXL 1.0 (6,5 GB)")

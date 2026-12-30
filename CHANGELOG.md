@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.86.1.0] - 2026-12-30
+### Installation
+- Neu: Der Installer lädt auf Wunsch **Krea 2 Turbo INT8**, die genauere Fassung von Krea 2 (12,6 GB).
+
 ## [0.86.0.0] - 2026-12-30
 ### Chat
 - Neu: Oben in der Leiste öffnet **Chat** (Alt+C) ein Fenster zum Fragen, Übersetzen und Texten. Auch Bilder aus „Meine Bilder“ lassen sich anhängen. Es antwortet Gemma 4 von Google, nur auf dem eigenen Rechner. Das Modell bleibt zwischen den Fragen geladen.
