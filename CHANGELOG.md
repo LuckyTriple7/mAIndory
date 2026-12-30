@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.72.0.0] - 2026-12-30
+### Szenen und Trainingsbilder
+- Neu: **Jede Szene mit eigenem Startwert** unter **Szenen**, für mehr Unterschiede zwischen den Bildern. Bei Trainingsbildern ist es von selbst angehakt. Ohne den Haken beginnen wie bisher alle Szenen mit demselben Startwert.
+
 ## [0.71.2.0] - 2026-12-30
 ### Trainingsbilder
 - Behoben: Mit einem **Bild mit dem ganzen Körper** war die Figur auf Nahaufnahmen manchmal doppelt zu sehen. Porträts entstehen jetzt nur noch aus dem Gesichtsbild, auch mit **Durch neues ersetzen** bei älteren Bildern.

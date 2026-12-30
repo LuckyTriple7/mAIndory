@@ -2206,6 +2206,15 @@ def test_ganzer_koerper():
         page.click("#variants button >> nth=0")
         again, = k.create(button="#again")
         right(again, full, "again")
+        # Every scene with its own seed is ticked for training pictures; without it all start from the same one
+        seeds = lambda made: [g["sample"]["inputs"]["seed"] for g in made]
+        assert page.is_checked("#ownSeeds")
+        page.select_option("#count", "2")
+        assert len(set(seeds(k.create(jobs=4)))) == 4
+        page.uncheck("#ownSeeds")
+        a, b, c, d = seeds(k.create(jobs=4))
+        assert (a, b) == (c, d) and a != b
+        page.select_option("#count", "1")
         # Portraits need no body: with it the camera moved back and the figure was sometimes there twice. A stored one with both loses it when it is made again
         portrait = "close-up portrait, laughing"
         page.fill("#scenes", portrait + "\n" + lines[0])

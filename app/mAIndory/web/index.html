@@ -730,6 +730,7 @@ document.getElementById("splash").focus();
   <summary>Szenen, eine pro Zeile (optional)<span id="scenesUsed"></span></summary>
   <textarea id="scenes" rows="3" aria-label="Szenen, eine pro Zeile" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
   <p id="scenesInfo">Jede Zeile ergibt ein eigenes Bild. Sie kommt ans Ende des Textes oben oder dorthin, wo {Szene} steht. Mit [9:16] am Anfang bekommt die Zeile ihr eigenes Bildformat.</p>
+  <label class="check" title="Ohne Haken beginnen alle Szenen mit demselben Startwert. Die Bilder werden sich dann ähnlicher, auch in der Haltung"><input type="checkbox" id="ownSeeds"> Jede Szene mit eigenem Startwert (mehr Unterschiede)</label>
   <div id="listing"><select id="sceneLists" aria-label="Gespeicherte Szenenlisten" autocomplete="off"><option value="">Gespeicherte Szenenlisten</option></select><button type="button" id="listSave">Liste speichern</button><button type="button" id="listDelete" hidden>Liste löschen</button><label class="check"><input type="checkbox" id="withBase"> Basisprompt mitspeichern (der Text ganz oben)</label><p id="listInfo" role="status"></p></div>
   </details>
   <details id="randomFold">
@@ -1441,7 +1442,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.71.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.72.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -5603,6 +5604,7 @@ $("setup").onchange = async () => {
   if (x.prompt) {
     for (const id of PROMPT_FIELDS) $(id).value = x.prompt[id];
     $("english").checked = x.prompt.english;
+    $("ownSeeds").checked = !!x.prompt.ownSeeds; // presets saved before 0.72 do not have it
     if (x.prompt.scenes) $("scenesFold").open = true;
     if (x.prompt.random) $("randomFold").open = true;
     $("notes").hidden = true;
@@ -5619,7 +5621,7 @@ $("setupSave").onclick = async () => {
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
     sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
     duo: pairOf() && { figures: PAIR.map(id => ({ name: $(id).value, strength: Number($(id + "Strength").value), text: $(id + "Text").value.trim() })), places: movedPlaces(), hold: $("stageHold").value, way: $("pairWay").value },
-    seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked } : null };
+    seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked, ownSeeds: $("ownSeeds").checked } : null };
   await setups.load().catch(() => {}); // changeSetups reports it
   name = Object.keys(setups.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
   if (isOut("setups", name)) return void ($("setupInfo").textContent = `Ein Preset „${name}“ gibt es schon.`);
@@ -5718,7 +5720,7 @@ function editSetup(name) {
       balance: balance.value === "form" ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : balance.value ? x.balance : null,
       sample: { cfg: cfg.value, steps: steps.value, sampler_name: sampler.value, scheduler: scheduler.value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, values[id].value])), seed: seed.value,
       duo: one ? { figures: pair.map(y => ({ name: y.file.value, strength: Number(y.strength.value), text: y.text.value.trim() })), places: stand.value === "kept" ? kept : stand.value === "now" ? movedPlaces() : stages.all[stand.value.slice(1)], hold: hold.value, way: way.value } : x.duo && null,
-      prompt: Object.values(prompts).some(Boolean) ? { ...prompts, english: !!english.value } : null };
+      prompt: Object.values(prompts).some(Boolean) ? { ...x.prompt, ...prompts, english: !!english.value } : null };
   };
 }
 $("setupOpen").onclick = async () => {
@@ -6346,7 +6348,7 @@ async function loadRun(names) {
   await reuse(x);
   $("scene").value = scene;
   $("scenes").value = [...new Set(rows.map(y => y.title))].join("\n");
-  $("scenesFold").open = true;
+  $("scenesFold").open = $("ownSeeds").checked = true;
   if (x.size?.width === x.size?.height) $("format").value = "1:1";
   $("count").value = "1";
   $("keep").checked = false;
@@ -7160,7 +7162,7 @@ async function fillSeries(scene, scenes, count, region, like = 3, body = null) {
   $("second").onchange();
   $("pose").onchange();
   $("scenes").value = scenes;
-  $("scenesFold").open = true;
+  $("scenesFold").open = $("ownSeeds").checked = true;
   $("random").value = $("style").value = $("compare").value = $("trial").value = "";
   showTrial();
   showTraits();
@@ -7253,6 +7255,7 @@ const GOALS = [
   ["Genaue Werte", "Formular", "startwert seed schritte steps cfg sampler rechenverfahren scheduler breite höhe", "exact"],
   ["Werte vergleichen", "Formular", "sampler scheduler schritte testen", "trial"],
   ["Startwert behalten", "Formular", "seed gleich", "keep"],
+  ["Jede Szene mit eigenem Startwert", "Formular", "seed unterschiedlich trainingsbilder haltung", "ownSeeds"],
   ["Mehr Abwechslung", "Formular", "unterschiedlich varianten", "vary"],
   ["Was soll nicht zu sehen sein?", "Formular", "negativer prompt negative", "negative"],
   ["Variante", "Formular", "rebalance standard", "mode"],
@@ -9211,6 +9214,7 @@ $("form").onsubmit = async e => {
   exact.pose = poseFile();
   exact.second = secondFile();
   exact.run = String(Date.now());
+  exact.ownSeeds = $("ownSeeds").checked;
   exact.duo = duoOf();
   exact.places = exact.duo && movedPlaces();
   exact.hold = !$("stageHoldBox").hidden && Number($("stageHold").value);
@@ -9247,8 +9251,8 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       const [base, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
       const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) }));
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
-      // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
-      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
+      // Without ownSeeds every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
+      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(exact.ownSeeds ? at : at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
         face = base.includes(FACE_AND_BODY) && ownScenes[Math.floor(at / each)]?.startsWith(PORTRAIT),
         text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : face ? base.replace(FACE_AND_BODY, "") : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (body) chosen[0] = 2; // a strong likeness would keep the whole figure
