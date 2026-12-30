@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.81.0.0] - 2026-12-30
+### Auslastung
+- Neu: Der Balken für den RAM wird über 90 % rot und blinkt über 95 %. Die Temperatur der Grafikkarte wird über 80 °C rot und blinkt ab 85 °C. Sind die Animationseffekte in Windows ausgeschaltet, bleibt es rot ohne Blinken.
+
 ## [0.80.1.0] - 2026-12-30
 ### Warteliste
 - Behoben: Mit einem Passwort beim Start gingen nach einem Absturz alle wartenden Aufträge verloren, sobald man auf **Weitermachen** klickte. mAIndory war nach dem Neustart wieder gesperrt, und die Seite hielt das für einen Fehler im Auftrag. Jetzt fragt sie nach dem Passwort und macht beim ersten fehlenden Bild weiter.

@@ -60,6 +60,7 @@ class Maindory:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
         self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
         self.moves = []  # what the next questions about a moving file are answered with
@@ -101,7 +102,7 @@ class Maindory:
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
-            return reply({"cpu": 5, "cpu_temp": 40, "ram": [1, 2]})
+            return reply(self.load)
         if path == "/mAIndory/system":
             return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
         if path == "/mAIndory/space":

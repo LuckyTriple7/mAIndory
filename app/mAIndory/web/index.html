@@ -121,6 +121,9 @@ meter::-webkit-meter-inner-element { display: block; height: 4px; }
 meter::-webkit-meter-bar { display: block; height: 4px; background: var(--raised); border: 0; border-radius: 2px; }
 meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 2px; }
 meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
+#load .high { --accent: light-dark(#b3261e, #ff8a80); color: var(--accent); font-weight: 600; }
+#load .alarm { animation: alarm 1.5s infinite; } /* fits twice between two readings, which build the row anew */
+@keyframes alarm { 50% { opacity: .25; } }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
 #previews { display: flex; gap: 8px; align-items: flex-start; }
@@ -680,7 +683,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #browserPanes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); gap: 16px; }
   #browserPanes > section:nth-child(n) { padding: 0; border: 0; }
 }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } #load .alarm { animation: none; } }
 /* Must win over every display rule above */
 /* White in both themes, the logo has no other ground; the violet comes from it */
 #splash { width: min(440px, calc(100% - 32px)); background: #fff; outline: none; }
@@ -1449,7 +1452,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.80.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.81.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -5329,7 +5332,16 @@ async function showLoad() {
         const label = document.createElement("span"), meter = document.createElement("meter"), memory = Array.isArray(value);
         meter.max = memory ? value[1] : 100;
         meter.value = memory ? value[0] : value;
-        label.append(`${name} ${memory ? `${inGb(value[0])} von ${inGb(value[1])} GB` : Math.round(value) + " %"}${heat ? ` · ${Math.round(heat)} °C` : ""}`, meter);
+        const warmth = document.createElement("span");
+        warmth.textContent = heat ? ` · ${Math.round(heat)} °C` : "";
+        label.append(`${name} ${memory ? `${inGb(value[0])} von ${inGb(value[1])} GB` : Math.round(value) + " %"}`, warmth, meter);
+        const warn = (place, amount, high, alarm, title) => {
+          if (!(amount > high)) return; // also without a value
+          place.className = amount > alarm ? "high alarm" : "high";
+          label.title = title;
+        };
+        if (name === "RAM") warn(label, value[0] / value[1] * 100, 90, 95, "Der Arbeitsspeicher ist fast voll. Wird der Rechner träge, schließ andere Programme.");
+        if (name === "GPU") warn(warmth, Math.round(heat), 80, 84, "Die Grafikkarte ist sehr warm.");
         if (heat && name === "CPU") label.title = "Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.";
         meter.ariaLabel = name;
         return label;

@@ -2595,6 +2595,16 @@ def test_absturz():
         assert k.text("#status").startswith("Fertig") and k.page.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == []
 
 
+def test_auslastung():
+    """Red and then blinking: the memory of the computer and the temperature of the graphics card, nothing else."""
+    with maindory() as k:
+        for ram, heat, marked in ((90, 80, []), (91, 81, ["high", "high"]), (95, 84, ["high", "high"]), (96, 85, ["high alarm", "high alarm"])):
+            k.load = {"cpu": 100, "cpu_temp": 99, "gpu": 100, "gpu_temp": heat, "ram": [ram, 100], "vram": [100, 100]}
+            k.page.wait_for_function("heat => document.querySelector('#load').textContent.includes(heat + ' °C')", arg=heat)
+            found = k.page.eval_on_selector_all("#load .high", "all => all.map(x => [x.className, x.textContent])")
+            assert [x[0] for x in found] == marked and all(" °C" in x[1] or x[1].startswith("RAM") for x in found), found
+
+
 def test_werte_vergleichen():
     """One picture per value, everything else alike; the best one becomes the default of the model."""
     with maindory() as k:
