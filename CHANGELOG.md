@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.85.1.0] - 2026-12-30
+### Szenen
+- Neu: Kategorie **Berühmte Orte** mit 12 neuen Szenen: Brandenburger Tor, Eiffelturm, Kolosseum, Canal Grande, Tower Bridge, Neuschwanstein, Santorin, Pyramiden von Gizeh, Golden Gate Bridge, Times Square, Machu Picchu und die roten Tore in Kyoto.
+- Geändert: **In den Dünen von Maspalomas** steht jetzt auch dort, nicht mehr unter „Strand und Wasser“.
+
 ## [0.85.0.1] - 2026-12-30
 ### Behoben
 - Lange Namen von Modellen und LoRAs machen ihr Feld auch bei **Gesicht verschönern** und in den Filtern von **Meine Bilder** und dem Explorer nicht mehr höher als die anderen. Sie enden mit „…“, in der geöffneten Liste steht der ganze Name.
