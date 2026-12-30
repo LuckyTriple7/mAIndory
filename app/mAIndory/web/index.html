@@ -1460,7 +1460,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.78.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.78.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4332,7 +4332,7 @@ function listFile(name, title, read) {
 const CATALOG = listFile("szenen.json", "Szenen", readScenes);
 // The user's own scenes and changed ones, by an id; for a scene from above that is its name there
 const ownScenes = loraStore("scene-catalog.json"), allScenes = () => Object.entries({ ...CATALOG, ...ownScenes.all }), sceneMarks = new Set();
-let sceneWho = "", sceneUsed = "", editedScene = "";
+let sceneWho = "", editedScene = "";
 const PEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>';
 function showCatalog() {
   const words = $("catalogFind").value.toLowerCase().split(/\s+/).filter(Boolean), groups = Map.groupBy(allScenes(), ([, x]) => x.group), shapes = Object.fromEntries([...$("format").options].map(o => [o.value, o.text]));
@@ -4509,16 +4509,17 @@ $("catalogClose").onclick = () => $("catalog").close();
 // Fills the form; returns whether that worked
 function useScenes() {
   const chosen = allScenes().filter(([id]) => sceneMarks.has(id)), who = $("catalogWho").value.trim(), text = withTriggers(triggersOf($("catalog")), who), lines = chosen.map(([, x]) => `[${x.shape}] ${x.text}`).join("\n");
-  const old = $("scene").value.trim(), now = sceneList().join("\n");
   if (!who) {
     $("catalogInfo").textContent = "Trag oben noch ein, wer zu sehen sein soll.";
     $("catalogWho").focus();
     return false;
   }
-  if ((old && old !== text || now && now !== lines) && `${old}\n${now}` !== sceneUsed && !confirm("Dein Text und deine Szenen im Formular werden ersetzt. Weiter?")) return false;
+  if (["scene", "scenes"].some(x => $(x).value.trim())) {
+    if (!confirm("Im Formular steht noch etwas bei Prompt oder Szenen. Beide Felder werden jetzt geleert, danach kommen deine neuen Szenen hinein. Weiter?")) return false;
+    $("scene").value = $("scenes").value = "";
+  }
   $("scene").value = text;
   $("scenes").value = lines;
-  sceneUsed = `${text}\n${lines}`;
   if (who === FROM_PICTURE) setLike(3);
   if (chosen.every(([id]) => !Object.hasOwn(ownScenes.all, id))) $("english").checked = false; // they are English already
   $("notes").hidden = true;

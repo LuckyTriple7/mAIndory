@@ -4168,7 +4168,10 @@ def test_katalog():
         saved_scenes = k.stored["/userdata/scene-catalog.json"]
         assert [(x["group"], x["shape"], x["text"]) for x in saved_scenes.values()] == [("Weltall", "16:9", "steht auf dem Mond, im Raumanzug")]
         assert k.text("#catalogGo") == "1 Bild erstellen", "a new scene is ticked"
+        asked = []
+        k.page.once("dialog", lambda d: asked.append(d.message))
         k.page.click("#catalogUse")
+        assert len(asked) == 1 and "geleert" in asked[0], "also when the scenes came from this window"
         assert k.value("#scenes") == "[16:9] steht auf dem Mond, im Raumanzug" and "eigenem Bildformat" in k.text("#scenesUsed")
         made = k.create()[0]["latent"]["inputs"]
         assert made["width"] > 1.7 * made["height"]
