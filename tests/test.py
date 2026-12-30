@@ -5658,6 +5658,11 @@ def test_tresor():
     check()
 
 
+def test_absturz_datei():
+    from absturz_test import check
+    check()
+
+
 def test_helfer():
     from helfer_test import check
     check()

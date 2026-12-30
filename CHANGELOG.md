@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.83.0.0] - 2026-12-30
+### Absturz
+- Neu: Stürzt das Programm ab und startet neu, steht der Grund danach in `absturz.txt` im Installationsordner: Uhrzeit, Fehlermeldung, der Schritt, freier Speicher und Zustand der Grafikkarte. Prompts schreibt mAIndory nicht hinein. Bisher stand die Meldung nur im dunklen Textfenster.
+
 ## [0.82.0.0] - 2026-12-30
 ### Speicher
 - Neu: Häkchen **Vor jedem neuen Auftrag automatisch** unter **Speicher freigeben**. Ab Werk ist es aus. Bei mehreren Bildern wird nur einmal am Anfang freigegeben. **Nochmal erstellen** und **Durch neues ersetzen** lösen es nicht aus, und wenn in einem anderen Fenster gerade ein Bild entsteht, fällt es aus.
