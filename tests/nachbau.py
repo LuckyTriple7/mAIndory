@@ -51,7 +51,7 @@ OFFLINE = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' b
 class Maindory:
     def __init__(self, page, missing):
         self.page, self.missing = page, missing
-        self.jobs, self.pictures, self.stored, self.uploads, self.errors = [], {}, {}, {}, []
+        self.jobs, self.left, self.pictures, self.stored, self.uploads, self.errors = [], [], {}, {}, {}, []
         self.deleted, self.posts = [], []
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
@@ -172,6 +172,7 @@ class Maindory:
             return reply({"name": name})
         if path == "/prompt":
             self.jobs.append(request.post_data_json["prompt"])
+            self.left.append(request.post_data_json["extra_data"]["mAIndory_left"])
             return reply({"prompt_id": str(len(self.jobs) - 1)})
         if path.startswith("/history/"):
             return reply(self.history(path.rsplit("/", 1)[1]))

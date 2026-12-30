@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.72.1.0] - 2026-12-30
+### Helfer
+- Behoben: Bei mehreren Bildern stand immer nur „1 Bild in Arbeit“. Jetzt steht dabei, wie viele noch warten.
+
 ## [0.72.0.0] - 2026-12-30
 ### Szenen und Trainingsbilder
 - Neu: **Jede Szene mit eigenem Startwert** unter **Szenen**, für mehr Unterschiede zwischen den Bildern. Bei Trainingsbildern ist es von selbst angehakt. Ohne den Haken beginnen wie bisher alle Szenen mit demselben Startwert.

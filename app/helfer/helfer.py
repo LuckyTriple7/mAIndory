@@ -47,13 +47,18 @@ def ask():
     """The state, "" without an answer, and how many pictures are being made or wait. Not the page itself: asking for it keeps mAIndory from ending after the last window."""
     connection = http.client.HTTPConnection("127.0.0.1", PAGE, timeout=3)
     try:
-        connection.request("GET", "/prompt")
+        connection.request("GET", "/queue")
         answer = connection.getresponse()
         if answer.status == 423:
             return "locked", None
         try:
-            return "running", json.loads(answer.read())["exec_info"]["queue_remaining"]
-        except (ValueError, KeyError, TypeError):
+            queue, pages = json.loads(answer.read()), {}
+            for job in queue["queue_running"] + queue["queue_pending"]:
+                # A page sends one picture at a time and says how many it still has to make
+                page = job[3].get("client_id") or job[1]
+                pages[page] = max(pages.get(page, 1), int(job[3].get("mAIndory_left", 1)))
+            return "running", sum(pages.values())
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
             return "running", None
     except (OSError, http.client.HTTPException):
         return "", None
@@ -84,8 +89,8 @@ orders, started = None, None  # of the running mAIndory
 
 def look():
     global state, orders, started
+    answer, orders = ask()  # first, so a program that answers is found below
     programs, windows = find()
-    answer, orders = ask()
     state = watch.judge(answer, programs[0].pid if programs else 0, bool(windows), time.monotonic())
     try:
         started = programs[0].create_time() if programs else None

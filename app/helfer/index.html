@@ -56,7 +56,7 @@ function duration(seconds) {
   return hours ? `${hours} Std.${minutes % 60 ? ` ${minutes % 60} Min.` : ""}` : `${minutes} Min.`;
 }
 function showInfo(x) {
-  const now = [x.runs && `Seit ${duration(x.runs)}`, x.orders !== null && (x.orders ? `${x.orders} ${x.orders === 1 ? "Bild" : "Bilder"} in Arbeit` : "gerade nichts zu tun")].filter(Boolean).join(", ").replace(/^g/, "G");
+  const now = [x.runs && `Seit ${duration(x.runs)}`, x.orders !== null && (x.orders ? `1 Bild in Arbeit${x.orders > 1 ? `, ${x.orders - 1} ${x.orders === 2 ? "wartet" : "warten"} noch` : ""}` : "gerade nichts zu tun")].filter(Boolean).join(", ").replace(/^g/, "G");
   $("now").textContent = now;
   $("now").hidden = !now;
   $("name").textContent = `Laptop ${x.name}`;

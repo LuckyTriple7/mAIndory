@@ -26,8 +26,8 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(.1)
         self.send_response(423 if os.path.exists("gesperrt") and "index" not in self.path else 200)
         self.end_headers()
-        if self.path == "/prompt":
-            self.wfile.write(b'{"exec_info": {"queue_remaining": 3}}')
+        if self.path == "/queue":  # two pages, one of them with another job on the side, and one program that says nothing
+            self.wfile.write(b'{"queue_running": [[1, "a", {}, {"client_id": "x", "mAIndory_left": 12}, []]], "queue_pending": [[2, "b", {}, {"client_id": "x", "mAIndory_left": 12}, []], [3, "c", {}, {"client_id": "y", "mAIndory_left": 2}, []], [4, "d", {}, {}, []]]}')
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
 '''
 
@@ -107,7 +107,7 @@ def check():
         assert ask("POST", "/start")[0] == 200  # pressed twice
         until("running")
         info = json.loads(ask("GET", "/helfer/status?info")[1])["info"]
-        assert 0 < info["ram"][0] < info["ram"][1] and info["disks"] and 0 <= info["cpu"] <= 100 and info["standby"] >= 0 and 0 < info["runs"] < info["up"] and info["orders"] == 3, info
+        assert 0 < info["ram"][0] < info["ram"][1] and info["disks"] and 0 <= info["cpu"] <= 100 and info["standby"] >= 0 and 0 < info["runs"] < info["up"] and info["orders"] == 15, info
         assert "info" not in json.loads(ask("GET", "/status")[1]), "the icon asks all the time and must not wake the graphics card"
 
         # The standby button, with a stand-in for powercfg: the real one would change this PC

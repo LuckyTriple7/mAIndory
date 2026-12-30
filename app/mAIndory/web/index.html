@@ -1442,7 +1442,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.72.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.72.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2398,12 +2398,14 @@ async function known(id) {
   const [history, queue] = await Promise.all([api("/api/history/" + id), api("/api/queue")]);
   return history[id]?.outputs?.save || [...queue.queue_running, ...queue.queue_pending].some(x => x[1] === id) ? id : "";
 }
+// For the helper: ComfyUI only gets one picture at a time, the others wait in this page
+const picturesLeft = () => Math.max(1, [running, ...waiting].reduce((sum, x) => sum + (x ? x.count - (x.saved.done ?? 0) : 0), 0));
 async function run(prompt, job = {}) {
   await connect();
   if (job.cancelled) throw new Error("Abgebrochen.");
   const earlier = job.step ? "" : await known(job.earlier), prompt_id = earlier || (await api("/api/prompt", { method: "POST", headers: { "Content-Type": "application/json" },
     // Seeds go up to 2^64, more than a JS number holds, so the digits are unquoted after serializing
-    body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/g, '"seed":$1') })).prompt_id;
+    body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd", mAIndory_left: picturesLeft() } }).replace(/"seed":"(\d+)"/g, '"seed":$1') })).prompt_id;
   Object.assign(job, { id: prompt_id, adopted: !!earlier, graph: prompt });
   if (!job.step) job.report?.(prompt_id); // not for the single pictures of two figures
   if (job.cancelled) await cancel(job); // clicked while the job was being sent

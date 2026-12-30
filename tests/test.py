@@ -2210,7 +2210,7 @@ def test_ganzer_koerper():
         seeds = lambda made: [g["sample"]["inputs"]["seed"] for g in made]
         assert page.is_checked("#ownSeeds")
         page.select_option("#count", "2")
-        assert len(set(seeds(k.create(jobs=4)))) == 4
+        assert len(set(seeds(k.create(jobs=4)))) == 4 and k.left[-4:] == [4, 3, 2, 1], "the helper shows how many are left"
         page.uncheck("#ownSeeds")
         a, b, c, d = seeds(k.create(jobs=4))
         assert (a, b) == (c, d) and a != b
