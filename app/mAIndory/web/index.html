@@ -1459,7 +1459,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.75.1.2</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.76.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2022,18 +2022,19 @@ const bodyPart = base => `${BODY_PART} It is the same body with the same build, 
 // Without these the hair touched the upper edge and "full body" ended at the thighs. Not part of the captions, so the LoRA learns the space as normal. Portraits have enough space without
 const ALONE = "One single picture of only one person, alone, shown once and centered.";
 const ROOM = { "full body": " The camera is far away, so the whole figure from the hair to the soles of the feet is small in the middle of the picture, with wide empty space above the head and below the feet.", "upper body": " The camera is a little further away, so there is wide empty space above the head." };
-// The same for ONE_ORIGINAL, with the build where the body is seen. Without it upper bodies became broader and more muscular than the original
+// The same for ONE_ORIGINAL and BOTH_ORIGINALS, with the build where the body is seen. Without it upper bodies became broader and more muscular than the original
 const FREE = "The hair ends well below the upper edge, with clear empty background above it", AS_WIDE = " have the same width and thickness as in the reference image, with relaxed muscles.";
 const ONE_ROOM = { [PORTRAIT]: ` ${FREE} and on both sides.`, "upper body": ` Shoulders, arms, chest and waist${AS_WIDE} ${FREE} and on both sides.`,
   "full body": ` Shoulders, arms, chest, waist and legs${AS_WIDE} The whole figure is in the middle. ${FREE} and below the feet.` };
+const BOTH_ROOM = Object.fromEntries(Object.entries(ONE_ROOM).map(([start, room]) => [start, room.replace("the reference image", "<ref_image_1>")]));
 function roomFor(base, scene = "") {
-  const rooms = base.includes(ALONE) ? ROOM : base.includes(ONE_ORIGINAL) ? ONE_ROOM : {};
+  const rooms = base.includes(ALONE) ? ROOM : base.includes(BOTH_ORIGINALS) ? BOTH_ROOM : base.includes(ONE_ORIGINAL) ? ONE_ROOM : {};
   return rooms[Object.keys(rooms).find(start => scene.startsWith(start))] ?? "";
 }
 // Takes the body picture out of a stored order
 function faceOnly(g) {
   const words = g.prompt.inputs, field = "text" in words ? "text" : "prompt", edit = g.edit?.inputs ?? {};
-  words[field] = words[field].replace(FACE_AND_BODY, "");
+  words[field] = oneOnly(words[field].replace(FACE_AND_BODY, ""));
   if (edit.source_latent_b) Object.assign(edit, { ref_boost_a: 1, ref_position: edit.ref_boost >= PINNED ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" });
   for (const { inputs } of Object.values(g)) for (const [key, from] of Object.entries(inputs)) {
     if (from?.[0] === "edit2") inputs[key] = ["edit", 0];
@@ -2041,16 +2042,19 @@ function faceOnly(g) {
   }
   for (const key of ["photo2", "source2", "edit2"]) delete g[key];
 }
-// Runs that start like this use a single original for every picture: the face for portraits, the body picture alone for all others.
-// The edit LoRA was not trained with two pictures of the same person, and one shows the build as well
+// Pictures that start like this have a single original: the face for portraits, the body picture alone for all others.
+// The edit LoRA of Krea 2 was not trained with two pictures of the same person, and one shows the build as well
 const ONE_ORIGINAL = "Create a new photograph of the same adult person as in the reference image.";
+// FLUX 3 is made for several originals and calls them like this. From the body picture alone it made up the face, which is tiny there. Portraits and other models get oneOnly()
+const BOTH_ORIGINALS = "Create a new photograph of the same adult person as in <ref_image_0> and <ref_image_1>. The face, hair and skin come from <ref_image_0>, the build and body proportions from <ref_image_1>.";
+const oneOnly = text => text.includes(BOTH_ORIGINALS) ? text.replace(BOTH_ORIGINALS, ONE_ORIGINAL).replace(/<ref_image_\d>/g, "the reference image") : text;
 const isBodyPart = g => { const text = g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? ""; return text.startsWith(BODY_PART) || text.includes(ONE_ORIGINAL) && !g.save?._meta?.title?.startsWith(PORTRAIT); };
 // The likeness is a number from 1 to 4. Presets and orders saved before 0.59 only know true (3) and false (2)
 function likeOf(saved) { return saved === true ? 3 : Math.min(4, Math.max(1, Number(saved) || 2)); }
 // On the original with the whole figure the upper body is small, and the model made up its build. So such pictures get only that part, enlarged
 function closeBody(file, base, scene) {
   const whole = crops.get(file);
-  if (!whole?.upper || !base.includes(ONE_ORIGINAL) || !scene.startsWith("upper body")) return file;
+  if (!whole?.upper || ![ONE_ORIGINAL, BOTH_ORIGINALS].some(x => base.includes(x)) || !scene.startsWith("upper body")) return file;
   const part = new File([file], file.name, { type: file.type });
   crops.set(part, { ...whole.upper, whole });
   return part;
@@ -2064,7 +2068,7 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
   const second = photo?.second;
   // Two real people in a scene that never happened would be a forgery
   if (second && !(photo.invented && second.invented)) throw new Error("Zwei Bilder lassen sich nur verbinden, wenn beide hier aus Text entstanden sind.");
-  if (second && !scene.includes(SAME_PERSON)) scene = TOGETHER + scene;
+  if (second && ![SAME_PERSON, BOTH_ORIGINALS].some(x => scene.includes(x))) scene = TOGETHER + scene;
   const { width, height } = exact.size ?? photo ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
   const g = {
     unet: n("UNETLoader", { unet_name: model, weight_dtype: "default" }),
@@ -5168,7 +5172,7 @@ function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));
   $("second").disabled = $("secondPick").disabled = locked;
   $("secondInfo").textContent = locked ? "Geht nur, wenn das erste Bild hier aus Text entstanden ist."
-    : $("second").files.length && [SAME_PERSON, ONE_ORIGINAL].some(x => $("scene").value.includes(x)) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
+    : $("second").files.length && [SAME_PERSON, ONE_ORIGINAL, BOTH_ORIGINALS].some(x => $("scene").value.includes(x)) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
     : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun.";
 }
 // A locked field keeps its file, but it does not count
@@ -6365,7 +6369,7 @@ async function loadRun(names) {
     return g && { name, g, title: g.save._meta.title };
   }))).filter(Boolean);
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
-  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own.find(y => y.g.photo2) ?? own[0] ?? rows[0], x = settingsOf(g), scene = [ROOM, ONE_ROOM].flatMap(Object.values).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
+  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own.find(y => y.g.photo2) ?? own[0] ?? rows[0], x = settingsOf(g), scene = [ROOM, ONE_ROOM, BOTH_ROOM].flatMap(Object.values).reduce((text, room) => text.replace(room, ""), x.prompt.replace(title, () => "{Szene}")), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
   await trainQueue;
   await trainStore.load().catch(() => {}); // then it asks
@@ -6469,7 +6473,7 @@ function remakeOrder({ g, name, text, files }, { after, begin, done, failed } = 
         words[field] = words[field].replace(old, () => text);
         next.save._meta.title = text;
       }
-      if (next.photo2 && words[field].includes(FACE_AND_BODY) && text.startsWith(PORTRAIT)) faceOnly(next);
+      if (next.photo2 && [FACE_AND_BODY, BOTH_ORIGINALS].some(x => words[field].includes(x)) && text.startsWith(PORTRAIT)) faceOnly(next);
       for (const [key, original] of Object.entries(files)) {
         if (!next[key]) continue;
         const file = closeBody(original, words[field], text);
@@ -7336,8 +7340,8 @@ async function oneOriginal(lines, figure, build) {
   }
   if (series !== now) return;
   // Worded as the maker of FLUX 3 asks: the finished photo in one block. Never "realistic", that gives the look of a rendered picture.
-  // 2.5 is the lowest value that lays the original onto the new picture. Beside it, the figure moved to the right edge
-  if (!await fillSeries(`${ONE_ORIGINAL} The person is an adult ${figure}. The person has ${build}. Full-color photograph, {Szene}. The face, hair and skin tone are the same as in the reference image; pose, framing, clothes and background are new. Only this one person is in the picture, centered. The skin shows fine pores and natural micro-texture, as in an unretouched photograph. Plain clothes without logos.`,
+  // 2.5 is the lowest value that lays the original onto the new picture in Krea 2. Beside it, the figure moved to the right edge
+  if (!await fillSeries(`${BOTH_ORIGINALS} The person is an adult ${figure}. The person has ${build}. Full-color photograph, {Szene}. The face, hair and skin tone are the same as in <ref_image_0>; pose, framing, clothes and background are new. Only this one person is in the picture, centered. The skin shows fine pores and natural micro-texture, as in an unretouched photograph. Plain clothes without logos.`,
     lines.map(x => swimming(x, figure)).join("\n"), "1", now.region, PINNED, files)) return;
   $("model").value = bestModel();
   $("model").onchange();
@@ -7347,7 +7351,7 @@ async function oneOriginal(lines, figure, build) {
   showDefaults();
   showCount();
   if (place) crops.set($("second").files[0], place);
-  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Modell, Haut-LoRA und Werte sind eingestellt. Gesichtsbilder entstehen nur aus dem ersten Bild, alle anderen nur aus dem Bild mit dem ganzen Körper.",
+  showNotes(`Alles ist eingetragen: ${lines.length} Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Modell, Haut-LoRA und Werte sind eingestellt. Gesichtsbilder entstehen aus dem ersten Bild, alle anderen aus beiden: das Gesicht vom ersten, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint.",
     ...place ? [] : ["mAIndory konnte nicht nachsehen, wo die Figur auf dem Bild mit dem ganzen Körper steht. Sie sollte dort in der Mitte sein."],
     "Dann auf den Knopf zum Erstellen klicken.", ...lines === PROBE ? ["Sind die 4 Bilder gut, starte die Trainingsbilder noch einmal mit „alle 26 Bilder“."] : ["Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“. Behalte nur die besten."]);
 }
@@ -9391,11 +9395,12 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
   return {
     label, count: count * k, german: english ? [ownBase, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...ownScenes, ...ownPicks, ...own] : null, reseed: true, replaces,
     async picture(i, job, texts, newSeed) {
-      const [base, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
+      const [given, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
       const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) }));
       if (pair && !duo && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Without ownSeeds every scene starts from the same seeds, so the pictures stay alike; so do the strengths or values of one variant
-      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(exact.ownSeeds ? at : at % each))), scene = scenes[Math.floor(at / each)] ?? "", one = base.includes(ONE_ORIGINAL), portrait = ownScenes[Math.floor(at / each)]?.startsWith(PORTRAIT),
+      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, BigInt(first) + BigInt(exact.ownSeeds ? at : at % each))), scene = scenes[Math.floor(at / each)] ?? "", portrait = ownScenes[Math.floor(at / each)]?.startsWith(PORTRAIT),
+        base = portrait || familyOf(settings[5]) !== "flux3" ? oneOnly(given) : given, one = base.includes(ONE_ORIGINAL),
         body = (one ? !portrait : base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW)) && exact.second && closeBody(exact.second, base, ownScenes[Math.floor(at / each)] ?? ""), face = (one || base.includes(FACE_AND_BODY)) && portrait,
         text = withStyle(withWords(withScene(withScene(body && !one ? bodyPart(base) : face ? base.replace(FACE_AND_BODY, "") : base, scene) + roomFor(base, ownScenes[Math.floor(at / each)]), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (one && face) chosen[0] = Math.max(3, chosen[0]); // a face may stay close to its original
@@ -9406,7 +9411,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
       chosen[4] = [...chosen[4], ...[...more.values()].filter(x => !pair?.includes(x.name) && !chosen[4].some(y => y.name === x.name))];
       const value = values?.list[i % k], shown = value && `${value}${values.id === "steps" ? " Schritte" : ""}`;
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at], ...named.flatMap(x => x.notes)].filter(Boolean).join(" · ");
-      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body || face ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
+      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, duo, negative, ...value && { [values.id]: value }, second: body || face ? undefined : originals[1] ?? (exact.second && closeBody(exact.second, base, ownScenes[Math.floor(at / each)] ?? "")), seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
         value: value && { id: values.id, slot: values.slot, model: settings[5], value: String(value), shown } };
     },
   };

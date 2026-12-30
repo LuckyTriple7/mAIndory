@@ -2257,7 +2257,7 @@ def test_ganzer_koerper():
 
 
 def test_einevorlage():
-    """The new way for training pictures: every picture has one original, portraits the face, all others the body picture with the figure in its middle. FLUX 3 and the LoRA for the skin are chosen by itself."""
+    """The new way for training pictures: portraits are made from the face, all others by FLUX 3 from the face and the body picture with the figure in its middle, by other models from the body picture alone. FLUX 3 and the LoRA for the skin are chosen by itself."""
     skin = "Flux3 image klein Natural facial skin texture_000005000.safetensors"
     with maindory(missing=(FLUX,)) as k:
         page = k.page
@@ -2319,11 +2319,16 @@ def one_original(skin):
         words = lambda g: g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
 
-        def right(made, note):
+        def right(made, model, note=""):
             for g, line in zip(made, lines):
-                portrait, waist = line.startswith("close-up portrait"), line.startswith("upper body")
-                assert "photo2" not in str(g) and "source2" not in str(g) and g["save"]["_meta"]["title"] == line and line in words(g) and "adult man" in words(g), (note, g)
-                assert g["photo"]["_meta"]["source"] == (face if portrait else whole) and g["photo"]["_meta"].get("crop") == (None if portrait else {**upper, "whole": middle} if waist else middle), (note, g["photo"])
+                portrait, waist, note = line.startswith("close-up portrait"), line.startswith("upper body"), (model, note)
+                both, part = model == FLUX and not portrait, None if portrait else {**upper, "whole": middle} if waist else middle
+                assert ("photo2" in g) == ("source2" in g) == both and g["save"]["_meta"]["title"] == line and line in words(g) and "adult man" in words(g), (note, g)
+                assert [words(g).count(x) for x in ("<ref_image_0>", "<ref_image_1>", "in the reference image")] == ([3, 3, 0] if both else [0, 0, 2 if portrait else 3]), (note, words(g))
+                if both:
+                    assert g["photo"]["_meta"]["source"] == face and "crop" not in g["photo"]["_meta"] and g["sample"]["inputs"]["positive"] == ["edit2", 0] and g["edit2"]["inputs"]["conditioning"] == ["edit", 0], (note, g)
+                body = g["photo2" if both else "photo"]["_meta"]
+                assert body["source"] == (face if portrait else whole) and body.get("crop") == part, (note, body)
                 assert not any(x in words(g).lower() for x in ("image 1", "image 2", "camera is far away", "{szene}", "realistic")), (note, words(g))
                 assert "has a slim build" in words(g) and "empty background above" in words(g) and ("same width and thickness" in words(g)) == (not portrait) and "empty background" not in line, (note, words(g))
         for model in (FLUX, KLEIN, KREA):
@@ -2336,20 +2341,10 @@ def one_original(skin):
         width, height = struct.unpack(">II", k.uploads["eingabe.png"][16:24])
         assert height > 2.5 * width, "only the part around the figure is sent"
         # Again after loading the run: both originals come back, with the same part
-        k.open()
-        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
-        k.gallery()
-        page.wait_for_function("document.querySelector('#byRun').options.length > 2")
-        page.select_option("#byRun", index=2)
-        page.click("#runOpen")
-        k.wait_text("#notes", "Trainingslauf mit 4")
-        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and k.value("#like") == "2.5" and "{Szene}" in k.value("#scene") and "empty background" not in k.value("#scene")
-        assert page.evaluate("crops.get(document.querySelector('#second').files[0])") == middle, "the whole figure, not only the upper body"
-        for line in list(lines):
-            page.click(f'#variants button[title="{line}"]')
-            lines[:] = [line]
-            right(k.create(button="#again"), "loaded")
-        page.select_option("#byRun", "")
+        everything = list(lines)
+        for model in (FLUX, KREA):
+            lines[:] = everything
+            loaded(k, model, face, whole, middle, lines, right)
         # All of them, for a woman, and without a figure that was found
         k.found = png(1024, 1024, spot=(300, 100, 400, 500))
         k.gallery(face)
@@ -2371,6 +2366,29 @@ def one_original(skin):
         assert sum("swimsuit" in x for x in lines) == 9 and not any(x in k.value("#scenes") for x in ("[", "undefined", "no shirt", "bare upper", "briefs"))
         assert all("barefoot" in x or "shoes" in x or "sneakers" in x or "boots" in x for x in lines if x.startswith("full body shot")), "unnamed shoes are copied"
         assert page.evaluate("crops.get(document.querySelector('#second').files[0])") is None and "adult woman" in k.value("#scene")
+
+
+def loaded(k, model, face, whole, middle, lines, right):
+    page = k.page
+    k.open()
+    page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+    k.gallery()
+    page.wait_for_function("document.querySelector('#byRun').options.length > 4")
+    page.select_option("#byRun", page.evaluate("name => [...document.querySelector('#byRun').options].find(x => x.text.endsWith(name)).value", model.removesuffix(".safetensors")))
+    page.click("#runOpen")
+    k.wait_text("#notes", "Trainingslauf mit 4")
+    assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and k.value("#model") == model
+    assert "{Szene}" in k.value("#scene") and "empty background" not in k.value("#scene") and ("<ref_image_1>" in k.value("#scene")) == (model == FLUX), k.value("#scene")
+    assert model == FLUX or k.value("#like") == "2.5"
+    assert page.evaluate("crops.get(document.querySelector('#second').files[0])") == middle, "the whole figure, not only the upper body"
+    for line in list(lines):
+        page.click(f'#variants button[title="{line}"]')
+        lines[:] = [line]
+        right(made := k.create(button="#again"), model, "loaded")
+    if model == FLUX: # a line changed to a portrait: only the face is left
+        g = page.evaluate("g => (faceOnly(g), g)", made[0])
+        assert "photo2" not in str(g) and "edit2" not in str(g) and "ref_image" not in str(g) and "same adult person as in the reference image." in g["prompt"]["inputs"]["text"], g
+    page.select_option("#byRun", "")
 
 
 def test_hinweise():

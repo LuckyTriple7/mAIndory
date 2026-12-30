@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.76.0.0] - 2026-12-30
+### Trainingsbilder
+- Geändert: Bei **FLUX 3 Klein Best Practice** entstehen Oberkörper und ganze Figur jetzt aus beiden Vorlagen gleichzeitig: Gesicht, Haare und Haut vom Porträt, der Körperbau vom Bild mit dem ganzen Körper. Bisher gab es dafür nur das Bild mit dem ganzen Körper, und das kleine Gesicht darauf wurde auf den neuen Bildern leicht zu einem anderen.
+
 ## [0.75.1.2] - 2026-12-30
 ### Einstellungen
 - Behoben: Nach dem Neuladen der Seite (**Strg+R**) stand ein anderes Modell da als unter **Modell beim Start** gewählt. Es gilt jetzt bei jedem Laden der Seite.
