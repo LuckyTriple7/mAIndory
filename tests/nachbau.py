@@ -1,4 +1,5 @@
 """mAIndory in a browser with a ComfyUI that only pretends: it stores the node graph of every job in a small PNG."""
+import base64
 import json
 import re
 import struct
@@ -184,6 +185,8 @@ class Maindory:
         if path == "/view":
             found = self.pictures.get(query["filename"]) if query.get("type") == "output" else self.found
             return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
+        if path == "/mAIndory/heads":  # the whole file does as well; the time as in /view
+            return reply({x: [1798369500, base64.b64encode(self.pictures[x]).decode()] for x in request.post_data_json if x in self.pictures})
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.70.0.0] - 2026-12-30
+### Meine Bilder
+- Viel weniger Daten beim Öffnen, vor allem aus der Ferne: Die Angaben aller Bilder kommen gebündelt statt einzeln aus jeder Datei.
+- **Meine Bilder**, der Explorer, die Bildauswahl und die Kacheln der LoRAs und Modelle laden kleine Vorschaubilder. Groß geöffnet kommt wie bisher das Original.
+
 ## [0.69.0.0] - 2026-12-29
 ### Helfer
 - Neu: Ein Knopf sorgt dafür, dass der Rechner am Netz nicht mehr von selbst einschläft. Ein zweiter Druck stellt die vorherige Zeit wieder ein. Im Akkubetrieb ändert sich nichts.

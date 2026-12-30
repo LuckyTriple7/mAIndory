@@ -3,6 +3,7 @@
 python echt.py C:\\ComfyUI     Nothing in that folder is changed, and no picture model is loaded.
 python echt.py C:\\ComfyUI D:\\  Also moves small files to another drive, in a folder that is gone afterwards.
 """
+import base64
 import json
 import os
 import shutil
@@ -13,6 +14,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -31,6 +33,8 @@ def ask(path, data=None, **headers):
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data, headers), timeout=30) as r:
             status, body, kind = r.status, r.read(), r.headers.get("Content-Type", "")
             ask.headers = r.headers
+            if r.headers["Content-Encoding"] == "deflate":
+                body = zlib.decompress(body)
     except urllib.error.HTTPError as err:
         status, body, kind = err.code, err.read(), err.headers.get("Content-Type", "")
     return status, json.loads(body) if "json" in kind else body
@@ -202,6 +206,9 @@ def main():
             os.utime(bilder / name, (10**9, 10**9))
             for text in ("Erste Notiz", "  Schöne Äste 🌳\nzweite Zeile "):
                 good("/api/mAIndory/comment", {"name": name, "text": text})
+                time_, begun = good("/api/mAIndory/heads", [name, "fehlt.png", "../mAIndory.ini"])[name]
+                begun = base64.b64decode(begun)
+                assert time_ == 10**9 and text.strip().encode() in begun and b"CLIPTextEncode" in begun and b"IDAT" not in begun, "also after a change that keeps the time"
                 with Image.open(BytesIO(good("/api/view?type=output&filename=" + name))) as image:
                     assert image.info["Comment"] == text.strip() and image.info["prompt"] == Image.open(BytesIO(bare)).info["prompt"]
                     assert image.tobytes() == Image.open(BytesIO(bare)).tobytes()
@@ -278,6 +285,21 @@ def main():
         folder2 = Path(good("/api/mAIndory/training", {"name": "u", "pictures": [{"name": x, "text": "x"} for x in (photo, cut)]})["folder"])
         assert upright((folder2 / "001.png").read_bytes()) and Image.open(folder2 / "002.png").mode == "RGB"
 
+        def little(name):
+            image = Image.open(BytesIO(good(f"/api/view?small=1&type=output&filename={name}")))
+            assert image.format == "WEBP" and ask.headers["Cache-Control"] == "no-store"
+            return image
+        big = good("/api/mAIndory/import?name=gross.png", png(1200, 1800))["name"]
+        assert little(big).size == (512, 768) and little(photo).size == (48, 96) and little(cut).convert("RGBA").getpixel((2, 2))[3] == 0 and little(old).size == (64, 48)
+        assert good("/api/mAIndory/heads", [photo])[photo][1] == "" and ask("/api/view?small=1&type=output&filename=../mAIndory.ini")[0] in (400, 403, 404)
+        (bilder / big).unlink()
+        # Packed for browsers, in a way a proxy does not undo; a page already known is not sent again
+        for path, data in ("/extensions/mAIndory/index.html", None), ("/api/mAIndory/heads", [old]):
+            whole = ask(path, data)[1]
+            assert ask(path, data, **{"Accept-Encoding": "gzip"})[1] == whole and ask.headers["Content-Encoding"] == "deflate", path
+        good("/extensions/mAIndory/index.html")
+        assert ask("/extensions/mAIndory/index.html", None, **{"Accept-Encoding": "gzip", "If-Modified-Since": ask.headers["Last-Modified"]})[:2] == (304, b"")
+
         # Everything, there and back
         assert vault(action="encrypt")[0] == 200
         job = wait_job()
@@ -294,7 +316,7 @@ def main():
         again()
         assert all(b"mAIndory ist gesperrt" in good(f"/extensions/mAIndory/{x}.html") for x in ("index", "editor"))
         assert b"mAIndory ist gesperrt" in good("/")
-        for path in ("/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
+        for path in ("/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/mAIndory/heads", "/mAIndory/key", "/mAIndory/vault", "/mAIndory/system", "/mAIndory/space", "/mAIndory/reveal",
                      "/mAIndory/settings", "/api/mAIndory/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/mAIndory/../../view", "/mAIndory/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/api/prompt", {"prompt": make})[0] == ask("/api/mAIndory/password", {"old": "", "new": ""})[0] == ask("/api/mAIndory/vault", {"action": "decrypt"})[0] == 423

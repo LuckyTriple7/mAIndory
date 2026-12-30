@@ -1,5 +1,6 @@
 """Settings (mAIndory.ini), encrypted pictures and the start password, all behind the cog of the page."""
 import asyncio
+import base64
 import functools
 import itertools
 import json
@@ -350,22 +351,80 @@ async def reveal(request):
 
 
 # What ComfyUI itself reads and writes
-def sealed_path(request):
-    """The picture a /view request means, if it is an encrypted one."""
+def view_path(request):
+    """The file a /view request means, or None."""
     name, folder = folder_paths.annotated_filepath(request.query.get("filename", ""))
     folder = folder or folder_paths.get_directory_by_type(request.query.get("type", "output"))
     if not name or not folder:
         return None
     path = os.path.abspath(os.path.join(folder, request.query.get("subfolder", ""), os.path.basename(name)))
-    return path if os.path.commonpath((os.path.abspath(folder), path)) == os.path.abspath(folder) and os.path.isfile(path) and key_id(path) else None
+    return path if os.path.commonpath((os.path.abspath(folder), path)) == os.path.abspath(folder) and os.path.isfile(path) else None
+
+
+def version(path):
+    """Changes with the file. Its time alone would not: a new comment keeps it."""
+    now = os.stat(path)
+    return now.st_ino, now.st_size, now.st_mtime_ns
+
+
+@functools.lru_cache(5000)
+def head(path, _):
+    """A PNG up to its pixels, as text: what it was made with and the comment. "" for other files."""
+    data, at = tresor.read(path), 8
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ""
+    while at < len(data) and data[at + 4:at + 8] != b"IDAT":
+        at += int.from_bytes(data[at:at + 4], "big") + 12
+    return base64.b64encode(data[:at]).decode() if at < len(data) else ""  # else it is damaged
+
+
+@routes.post("/mAIndory/heads")
+async def post_heads(request):
+    """Time and head of many pictures at once. Asked one by one, a full folder takes minutes from afar."""
+    names, folder = await request.json(), os.path.abspath(folder_paths.get_output_directory())
+
+    def read():
+        there, found = {x for x in os.listdir(folder) if x.lower().endswith(PICTURES)}, {}
+        for name in there.intersection(names):
+            path = os.path.join(folder, name)
+            try:
+                found[name] = os.path.getmtime(path), head(path, version(path))
+            except (OSError, TresorError):
+                pass  # deleted meanwhile, or its key is missing
+        return found
+    return web.json_response(await asyncio.to_thread(read))
+
+
+@functools.lru_cache(500)
+def shrunk(path, _):
+    """A small copy for overviews, kept only in memory: on the disk it would be readable."""
+    with Image.open(BytesIO(tresor.read(path))) as image:
+        image = ImageOps.exif_transpose(image)
+        image = image.convert("RGBA" if image.has_transparency_data else "RGB")
+        scale = 512 / min(image.size)  # the shorter side, the tiles crop the longer one
+        if scale < 1:
+            image.thumbnail([round(x * scale) for x in image.size])
+        file = BytesIO()
+        image.save(file, "WEBP", quality=80)
+        return file.getvalue()
+
+
+def small(request):
+    try:
+        path = view_path(request)
+        if path:
+            return web.Response(body=shrunk(path, version(path)), headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Type": "image/webp"})
+    except (OSError, ValueError, SyntaxError, TresorError, Image.DecompressionBombError):
+        pass
+    return shown(request)  # the whole one, or what is wrong with it
 
 
 def shown(request):
     try:
-        path = sealed_path(request)
+        path = view_path(request)
+        if not path or not key_id(path):
+            return None  # ComfyUI answers
     except (OSError, ValueError):
-        return None  # ComfyUI answers
-    if not path:
         return None
     # The browser must not keep a readable copy on the disk
     headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Type": mimetypes.guess_type(path)[0] or "application/octet-stream"}
@@ -412,13 +471,18 @@ async def protect(request, handler):
         return web.Response(status=423, text="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.")
     answer = None
     if request.method == "GET" and path == "/view":
-        answer = await asyncio.to_thread(shown, request)
+        answer = await asyncio.to_thread(small if "small" in request.query else shown, request)
     elif request.method == "POST" and switched_on and path in ("/prompt", "/upload/image"):
         if not tresor.ready:  # better no picture than a readable one nobody expects
             return web.Response(status=409, text="Die Verschlüsselung ist an, aber der Schlüssel fehlt. Klick auf das Zahnrad oben rechts.")
         if path == "/upload/image":
             answer = await keep_upload(request)
-    return await handler(request) if answer is None else answer  # an answer without extras counts as false
+    if answer is None:  # an answer without extras counts as false
+        answer = await handler(request)
+    # oauth2-proxy asks for gzip by itself and unpacks it before the slow part of the way; deflate it passes on
+    if (path == "/mAIndory/heads" or path.startswith("/extensions/mAIndory/") and path.endswith((".html", ".js", ".json"))) and "gzip" in request.headers.get("Accept-Encoding", ""):
+        answer.enable_compression(web.ContentCoding.deflate)
+    return answer
 
 PromptServer.instance.app.middlewares.append(protect)
 

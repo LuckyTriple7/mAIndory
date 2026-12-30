@@ -1436,7 +1436,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.69.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.70.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3296,7 +3296,7 @@ function showCovers() {
     if (!name || card.dataset.cover === name) continue;
     card.dataset.cover = name;
     const img = Object.assign(new Image(), { loading: "lazy", alt: "" });
-    img.src = pictureUrl(name);
+    img.src = smallUrl(name);
     card.querySelector(".cover").replaceChildren(img);
   }
 }
@@ -5738,10 +5738,16 @@ async function originalSettings(g) {
   return settingsOf(g);
 }
 const pictureUrl = name => "/api/view?" + new URLSearchParams({ filename: name, type: "output" });
+const smallUrl = name => pictureUrl(name) + "&small=1"; // for overviews
+// What pictures were made with, without their pixels. name: the start of its file, and when it was changed; without those that cannot be read
+async function readHeads(names) {
+  const found = await api("/api/mAIndory/heads", { method: "POST", body: JSON.stringify(names) });
+  return new Map(Object.entries(found).map(([name, [time, start]]) => [name, { file: new Blob([Uint8Array.from(atob(start), x => x.charCodeAt(0))]), changed: time * 1000 }]));
+}
 // The name holds the time of creation; other files only have the time of the last change
 const nameTime = name => name.match(/(\d{4}-\d\d-\d\d)_(\d\d)-(\d\d)-\d\d/);
-function timeRow(name, r) {
-  const made = nameTime(name), changed = r?.headers.get("Last-Modified"), when = new Date(made ? `${made[1]}T${made[2]}:${made[3]}` : changed ?? NaN);
+function timeRow(name, changed) {
+  const made = nameTime(name), when = new Date(made ? `${made[1]}T${made[2]}:${made[3]}` : changed ?? NaN);
   return isNaN(when) ? [] : [[made ? "Erstellt" : "Dateidatum", when.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) + " Uhr"]];
 }
 async function showPicture(i) {
@@ -5757,9 +5763,7 @@ async function showPicture(i) {
   if (!$("viewer").open) $("viewer").showModal();
   let rows, person = null, settings = null, cut = null, read = false, comment = null;
   try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error();
-    const file = await r.blob(), g = await storedGraph(file);
+    const { file, changed } = (await readHeads([name])).get(name), g = await storedGraph(file);
     read = true;
     comment = await storedComment(file);
     settings = settingsOf(g);
@@ -5767,7 +5771,7 @@ async function showPicture(i) {
     person = settings && !settings.photo ? g.save?._meta?.person ?? readPerson(settings.prompt) : null;
     rows = facts(g, settings);
     if (person) rows.unshift(["Charakter", personFacts(person)]);
-    rows.unshift(...timeRow(name, r));
+    rows.unshift(...timeRow(name, changed));
   } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
   await $("shown").decode().catch(() => {});
   // Someone may have moved on to the next picture meanwhile
@@ -7026,7 +7030,7 @@ function showPicker() {
   $("pickerInfo").textContent = names.length ? "" : marked ? "Hier sind keine Bilder." : "Hier sind keine anderen Bilder.";
   $("pickerList").replaceChildren(...names.map(name => {
     const button = Object.assign(document.createElement("button"), { type: "button", ariaLabel: name }), img = Object.assign(new Image(), { loading: "lazy", alt: "" });
-    img.src = pictureUrl(name);
+    img.src = smallUrl(name);
     button.append(img);
     button.onclick = async () => {
       if (marked) {
@@ -7879,25 +7883,22 @@ async function readDetails(names = pictures, report = () => {}) {
   const left = names.filter(name => !details.has(name)), all = left.length;
   let done = 0;
   report(done, all);
-  const readNext = async () => {
-    const name = left.shift();
-    if (details.has(name)) return;
+  const readOne = async (name, { file, changed }) => {
     try {
-      // The graph stands at the start of the file, so the picture itself is not loaded
-      const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
-      if (!r.ok) return;
-      const file = await r.blob(), g = await storedGraph(file), x = settingsOf(g);
-      const day = nameTime(name)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
+      const g = await storedGraph(file), x = settingsOf(g);
+      const day = nameTime(name)?.[1] ?? new Date(changed).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
-      details.set(name, { when: timeRow(name, r)[0], at: nameTime(name)?.[0] ?? new Date(r.headers.get("Last-Modified")).toLocaleString("sv-SE"), day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], prompt: x?.prompt ?? "", text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
+      details.set(name, { when: timeRow(name, changed)[0], at: nameTime(name)?.[0] ?? new Date(changed).toLocaleString("sv-SE"), day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], prompt: x?.prompt ?? "", text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   };
   // Four at a time; the browser allows six, the rest is for the pictures themselves
   await Promise.all([1, 2, 3, 4].map(async () => {
     while (left.length) {
-      await readNext();
-      report(++done, all);
-      if (done % 25 === 0) showCovers();
+      const part = left.splice(0, 40);
+      const heads = await readHeads(part.filter(name => !details.has(name))).catch(() => new Map()); // tried again next time
+      for (const [name, head] of heads) await readOne(name, head);
+      report(done += part.length, all);
+      showCovers();
     }
   }));
   showCovers();
@@ -7968,15 +7969,15 @@ function pictureBox(name) {
   const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: "Favorit", ariaLabel: name + " als Favorit", ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
   star.innerHTML = STAR;
   // Also while others are ticked, when a click on the picture only ticks it
-  const large = Object.assign(document.createElement("button"), { type: "button", className: "enlarge", title: "Groß ansehen", ariaLabel: name + " groß ansehen", onclick: () => openZoom(img.src, way => {
-    const all = [...$("thumbs").querySelectorAll("div:not([hidden]) > .open > img")];
-    return all[all.findIndex(x => x.src === $("zoomed").src) + way]?.src;
+  const large = Object.assign(document.createElement("button"), { type: "button", className: "enlarge", title: "Groß ansehen", ariaLabel: name + " groß ansehen", onclick: () => openZoom(pictureUrl(name), way => {
+    const all = [...$("thumbs").children].filter(x => !x.hidden).map(x => pictureUrl(x.dataset.name));
+    return all[all.indexOf($("zoomed").getAttribute("src")) + way];
   }) });
   large.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
   // lazy must be set before src
   img.loading = "lazy";
   img.alt = name;
-  img.src = pictureUrl(name);
+  img.src = smallUrl(name);
   button.append(img);
   const label = document.createElement("label"), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", ariaLabel: name + " auswählen", onchange: showSelection });
   label.append(tick);
@@ -8200,7 +8201,7 @@ function clearPaneFilter({ part }) {
 function paneTile(pane, name) {
   const tile = Object.assign(document.createElement("div"), { role: "option", tabIndex: -1, draggable: true, title: name, onclick: e => markIn(pane, name, e), ondblclick: () => enlargeIn(pane, name) });
   const img = Object.assign(new Image(), { loading: "lazy", draggable: false, alt: "" });
-  img.src = pictureUrl(name);
+  img.src = smallUrl(name);
   img.onclick = e => {
     if (!$("panes").classList.contains("list") || e.ctrlKey || e.shiftKey) return;
     e.stopPropagation();
