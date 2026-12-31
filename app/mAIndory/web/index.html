@@ -17,7 +17,7 @@ if (["light", "dark"].includes(localStorage.theme)) document.documentElement.sty
   color-scheme: light dark;
   --page: light-dark(#f5f5f5, #141415); --stage: light-dark(#e6e6e7, #0c0c0d); --field: light-dark(#fff, #232325); --raised: light-dark(#e9e9ea, #2b2b2e);
   --text: light-dark(#171717, #ededed); --second: light-dark(#525252, #a9a9ae); --hair: light-dark(#1717171f, #ededed1f); --edge: light-dark(#88888d, #74747a);
-  --accent: light-dark(#6d3bc7, #b794f4); --tight: light-dark(#8a5a00, #ffcf66); --on: light-dark(#fff, #1d1030); --ease: cubic-bezier(.22, 1, .36, 1);
+  --accent: light-dark(#6d3bc7, #b794f4); --tight: light-dark(#8a5a00, #ffcf66); --bad: light-dark(#b3261e, #ff8a80); --on: light-dark(#fff, #1d1030); --ease: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
 html { --head: 52px; scroll-padding: calc(var(--head) + 12px) 0 88px; }
@@ -83,7 +83,11 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; flex: none; mar
 .check { display: flex; gap: 12px; align-items: center; font-weight: 400; }
 fieldset { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
 #loras { margin-top: 8px; }
-#loraNone { min-height: 24px; margin: -4px 0 -4px 4px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
+/* Buttons inside a summary are lost on those who listen, so they only stand beside it; browsers without anchors put them to the right edge */
+#lorabox { position: relative; }
+#loraFold > summary { max-width: calc(100% - 72px); anchor-name: --loras; }
+#loraTools { position: absolute; top: 0; top: anchor(--loras top); right: 0; left: anchor(--loras right); display: flex; gap: 4px; margin: -2px 0 0 4px; width: max-content; }
+#loraNone { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 #loraNone:hover { color: var(--text); }
 #loraSearch { position: relative; margin: 12px 0; }
 #loraSearch svg { position: absolute; top: 12px; left: 12px; color: var(--second); pointer-events: none; }
@@ -148,7 +152,7 @@ meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 #load { margin-top: 12px; }
 #machine[open] #machineWarn { display: none; }
 #machineWarn span { margin-left: 12px; }
-:is(#load, #machineWarn) .high { --accent: light-dark(#b3261e, #ff8a80); color: var(--accent); font-weight: 600; }
+:is(#load, #machineWarn) .high { --accent: var(--bad); color: var(--accent); font-weight: 600; }
 :is(#load, #machineWarn) .alarm { animation: alarm 1.5s infinite; } /* fits twice between two readings, which build the row anew */
 @keyframes alarm { 50% { opacity: .25; } }
 
@@ -235,7 +239,7 @@ summary .explain { margin: -4px 0 -4px 4px; }
   .marked selectedcontent { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 [data-mark="★"]::after, .mark[data-mark="★"] { color: var(--accent) !important; }
-[data-mark="✕"]::after, .mark[data-mark="✕"] { color: light-dark(#b3261e, #ff8a80) !important; }
+[data-mark="✕"]::after, .mark[data-mark="✕"] { color: var(--bad) !important; }
 .mark { width: 24px; font-size: 16px; }
 .rated::after { content: attr(data-mark); margin-left: 8px; }
 #modelTags { margin: 8px 0 0; }
@@ -396,16 +400,17 @@ dialog::backdrop { background: #0009; }
 #explorer { width: min(1800px, 98vw); max-width: none; height: 94vh; padding: 16px 20px; }
 #explorer[open] { display: flex; flex-direction: column; gap: 8px; }
 #explorerHead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-#explorerHead h2 { margin-right: auto; }
+#explorerHead > .explain { margin: 0 auto 0 -12px; }
+#explorerTools { display: contents; }
 #explorerHead label { display: flex; gap: 8px; align-items: center; margin: 0; }
 #explorerHead label input { width: 120px; accent-color: var(--accent); }
-#explorerHead p { flex: 1 1 100%; order: 1; margin: 0; font-size: 13px; color: var(--second); }
 #explorerInfo { margin: 0; font-weight: 600; }
 #explorerInfo[hidden] { display: block !important; visibility: hidden; } /* keeps its place, so nothing jumps while dragging */
 #explorerInfo::before { content: "\200b"; }
 #panes { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
 .pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; }
 .pane.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.side { display: none; }
 .pane h3 { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pane h3 span { font-size: 13px; font-weight: 400; color: var(--second); font-variant-numeric: tabular-nums; }
 .pane .choices { margin: 0; }
@@ -537,8 +542,8 @@ dialog::backdrop { background: #0009; }
 #trainRows p:empty, #trainHeads:empty { display: none; }
 #trainRows .out :is(img, textarea) { opacity: .35; }
 /* As in headProblem(): without any head at all it is no figure */
-#trainRows:has(> [data-head=ok], > [data-head=edge], > [data-head=tight]) > :is([data-head=none], [data-head=edge]):not(.out) { --bad: light-dark(#b3261e, #ff8a80); padding: 8px; border: 3px solid var(--bad); border-radius: 12px; }
-#trainRows > :is([data-head=none], [data-head=edge]) .side p:last-child { font-weight: 600; color: var(--bad, var(--second)); }
+#trainRows:has(> [data-head=ok], > [data-head=edge], > [data-head=tight]) > :is([data-head=none], [data-head=edge]):not(.out) { --note: var(--bad); padding: 8px; border: 3px solid var(--bad); border-radius: 12px; }
+#trainRows > :is([data-head=none], [data-head=edge]) .side p:last-child { font-weight: 600; color: var(--note, var(--second)); }
 #trainRows > [data-head=tight] .side p:last-child { color: var(--tight); }
 #trainRows .out .picked svg { transform: rotate(45deg); } /* the cross becomes a plus */
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
@@ -811,6 +816,22 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   .takeRow { grid-template-columns: minmax(0, 1fr); }
   .takeRow p { grid-column: 1; }
   #browserHead { flex-wrap: wrap; }
+  /* One column at a time, both names stay on top as the way to the other one */
+  #explorer { padding: 12px; overflow-y: auto; }
+  #explorerTools, .pane .choices { display: flex; flex-wrap: nowrap; gap: 8px; padding-right: 32px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 40px); }
+  #explorerTools { flex: 1 0 100%; order: 1; }
+  :is(#explorerTools, .pane .choices) > * { flex: none; }
+  :is(#explorerTools, .pane .choices) :focus-visible { outline-offset: -2px; }
+  #panes { grid-template: auto auto auto auto minmax(240px, 1fr) auto / 1fr 1fr; gap: 8px; min-height: auto; }
+  .pane { display: contents; }
+  .pane h3, .pane:not(.active) > :not(.side) { display: none; }
+  .side { display: block; grid-row: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .side[aria-pressed=true] { background: var(--accent); color: var(--on); }
+  .pane > :not(.side) { grid-column: 1 / -1; }
+  .paneSearch { grid-row: 3; }
+  .paneFilter { grid-row: 4; }
+  .paneBody { grid-row: 5; }
+  .paneBody ~ .choices { grid-row: 6; }
   #browserInfo { flex-basis: 100%; order: 1; }
   #browserPanes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); gap: 16px; }
   #browserPanes > section:nth-child(n) { padding: 0; border: 0; }
@@ -822,6 +843,11 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #tools button { min-width: 40px; }
   summary { align-content: center; }
   .starred button, .explain, #modelHead button { min-width: 36px; min-height: 36px; }
+  .card .name ~ *, .tags :is(button, a) { min-width: 36px; min-height: 36px; padding: 10px; }
+  .card .name ~ .mark, .tags .mark { padding: 0; }
+  #browserModels .card > div:not(.tags) { flex-wrap: wrap; }
+  #browserModels .card .name { flex-basis: 100%; }
+  #loraTools { margin-top: 2px; }
   #thumbs :is(.delete, .enlarge, .star) { min-width: 40px; min-height: 40px; }
   #thumbs.trash .enlarge { right: 44px; }
 }
@@ -1009,8 +1035,9 @@ document.getElementById("splash").focus();
     </fieldset>
   </div>
   <div id="lorabox">
+    <div id="loraTools"><button type="button" id="loraNone" title="Alle LoRAs abwählen" aria-label="Alle LoRAs abwählen" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <details id="loraFold" open>
-    <summary>LoRAs (mehrere möglich)<span id="loraCount"></span><button type="button" id="loraNone" title="Alle LoRAs abwählen" aria-label="Alle LoRAs abwählen" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></summary>
+    <summary>LoRAs (mehrere möglich)<span id="loraCount"></span></summary>
     <fieldset id="loras" aria-label="LoRAs">
       <p id="loraInfo">Wird geladen …</p>
       <details id="loraOther" hidden><summary></summary><ul></ul></details>
@@ -1762,12 +1789,13 @@ document.getElementById("splash").focus();
   <div><button type="button" class="primary" id="restart">Jetzt neu starten</button><button type="button" id="restartLater">Später</button></div>
 </dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
-  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild. In der Großansicht blättern ← und →, Entf legt das Bild in den Papierkorb.</p><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><div id="explorerTools"><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button></div><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
   <p id="explorerInfo" role="status" hidden></p>
   <span id="dragLabel" aria-hidden="true"></span>
 </dialog>
 <template id="paneParts"><section class="pane">
+  <button type="button" class="side"></button>
   <h3></h3>
   <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button><button type="button" class="lock">Privat</button></div>
   <div class="paneSearch"><input type="search" class="byText" placeholder="Suchen: Prompt, Modell, LoRA, Name …" aria-label="Bilder in dieser Spalte suchen" autocomplete="off" spellcheck="false"><button type="button" class="more" aria-expanded="false">Filter</button><button type="button" class="clear" hidden>Alles zeigen</button></div>
@@ -1778,7 +1806,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.108.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.108.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6009,7 +6037,7 @@ for (const [id, title, text] of [
   label.replaceWith(head);
   head.append(label, button);
 }
-$("loraCount").after(explain("LoRA", t("Eine LoRA ist eine kleine Zusatzdatei für ein Modell. Sie bringt ihm zum Beispiel eine Person, einen Stil oder einen Gegenstand bei. Die Zahl daneben ist ihre Stärke, 1 ist normal.")));
+$("loraTools").prepend(explain("LoRA", t("Eine LoRA ist eine kleine Zusatzdatei für ein Modell. Sie bringt ihm zum Beispiel eine Person, einen Stil oder einen Gegenstand bei. Die Zahl daneben ist ihre Stärke, 1 ist normal.")));
 // The symbol goes with the message, as soon as something else is written there
 const errorLines = new MutationObserver(changes => {
   for (const line of new Set(changes.map(x => x.target))) {
@@ -9654,7 +9682,7 @@ async function addNewPictures() {
   if (document.hidden || !$("gallery").open) return;
   const before = pictures, found = await listPictures();
   // Only what was there last time too: a file seen for the first time may still be being written
-  const fresh = found.filter(x => seen.has(x) && !pictures.includes(x) && !deleted.has(x));
+  const known = new Set(pictures), fresh = found.filter(x => seen.has(x) && !known.has(x) && !deleted.has(x));
   seen = new Set(found);
   if (pictures !== before || !$("gallery").open || !fresh.length) return;
   pictures.unshift(...fresh);
@@ -9778,6 +9806,8 @@ function showPanes() {
     const { box, key, part } = pane, shown = inPane(pane), total = placedIn(pane).length, filtered = Object.values(wantedIn(pane)).some(Boolean), other = panes[1 - panes.indexOf(pane)], away = AWAY.includes(key) ? key : "";
     pane.marked = new Set(markedIn(pane));
     box.classList.toggle("active", pane === activePane);
+    part(".side").ariaPressed = String(pane === activePane);
+    part(".side").textContent = `${placeName(key)} (${shown.length})`;
     part("h3").textContent = placeName(key) + " ";
     part("h3").title = placeName(key);
     part("h3").append(Object.assign(document.createElement("span"), { textContent: (filtered ? t`${shown.length} von ${plural(total, t("Bild"), t("Bildern"))}` : plural(total, t("Bild"), t("Bilder"))) + (pane.marked.size ? t`, ${pane.marked.size} markiert` : "") }));
@@ -9836,7 +9866,7 @@ function treeRow(pane, place) {
   return row;
 }
 function dayRow(pane, day, count) {
-  const row = cached(pane.days, day, () => Object.assign(document.createElement("button"), { type: "button", className: "day", tabIndex: -1, title: t("Alle Bilder dieses Tages markieren, mit Strg zusätzlich"), onclick: e => markDay(pane, day, e.ctrlKey) }));
+  const row = cached(pane.days, day, () => Object.assign(document.createElement("button"), { type: "button", className: "day", tabIndex: -1, ariaHidden: "true", title: t("Alle Bilder dieses Tages markieren, mit Strg zusätzlich"), onclick: e => markDay(pane, day, e.ctrlKey) }));
   row.replaceChildren(dayName(day) + " ", Object.assign(document.createElement("span"), { textContent: plural(count, t("Bild"), t("Bilder")) }));
   return row;
 }
@@ -10065,11 +10095,15 @@ const explorerActions = {
   move: pane => take({ names: markedIn(pane), from: pane.key }, panes[1 - panes.indexOf(pane)].key),
   versus: pane => openDuo(twoMarked(pane), true),
 };
+$("explorerTitle").after(explain(t("Explorer bedienen"), t("Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild. In der Großansicht blättern ← und →, Entf legt das Bild in den Papierkorb."), t("So geht der Explorer")));
 for (const pane of panes) {
   for (const [name, action] of Object.entries(explorerActions)) pane.box.querySelector("." + name).onclick = () => action(pane);
   const activate = () => {
     activePane = pane;
-    for (const x of panes) x.box.classList.toggle("active", x === pane);
+    for (const x of panes) {
+      x.box.classList.toggle("active", x === pane);
+      x.part(".side").ariaPressed = String(x === pane);
+    }
   };
   pane.box.addEventListener("pointerdown", activate);
   const refresh = () => { pane.list.scrollTop = 0; showPanes(); };

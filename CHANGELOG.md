@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.108.1.0] - 2026-12-31
+### Explorer
+- Geändert: In schmalen Fenstern und am Handy zeigt er eine Spalte statt zwei. Oben stehen beide zum Umschalten.
+- Geändert: Die Anleitung steht jetzt hinter dem „i“ neben der Überschrift.
+
+### Oberfläche
+- Geändert: Auf Bildschirmen mit Berührung sind die Symbole bei Modellen und LoRAs größer.
+- Behoben: Bei mehreren tausend Bildern stockte „Meine Bilder“ alle drei Sekunden kurz.
+- Behoben: Vorleseprogramme finden **Alle LoRAs abwählen** und lesen die Bilderliste im Explorer richtig vor.
+
 ## [0.108.0.0] - 2026-12-31
 ### Formular
 - Geändert: **Anzahl Bilder** wird mit − und + eingestellt oder eingetippt, von 1 bis 10.

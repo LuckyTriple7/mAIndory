@@ -153,7 +153,7 @@ Fast farblose Graustufen und ein Violett aus dem Logo. Jede Farbe steht als `lig
 
 ### Status
 - **Warnung** (`--tight`, #8a5a00, dunkel #ffcf66): etwas wird knapp.
-- **Fehler** (#b3261e, dunkel #ff8a80): Alarm, Aussortiertes, unbrauchbare Trainingsbilder.
+- **Fehler** (`--bad`, #b3261e, dunkel #ff8a80): Alarm, Aussortiertes, unbrauchbare Trainingsbilder.
 
 ### Named Rules
 **Die Violett-Regel.** Violett heißt „hier geht es weiter“ oder „das ist gewählt“. Als Schmuck kommt es nie vor.

@@ -2819,6 +2819,24 @@ def loaded(k, model, face, whole, middle, lines, right):
     page.select_option("#byRun", "")
 
 
+def test_schmaler_explorer():
+    """In a narrow window the explorer shows one column, the names on top lead to the other one."""
+    with maindory(width=390) as k:
+        page = k.page
+        k.create("Ein Baum")
+        k.gallery()
+        page.evaluate("$('explorerOpen').click()")
+        page.wait_for_selector("#explorer .paneList > div")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+        assert left.locator(".paneList").is_visible() and not right.locator(".paneList").is_visible()
+        assert left.locator(".paneList").bounding_box()["height"] > 100
+        assert page.evaluate("$('explorer').scrollWidth <= $('explorer').clientWidth")
+        right.locator(".side").click()
+        assert right.locator(".paneList").is_visible() and not left.locator(".paneList").is_visible() and right.locator(".side").get_attribute("aria-pressed") == "true"
+        page.set_viewport_size({"width": 1500, "height": 900})
+        assert left.locator(".paneList").is_visible() and right.locator(".paneList").is_visible() and not left.locator(".side").is_visible()
+
+
 def test_anzahl():
     """The number of pictures: minus, plus or typed, from 1 to 10."""
     with maindory() as k:

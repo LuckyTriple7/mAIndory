@@ -1675,6 +1675,8 @@ const EN = {
   "Dein Passwort vom Start": "Your password from the start",
   "Jetzt neu starten": "Restart now",
   "Später": "Later",
+  "Explorer bedienen": "Using the explorer",
+  "So geht der Explorer": "How the explorer works",
   "Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß, in der Liste genügt ein Klick auf das kleine Bild. In der Großansicht blättern ← und →, Entf legt das Bild in den Papierkorb.": "Click pictures, several with Ctrl or Shift, and drag them onto a folder or into the other column. Folders can be dragged the same way. A double click shows a picture large, in the list a click on the small picture is enough. In the large view ← and → turn the pages, Del puts the picture into the trash.",
   "Reihenfolge der Bilder": "Order of the pictures",
   "Neueste zuerst": "Newest first",
