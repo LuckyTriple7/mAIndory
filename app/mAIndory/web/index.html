@@ -146,6 +146,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #toolShown { display: flex; flex-wrap: wrap; gap: 0 8px; }
 #toolShown .picked { min-width: 40px; min-height: 40px; }
 #toolShown img { max-height: 120px; }
+#toolShown p { margin: 4px 0 0; font-size: 14px; text-align: center; color: var(--second); font-variant-numeric: tabular-nums; }
+#toolShown .likely { font-weight: 600; color: var(--accent); }
 .picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
 #previews:has(#secondShown:not([hidden])) .picked { max-width: calc(50% - 4px); }
@@ -1655,7 +1657,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.103.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.103.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -9995,6 +9997,7 @@ function showTool(name) {
   const { note = "", kept, alone } = TOOLS[name];
   toolInfo(note + (alone ? "" : kept || fromGallery ? KEPT : DOWNLOADED));
   $("bigLink").hidden = $("toolFound").hidden = true;
+  clearScores();
 }
 for (const button of $("toolChoice").children) button.onclick = () => showTool(button.dataset.tool);
 
@@ -10467,22 +10470,24 @@ async function readPrompt([file], info) {
   if (!x) return info(g && rows ? rows[0][1] : t("In dieser Datei steht kein Prompt. Viele Webseiten und Messenger entfernen ihn beim Hochladen."));
   useFound = () => offerSettings(x);
   $("toolFacts").replaceChildren(...factList(x.text ? [[t("Text in der Datei"), x.text]] : rows));
-  $("toolUse").hidden = $("toolFound").hidden = false;
+  $("toolFound").hidden = false;
   info(chosen().length > 1 ? t`Gelesen wurde nur das erste Bild, „${file.name}“.` : "");
 }
 $("toolUse").onclick = async () => {
   if (await useFound()) jumpTo("scene");
 };
+const clearScores = () => { for (const x of $("toolShown").querySelectorAll("p")) x.remove(); };
 // Never 0 or 100 %, as it is only an estimate
 async function detectFiles(files, info, job) {
-  const rows = [], { rest } = await each(files, info, job, async file => {
-    const { score } = await ask("detect", file), percent = Math.min(99, Math.max(1, Math.round(score * 100)));
-    rows.push([file.name, score > .5 ? t`${percent} % – wahrscheinlich mit KI erzeugt` : t`${percent} % – kein deutlicher Hinweis auf KI`]);
+  const boxes = [...$("toolShown").children];
+  clearScores();
+  const { done, rest } = await each(files, info, job, async file => {
+    const { score } = await ask("detect", file), text = document.createElement("p");
+    text.textContent = t`${Math.min(99, Math.max(1, Math.round(score * 100)))} % KI`;
+    text.classList.toggle("likely", score > .5);
+    boxes[files.indexOf(file)].append(text);
   });
-  $("toolFacts").replaceChildren(...factList(rows));
-  $("toolUse").hidden = true;
-  $("toolFound").hidden = !rows.length;
-  info((rows.length ? t("Fertig. Die Zahl sagt, wie sicher sich das Modell bei KI ist. Sie ist eine Schätzung, kein Beweis. ") : "") + rest);
+  info((done ? t("Fertig. Der Wert unter jedem Bild sagt, wie sicher sich das Modell bei KI ist. Das ist eine Schätzung, kein Beweis. ") : "") + rest);
 }
 // Its model is an extra of the installer
 ask("detect").catch(() => ({})).then(({ ready }) => {

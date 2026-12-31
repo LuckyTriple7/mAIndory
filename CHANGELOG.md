@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.103.1.0] - 2026-12-31
+### Tools
+- Geändert: **KI-Bild erkennen** zeigt den Wert direkt unter jedem Bild statt in einer Liste mit Dateinamen.
+
 ## [0.103.0.0] - 2026-12-31
 ### Tools
 - Neu: **KI-Bild erkennen** schätzt für ein oder mehrere Bilder, ob sie mit KI erzeugt wurden, und zeigt eine Prozentzahl. Gerechnet wird auf dem Prozessor, die Bilder werden nirgends gespeichert.

@@ -5921,17 +5921,17 @@ def test_kibild():
             k.page.set_input_files("#toolFiles", [file(f"bild{i}.png", png()) for i in range(files)])
             k.page.click("#toolGo")
             k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
-        judge(.9999, .5, .0001, files=4)
-        assert k.page.locator("#toolFacts dd").all_inner_texts() == ["99 % – wahrscheinlich mit KI erzeugt", "50 % – kein deutlicher Hinweis auf KI", "1 % – kein deutlicher Hinweis auf KI"]
+            return [x.inner_text().strip() for x in k.page.locator("#toolShown .picked").all()]
+        assert judge(.9999, .5, .0001, files=4) == ["99 % KI", "50 % KI", "1 % KI", ""], "each value below its own picture"
+        assert k.page.locator("#toolShown .likely").count() == 1
         assert "bild3.png" in k.text("#toolInfo") and "kein Bild" in k.text("#toolInfo"), "one bad file must not stop the others"
-        assert k.page.is_hidden("#toolUse"), "there are no settings to take over"
         assert not k.jobs and not k.uploads, "the picture goes nowhere else"
-        judge()
-        assert k.page.is_hidden("#toolFound") and "kein Bild" in k.text("#toolInfo")
-        k.page.click("#toolChoice [data-tool=read]")
-        k.page.set_input_files("#toolFiles", file("bild.png", png(graph={"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox"}}})))
+        k.scores = [.2] * 4
         k.page.click("#toolGo")
-        k.page.wait_for_selector("#toolUse", state="visible")
+        k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
+        assert k.page.locator("#toolShown p").all_inner_texts() == ["20 % KI"] * 4, "a second run replaces the values"
+        k.page.click("#toolChoice [data-tool=read]")
+        assert not k.page.locator("#toolShown p").count(), "they belong to this tool only"
     with maindory(missing={"ai_detection"}) as k:
         assert k.page.is_hidden("#toolChoice [data-tool=detect]")
 
