@@ -1806,7 +1806,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.109.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.110.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2187,7 +2187,7 @@ $("systemOpen").onclick = async () => {
     counted.catch(() => {}); // reported below, also if the first answer fails
     const x = await api("/api/mAIndory/system"), [cores, threads] = x.cores;
     fill("systemList", [
-      ...(x.gpus.length ? x.gpus.flatMap(([name, memory, driver]) => [[t("Grafikkarte"), name], [t("Grafikspeicher"), Number(memory) ? size(memory * 2 ** 20) : ""], [t("Grafiktreiber"), driver]]) : [[t("Grafikkarte"), t("Keine NVIDIA-Karte gefunden")]]),
+      ...(x.gpus.length ? x.gpus.flatMap(([name, memory, driver]) => [[t("Grafikkarte"), name], [t("Grafikspeicher"), Number(memory) ? size(memory * 2 ** 20) : ""], [t("Grafiktreiber"), driver]]) : [[t("Grafikkarte"), t("Keine Grafikkarte gefunden")]]),
       [t("Prozessor"), x.cpu], [t("Kerne"), cores ? t`${cores}, mit ${threads} Threads` : ""], [t("Arbeitsspeicher"), size(x.ram)], ["System", x.system],
       ["mAIndory", $("version").textContent], ["ComfyUI", x.comfy], ["Python", x.python], ["PyTorch", x.torch + (x.cuda ? `, CUDA ${x.cuda}` : "")]]);
     const { groups, drives } = await counted, sum = i => Object.values(groups).reduce((all, group) => all + group[i], 0);

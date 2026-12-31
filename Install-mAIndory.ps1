@@ -32,12 +32,14 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.109.0.0'
+$version = '0.110.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
 $comfy = @{ Name = 'ComfyUI 0.50.0'; Size = 1970315900; Hash = 'ee186ed7678eba4ce4afde6c1d4c0ff8eff708043fa7bf926c2bdb28e7b59f1d'
   Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_nvidia.7z' }
+$comfyAmd = @{ Name = 'ComfyUI 0.50.0 for AMD'; Size = 1587621825; Hash = 'e225d57f159956f0625d7118ce92f6a370e01d71751b7440c55cb3ed8baf7563'
+  Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_amd.7z' }
 $hf = 'https://huggingface.co'
 $krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
 $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"
@@ -116,6 +118,17 @@ function New-Link([string]$path, [string]$program, [string]$arguments) {
   $link.Save()
 }
 
+# The AMD card with the most memory, as a Radeon inside the processor is listed too.
+# Windows reports at most 4 GB, only the driver's own entry in the registry has the real size
+function Get-AmdCard {
+  $drivers = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue
+  Get-CimInstance Win32_VideoController | Where-Object PNPDeviceID -match 'VEN_1002&DEV_\w{4}' | ForEach-Object {
+    $id = [regex]::Match($_.PNPDeviceID, 'VEN_1002&DEV_\w{4}').Value
+    $memory = $drivers | Where-Object MatchingDeviceId -match $id | ForEach-Object { $_.'HardwareInformation.qwMemorySize' -as [long] } | Sort-Object -Descending | Select-Object -First 1
+    [pscustomobject]@{ Name = $_.Name; Memory = $memory; Driver = $_.DriverVersion }
+  } | Sort-Object Memory -Descending | Select-Object -First 1
+}
+
 function Install-mAIndory {
   Write-Host "mAIndory $version - Installation" -ForegroundColor Green
   if (-not [Environment]::Is64BitOperatingSystem) { throw 'mAIndory needs a 64-bit Windows.' }
@@ -144,12 +157,24 @@ function Install-mAIndory {
 
   Write-Step '1. Checking the computer'
   $gpu = try { & nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>$null | Select-Object -First 1 } catch { $null }
-  if (-not $gpu) { throw 'No NVIDIA graphics card found. mAIndory needs one with at least 8 GB of memory and an up-to-date driver.' }
-  $name, $memory, $driver = $gpu -split ',\s*'
-  Write-Host "  $name, $([math]::Round([int]$memory / 1024)) GB, driver $driver"
   $warnings = @()
-  if ([int]$memory -lt 7500) { $warnings += 'The graphics card has less than 8 GB of memory. Pictures take very long or fail.' }
-  if ([int]($driver -split '\.')[0] -lt 580) { $warnings += 'The NVIDIA driver is too old (580 or newer is needed). Please update it first.' }
+  if ($gpu) {
+    $name, $memory, $driver = $gpu -split ',\s*'
+    Write-Host "  $name, $([math]::Round([int]$memory / 1024)) GB, driver $driver"
+    if ([int]$memory -lt 7500) { $warnings += 'The graphics card has less than 8 GB of memory. Pictures take very long or fail.' }
+    if ([int]($driver -split '\.')[0] -lt 580) { $warnings += 'The NVIDIA driver is too old (580 or newer is needed). Please update it first.' }
+  } else {
+    $card = Get-AmdCard
+    if (-not $card) { throw 'No NVIDIA or AMD graphics card found. mAIndory needs one with at least 8 GB of memory and an up-to-date driver.' }
+    Write-Host "  $($card.Name), $(if ($card.Memory) { "$([math]::Round($card.Memory / 1GB)) GB" } else { 'memory unknown' }), driver $($card.Driver)"
+    $comfy = $comfyAmd
+    $warnings += 'AMD cards are a test. They are meant to work from the Radeon RX 7000 series on; older ones are very slow or fail. Please install the latest AMD driver first.'
+    if ($card.Memory -and $card.Memory -lt 15GB) { $warnings += 'The graphics card has less than 16 GB of memory. With AMD pictures can take very long or fail.' }
+    if ([Environment]::OSVersion.Version.Build -lt 22000) { $warnings += 'AMD cards need Windows 11.' }
+    if ($hasComfy -and -not (Select-String -LiteralPath "$Target\python_embeded\Lib\site-packages\torch\version.py" -Pattern "^hip\b.*= '" -Quiet)) {
+      throw "The ComfyUI in $Target is not the one for AMD cards. Please use a new or empty folder, then the right one is downloaded."
+    }
+  }
   if ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory -lt 30GB) { $warnings += 'Less than 32 GB of RAM: loading the models can take long or fail.' }
   $warnings | ForEach-Object { Write-Host "  Warning: $_" -ForegroundColor Yellow }
 

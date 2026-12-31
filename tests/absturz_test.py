@@ -26,6 +26,8 @@ def check():
         log.error("Traceback (most recent call last):\nRuntimeError: CUDA error: unknown error")
         log.error("Traceback (most recent call last):\nValueError: etwas anderes")
         assert checks == [1], "only a driver error asks the card, after it was noted"
+        log.error("Traceback (most recent call last):\nRuntimeError: HIP error: unknown error")
+        assert checks == [1, 3], "the same with an AMD card"
         try:
             raise RuntimeError("das Ende" + "x" * 1000)
         except RuntimeError as err:

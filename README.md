@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.109.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.110.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -16,7 +16,7 @@ Create pictures with AI on your own computer, without an account and without a c
 
 **What you need first**
 
-- A PC with **Windows 10 or 11** (64-bit) and an **NVIDIA graphics card with at least 8 GB of memory**, driver 580 or newer
+- A PC with **Windows 10 or 11** (64-bit) and an **NVIDIA graphics card with at least 8 GB of memory**, driver 580 or newer (AMD: [test version](#amd-graphics-cards-test-version))
 - 32 GB of RAM recommended
 - About 26 GB of free disk space, about 65 GB with all models
 - An AI assistant, ideally one that can open web pages (otherwise it will ask you to paste the linked file)
@@ -39,7 +39,7 @@ HOW TO WORK
 - Ask me before anything that deletes or overwrites files.
 
 FACTS
-- It runs on Windows 10 or 11 (64-bit) with an NVIDIA card only. AMD, Intel and Mac do not work. For Debian 12 or 13 there is a test version with its own steps: if I use Debian, follow the README section "Debian (test version)" instead of the steps below.
+- It runs on Windows 10 or 11 (64-bit) with an NVIDIA card. AMD cards are a test version, see the README section "AMD graphics cards (test version)". Intel and Mac do not work. For Debian 12 or 13 there is a test version with its own steps: if I use Debian, follow the README section "Debian (test version)" instead of the steps below.
 - The installer is Install.cmd in the ZIP file from GitHub. It needs no administrator rights and sets up ComfyUI, the models, the page and a desktop icon. I do not need to install Python, Git or ComfyUI myself.
 - The basic download is about 16 GB. An interrupted download continues when Install.cmd is started again.
 - The default folder is C:\mAIndory. Cloud folders (OneDrive, Nextcloud, Dropbox) are refused, and so is a folder that already contains other files.
@@ -49,7 +49,7 @@ FACTS
 
 STEPS
 1. Ask me which graphics card I have, which drive has enough space, and whether ComfyUI is already installed.
-2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version. Check the free disk space and the RAM. If something does not fit, stop and tell me.
+2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version (NVIDIA only; for AMD ask me for the model and its memory). Check the free disk space and the RAM. If something does not fit, stop and tell me.
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
 4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects, copying poses and detecting AI pictures (8.2 GB), Gemma 4 for the chat and for describing pictures (7.5 GB) and Wan 2.2 for short videos from pictures or text (18.1 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("More info", then "Run anyway").
@@ -64,7 +64,7 @@ IF SOMETHING FAILS
 - Ask for the last lines of the dark text window first, then find the cause. Do not suggest random fixes or a reinstall.
 - A download stops: start Install.cmd again with the same folder.
 - "ComfyUI could not be unpacked": run "winget install 7zip.7zip", then start Install.cmd again.
-- A message about CUDA or the driver: update the NVIDIA driver.
+- A message about CUDA, HIP or the driver: update the driver of the graphics card.
 - "Out of memory" ("Speicher voll") or very slow: choose the picture size "Normal" or "Small" ("Klein") and close other programs.
 
 When everything works, give me a short summary: folder, how to start, how to update, how to back up.
@@ -75,7 +75,7 @@ When everything works, give me a short summary: folder, how to start, how to upd
 | | |
 |---|---|
 | Windows | 10 or 11, 64-bit |
-| Graphics card | NVIDIA with at least 8 GB of memory, driver 580 or newer |
+| Graphics card | NVIDIA with at least 8 GB of memory, driver 580 or newer. AMD as a [test version](#amd-graphics-cards-test-version) |
 | RAM | 32 GB recommended |
 | Free space | about 26 GB, about 65 GB with all models |
 | Internet | only for the installation (about 16 GB download) and for **Find source**, **Load from the model page**, **Find trigger words** and **Check for a new version** |
@@ -96,6 +96,17 @@ Without questions, for example on drive D and with all models:
 ```
 
 **Language:** The page follows the language of your browser: German if the browser is set to German, otherwise English. You can choose it yourself in the settings (gear at the top right) under **Sprache / Language**. The menu of the helper next to the clock and the converter for LoRAs are still in German only.
+
+### AMD graphics cards (test version)
+
+> [!NOTE]
+> This has not been checked with a real AMD card yet. Feedback is welcome.
+
+You need **Windows 11**, the latest AMD driver and ideally a Radeon from the RX 7000 series on with 16 GB of memory or more. Older cards are very slow or fail.
+
+The installation is the same as above. The installer recognizes the AMD card and downloads the right ComfyUI by itself. If you already have the AMD package of ComfyUI, enter the folder that contains `ComfyUI` and `python_embeded` as the installation folder. Leave out the additional models at first (`n`) and create a picture with Krea 2.
+
+The values of the graphics card are missing below the picture, and `Turbo` in `mAIndory.ini` must stay off.
 
 ### Debian (test version)
 
@@ -452,7 +463,8 @@ For uploaded photos, LoRAs, Rebalance and modified models are locked, because th
 | Problem | Solution |
 |---|---|
 | “ComfyUI could not be unpacked” | `winget install 7zip.7zip`, then start `Install.cmd` again |
-| Error message about CUDA or the driver | update the NVIDIA driver |
+| Error message about CUDA, HIP or the driver | update the driver of the graphics card |
+| “is not the one for AMD cards” | enter a new or empty folder, then the installer downloads the right ComfyUI |
 | “Out of memory” or very slow | choose the picture size “Normal” or “Small”, close other programs, click **Free memory** under **Load and memory** below the picture |
 | mAIndory crashes and restarts | The reason is in `absturz.txt` in the installation folder: error message, step, memory and graphics card. mAIndory does not write prompts into it |
 | “The models folder from mAIndory.ini is missing” | connect the drive or correct the path in `mAIndory.ini` |

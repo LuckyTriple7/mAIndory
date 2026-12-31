@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.109.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.110.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -16,7 +16,7 @@ Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für
 | | |
 |---|---|
 | Windows | 10 oder 11, 64 Bit |
-| Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
+| Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer. AMD als [Testfassung](#amd-grafikkarten-testfassung) |
 | Arbeitsspeicher | 32 GB empfohlen |
 | Freier Platz | etwa 26 GB, mit allen Modellen etwa 65 GB |
 | Internet | nur für die Installation (etwa 16 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und **Nach neuer Version suchen** |
@@ -35,6 +35,17 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 ```powershell
 .\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Video -Yes
 ```
+
+### AMD-Grafikkarten (Testfassung)
+
+> [!NOTE]
+> Mit einer echten AMD-Karte ist das noch nicht geprüft. Rückmeldungen sind willkommen.
+
+Nötig sind **Windows 11**, der neueste AMD-Treiber und am besten eine Radeon ab der Reihe RX 7000 mit 16 GB Speicher oder mehr. Ältere Karten sind sehr langsam oder brechen ab.
+
+Die Installation läuft wie oben. Der Installer erkennt die AMD-Karte und lädt das passende ComfyUI selbst. Ist das AMD-Paket von ComfyUI schon da, als Installationsordner den Ordner angeben, in dem `ComfyUI` und `python_embeded` liegen. Zusätzliche Modelle am Anfang weglassen (`n`) und erst ein Bild mit Krea 2 erstellen.
+
+Unter dem Bild fehlen die Werte der Grafikkarte, und `Turbo` in der `mAIndory.ini` muss aus bleiben.
 
 ### Debian (Testfassung)
 
@@ -389,7 +400,8 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 | Problem | Lösung |
 |---|---|
 | „ComfyUI could not be unpacked“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
-| Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
+| Fehlermeldung zu CUDA, HIP oder zum Treiber | Treiber der Grafikkarte aktualisieren |
+| „is not the one for AMD cards“ | Neuen oder leeren Ordner angeben, dann lädt der Installer das passende ComfyUI |
 | „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, unter dem Bild bei **Auslastung und Speicher** auf **Speicher freigeben** klicken |
 | mAIndory stürzt ab und startet neu | Der Grund steht in `absturz.txt` im Installationsordner: Fehlermeldung, Schritt, Speicher und Grafikkarte. Prompts schreibt mAIndory nicht hinein |
 | „The models folder from mAIndory.ini is missing“ | Laufwerk anschließen oder den Pfad in `mAIndory.ini` korrigieren |

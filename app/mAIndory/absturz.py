@@ -21,7 +21,7 @@ class Errors(logging.Handler):
             text = record.getMessage()
             if text.startswith("Traceback"):
                 self.last.append(f"{time.strftime('%H:%M:%S')}, Schritt {self.step() or 'unbekannt'}:\n{text}")
-                if "CUDA error" in text:
+                if "CUDA error" in text or "HIP error" in text:  # HIP: AMD
                     self.check()
         except Exception:
             self.handleError(record)  # like every handler: a wrong message must not stop the program

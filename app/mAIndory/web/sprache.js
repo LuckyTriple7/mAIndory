@@ -104,7 +104,7 @@ const EN = {
   "Grafikkarte": "Graphics card",
   "Grafikspeicher": "Graphics memory",
   "Grafiktreiber": "Graphics driver",
-  "Keine NVIDIA-Karte gefunden": "No NVIDIA card found",
+  "Keine Grafikkarte gefunden": "No graphics card found",
   "Prozessor": "Processor",
   "Kerne": "Cores",
   "Arbeitsspeicher": "Main memory",

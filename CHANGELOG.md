@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.110.0.0] - 2026-12-31
+### Installation
+- Neu: AMD-Grafikkarten unter Windows 11 als Testfassung. Der Installer erkennt die Karte und lädt das passende ComfyUI. Ein vorhandenes AMD-Paket benutzt er weiter. Mit einer echten AMD-Karte ist das noch nicht geprüft.
+
+### Stabilität
+- Neu: Nach einem Treiberfehler startet mAIndory auch mit einer AMD-Karte neu.
+
 ## [0.109.0.0] - 2026-12-31
 ### Explorer
 - Geändert: Die Ordner stehen von A bis Z. Oben lässt sich auf die eigene Reihenfolge umschalten, mAIndory merkt sich die Wahl.

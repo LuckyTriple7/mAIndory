@@ -10,21 +10,18 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 - [ ] `app/helfer/tray.ps1`: Menü am Symbol neben der Uhr.
 - [ ] `app/mAIndory/convert.py` (**LoRA umwandeln**): Fragen und Meldungen, danach beide READMEs anpassen.
 
-## AMD-Grafikkarten unterstützen
+## AMD-Grafikkarten: Rückmeldung und Rest
 
-**Stand 25.12.2026:** ComfyUI läuft auch mit AMD unter Windows (ROCm). Der Installer bricht ohne NVIDIA-Karte ab.
+**Stand 31.12.2026:** Der Installer erkennt AMD-Karten und lädt das AMD-Paket von ComfyUI 0.50.0 (Python 3.12, ROCm 7.2.1). Auf einer echten Karte lief es noch nicht.
 
-**Zuerst prüfen:** Auf einem Rechner mit AMD-Karte (zum Beispiel RX 7900 XTX, 24 GB) nur `ComfyUI_windows_portable_amd.7z` testen, siehe [ComfyUI 0.50.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.50.0). Entsteht dort ein Bild, lohnt sich der Umbau.
+**Zuerst:** Rückmeldung von einem Rechner mit AMD-Karte abwarten: Entsteht mit Krea 2 ein Bild, wie lange dauert es, reicht der Speicher?
 
-**Zu tun:**
-- [ ] `Install-mAIndory.ps1`: AMD-Karte und ihren Speicher erkennen. Bisher fragt der Installer nur `nvidia-smi`.
-- [ ] `Install-mAIndory.ps1`: für AMD das AMD-Paket von ComfyUI laden, mit eigener Größe und Prüfsumme.
-- [ ] FP8-Modelle statt nvfp4 laden. ComfyUI beschleunigt nvfp4 nur auf NVIDIA. Auf der Seite FP8 vorauswählen, wenn nvfp4 fehlt.
-- [ ] `app/mAIndory/__init__.py`: Auslastung, Speicher und Temperatur der AMD-Karte anzeigen. Ohne diesen Punkt fehlt nur die Anzeige.
+**Zu tun, wenn es läuft:**
+- [ ] `app/mAIndory/__init__.py`: Auslastung, Speicher und Temperatur der AMD-Karte anzeigen. Bisher fragt mAIndory nur `nvidia-smi`.
+- [ ] `app/start.ps1`: `Turbo` bei AMD nicht beachten, es ist nur für CUDA.
 - [ ] Neustart nach vollem Grafikspeicher mit AMD prüfen.
-- [ ] README: Voraussetzungen und Fehlerhilfe ergänzen.
 
-**Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
+**Gut zu wissen:** Krea 2 als nvfp4 läuft auch auf AMD und spart Speicher, ist dort aber nicht schneller. INT8 beschleunigt ComfyUI ab der Reihe RX 7000. Das Auslagern während des Rechnens schaltet ComfyUI bei AMD erst ab ROCm 7.14 von selbst ein, bis dahin braucht es mehr Grafikspeicher.
 
 ## KI-Bild erkennen: Heatmap und Text
 

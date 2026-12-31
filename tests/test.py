@@ -6608,7 +6608,7 @@ def test_systeminfo():
         k.gpus, k.space_status = [], 404
         page.click("#systemOpen")
         k.wait_text("#spaceInfo", "einmal neu")
-        assert "Keine NVIDIA-Karte" in k.text("#systemList") and "Testprozessor" in k.text("#systemList")
+        assert "Keine Grafikkarte" in k.text("#systemList") and "Testprozessor" in k.text("#systemList")
         k.errors.clear()  # the browser itself reports the 404
 
 

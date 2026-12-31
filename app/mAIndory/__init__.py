@@ -694,7 +694,9 @@ def hardware():
         system = f"Windows {platform.release()}, Version {platform.version()}" if os.name == "nt" else f"{platform.freedesktop_os_release()['PRETTY_NAME']}, Kernel {platform.release()}"
     except (OSError, KeyError):
         system = platform.platform()
-    return {"gpus": nvidia("name", "memory.total", "driver_version"), "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
+    # PyTorch knows an AMD card too, but not its driver
+    gpus = nvidia("name", "memory.total", "driver_version") or [[torch.cuda.get_device_name(i), torch.cuda.get_device_properties(i).total_memory // 2**20, ""] for i in range(torch.cuda.device_count())]
+    return {"gpus": gpus, "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
             "system": system, "comfy": COMFY, "python": platform.python_version(), "torch": torch.__version__.split("+")[0], "cuda": torch.version.cuda}
 
 
