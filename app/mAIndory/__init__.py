@@ -106,7 +106,7 @@ def board_temperature():
         known = psutil.sensors_temperatures()
         name = next((x for x in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if known.get(x)), None)
         return max(x.current for x in known[name]) if name else None
-    found = [x / 10 - 273.15 for x in sensors.read()[0]]
+    found = [x / 10 - 273.15 for _, x in sensors.read()[0]]
     return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
 
 
@@ -130,7 +130,8 @@ def load():
         found.update(gpu=gpu, vram=[used * 2**20, total * 2**20])
         found["gpu_temp"] = float(heat)  # last: some cards answer "[N/A]"
     except (ValueError, IndexError):
-        pass  # no NVIDIA card or no answer: the page leaves these two out
+        if "gpu" not in found and (card := prozesse.card()):  # without either the page leaves these two out
+            found.update(gpu=card["load"], vram=[card["used"], card["total"]], gpu_temp=card["heat"])
     return found
 
 
@@ -749,7 +750,7 @@ report_thread = threading.excepthook
 
 def end(error):
     try:
-        cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu")
+        cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu") or [[f"{k} {v}" for k, v in (prozesse.card() or {}).items()]]
         absturz.write(os.path.join(HOME, "absturz.txt"), error, PromptServer.instance.last_node_id, errors.last, cards)
     except Exception as err:  # starting again matters more
         print("absturz.txt:", err)

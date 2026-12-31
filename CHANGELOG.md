@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.112.0.0] - 2026-12-31
+### Auslastung und Speicher
+- Neu: Auslastung, Speicher und Temperatur auch mit einer AMD-Karte unter Windows. Geprüft mit einer Radeon, die im Prozessor sitzt.
+
 ## [0.111.0.0] - 2026-12-31
 ### Auslastung und Speicher
 - Neu: Ein Doppelklick auf **RAM** oder **CPU** zeigt alle Programme mit ihrem Verbrauch in MB oder GB und in Prozent, auch die von Windows. Ein Klick auf eine Spalte sortiert. Eigene Zeilen zeigen den Speicher, der keinem Programm allein gehört, zum Beispiel für Grafik, Windows-Kern und Treiber.

@@ -1,4 +1,5 @@
-"""What takes up the main memory and the processor: every program, and what belongs to none of them."""
+"""What takes up the main memory and the processor: every program, and what belongs to none of them. And how an AMD card is doing."""
+import collections
 import ctypes
 import functools
 import os
@@ -31,7 +32,7 @@ class Counters:
             pass
 
     def read(self):
-        """The values of each counter, one for each device."""
+        """The values of each counter with the names of what they belong to."""
         if any(self.handles):
             ctypes.windll.pdh.PdhCollectQueryData(self.query)
         return [self.values(x) for x in self.handles]
@@ -46,7 +47,7 @@ class Counters:
         if not size.value or pdh.PdhGetFormattedCounterArrayW(handle, 0x200, ctypes.byref(size), ctypes.byref(count), data):
             return []
         items = ctypes.cast(data, ctypes.POINTER(CounterItem))
-        return [items[i].counter.value for i in range(count.value) if not items[i].counter.status]
+        return [(items[i].name, items[i].counter.value) for i in range(count.value) if not items[i].counter.status]
 
 
 @functools.cache  # opening takes almost half a second, so only when it is needed
@@ -96,8 +97,84 @@ def usage(wait=1):
     ram = psutil.virtual_memory()
     used = ram.total - ram.available
     left, others = max(0, used - sum(x[1] for x in programs.values())), {}
-    graphics, *kernel = outside().read()
-    for name, amount in (("graphics", sum(graphics)), ("kernel", sum(map(sum, kernel))), ("rest", left)):
+    graphics, *kernel = (sum(value for _, value in x) for x in outside().read())
+    for name, amount in (("graphics", graphics), ("kernel", sum(kernel)), ("rest", left)):
         others[name] = min(int(amount), left)  # a program may own a part of it already
         left -= others[name]
     return {"used": used, "total": ram.total, "programs": [[name, *row] for name, row in programs.items()], "others": {k: v for k, v in others.items() if v}}
+
+
+class Adapter(ctypes.Structure):
+    """D3DKMT_ADAPTERINFO of the Windows API, like the following."""
+    _fields_ = [("handle", wintypes.UINT), ("low", wintypes.DWORD), ("high", wintypes.DWORD), ("sources", wintypes.ULONG), ("move", wintypes.BOOL)]
+
+
+class Adapters(ctypes.Structure):
+    _fields_ = [("count", wintypes.ULONG), ("items", ctypes.POINTER(Adapter))]
+
+
+class Question(ctypes.Structure):
+    _fields_ = [("handle", wintypes.UINT), ("kind", wintypes.UINT), ("data", ctypes.c_void_p), ("size", wintypes.UINT)]
+
+
+class Segments(ctypes.Structure):
+    KIND = 3
+    _fields_ = [(x, ctypes.c_uint64) for x in ("own", "system", "shared")]
+
+
+class Names(ctypes.Structure):
+    KIND = 8
+    _fields_ = [(x, ctypes.c_wchar * 260) for x in ("name", "bios", "dac", "chip")]
+
+
+class Ids(ctypes.Structure):
+    KIND = 31
+    _fields_ = [(x, ctypes.c_uint32) for x in ("index", "vendor", "device", "sub_vendor", "sub_system", "revision", "bus")]
+
+
+class Performance(ctypes.Structure):
+    KIND = 62
+    _fields_ = [("index", ctypes.c_uint32), *((x, ctypes.c_uint64) for x in ("clock", "max_clock", "max_clock_oc", "bandwidth", "pcie")),
+                *((x, ctypes.c_uint32) for x in ("fan", "power", "heat")), ("state", ctypes.c_ubyte)]
+
+
+@functools.cache
+def engines():
+    counters = Counters(r"\GPU Engine(*)\Utilization Percentage", r"\GPU Adapter Memory(*)\Dedicated Usage")
+    counters.read()  # the usage is measured since the reading before
+    return counters
+
+
+def ask(handle, kind):
+    answer = kind()
+    question = Question(handle, kind.KIND, ctypes.addressof(answer), ctypes.sizeof(answer))
+    return None if ctypes.windll.gdi32.D3DKMTQueryAdapterInfo(ctypes.byref(question)) else answer
+
+
+def card(vendor=0x1002):
+    """How the graphics card is doing, as the Task Manager of Windows reads it: AMD brings no nvidia-smi. The one with the most memory of its own,
+    as a Radeon inside the processor is listed too. None without such a card. Bytes, percent and Celsius."""
+    if os.name != "nt":
+        return None
+    gdi, best = ctypes.windll.gdi32, None
+    listed = Adapters(0, None)
+    if gdi.D3DKMTEnumAdapters2(ctypes.byref(listed)) or not listed.count:  # first only how many
+        return None
+    items = (Adapter * listed.count)()
+    listed.items = items
+    if gdi.D3DKMTEnumAdapters2(ctypes.byref(listed)):
+        return None
+    for adapter in items[:listed.count]:
+        ids, memory = ask(adapter.handle, Ids), ask(adapter.handle, Segments)
+        if ids and memory and ids.vendor == vendor and (not best or memory.own > best["total"]):
+            name, now = ask(adapter.handle, Names), ask(adapter.handle, Performance)
+            best = {"name": name.name if name else "", "total": memory.own, "heat": now.heat / 10 if now and now.heat else None, "id": f"luid_0x{adapter.high:08X}_0x{adapter.low:08X}_"}
+        gdi.D3DKMTCloseAdapter(ctypes.byref(wintypes.UINT(adapter.handle)))
+    if best:
+        here, load = best.pop("id").lower(), collections.Counter()
+        usage, memory = engines().read()
+        for name, value in usage:  # one for each program and engine; the busiest engine counts
+            if here in name.lower():
+                load[name.lower().split("_eng_")[1]] += value
+        best.update(load=min(100, max(load.values(), default=0)), used=int(sum(value for name, value in memory if here in name.lower())))
+    return best

@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.111.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.112.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -106,7 +106,7 @@ You need **Windows 11**, the latest AMD driver and ideally a Radeon from the RX 
 
 The installation is the same as above. The installer recognizes the AMD card and downloads the right ComfyUI by itself. If you already have the AMD package of ComfyUI, enter the folder that contains `ComfyUI` and `python_embeded` as the installation folder. Leave out the additional models at first (`n`) and create a picture with Krea 2.
 
-The values of the graphics card are missing below the picture, and `Turbo` in `mAIndory.ini` must stay off.
+`Turbo` in `mAIndory.ini` must stay off. The page of the helper does not show values of the AMD card yet.
 
 ### Debian (test version)
 

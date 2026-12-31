@@ -6643,6 +6643,15 @@ def test_programme():
     found = prozesse.usage(.2)
     parts = sum(x[2] for x in found["programs"]) + sum(found["others"].values())
     assert abs(parts - found["used"]) < 2**20 and len(found["programs"]) > 20 and any(x[0] == "mAIndory" for x in found["programs"]), found
+    # The way for AMD cards, checked with every card this computer has
+    for vendor in (0x1002, 0x10de):
+        card = prozesse.card(vendor)
+        assert card is None or card["name"] and 0 <= card["load"] <= 100 and 0 <= card["used"] <= card["total"] and (card["heat"] is None or 10 < card["heat"] < 110), card
+    try:
+        heat, total = map(float, subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.split(","))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    assert abs(card["heat"] - heat) < 8 and .9 < card["total"] / 2**20 / total < 1.1, (card, heat, total)
 
 
 def test_tresor():

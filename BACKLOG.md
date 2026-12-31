@@ -17,7 +17,7 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 **Zuerst:** Rückmeldung von einem Rechner mit AMD-Karte abwarten: Entsteht mit Krea 2 ein Bild, wie lange dauert es, reicht der Speicher?
 
 **Zu tun, wenn es läuft:**
-- [ ] `app/mAIndory/__init__.py`: Auslastung, Speicher und Temperatur der AMD-Karte anzeigen. Bisher fragt mAIndory nur `nvidia-smi`.
+- [ ] `app/helfer/helfer.py`: Werte der AMD-Karte anzeigen, wie auf der Seite über `card()` in `app/mAIndory/prozesse.py`. Bisher fragt der Helfer nur `nvidia-smi`.
 - [ ] `app/start.ps1`: `Turbo` bei AMD nicht beachten, es ist nur für CUDA.
 - [ ] Neustart nach vollem Grafikspeicher mit AMD prüfen.
 
