@@ -2,9 +2,9 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.92.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.93.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
-Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
+Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
 ## 🤖 Set it up with your own AI
 
@@ -23,10 +23,10 @@ Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für
 
 ```text
 You are my patient setup assistant. Help me install mAIndory on my Windows PC.
-mAIndory is a simple web interface for ComfyUI that creates and edits pictures with AI on my own computer, without an account and without a cloud. The interface is in German.
+mAIndory is a simple web interface for ComfyUI that creates and edits pictures with AI on my own computer, without an account and without a cloud. The interface is in English or German.
 
 HOW TO WORK
-- First ask which language I prefer, then use it for everything. Explain German menu names and questions when they appear.
+- First ask which language I prefer, then use it for everything. The installer and its questions are in German, explain them when they appear.
 - Give me one step per message with at most one command block. Wait for my result before you continue.
 - Before you start, read this file. It is the source of truth and overrides your own knowledge:
   https://raw.githubusercontent.com/LuckyTriple7/mAIndory/main/README.md

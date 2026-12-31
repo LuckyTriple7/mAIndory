@@ -6266,6 +6266,88 @@ def test_dateien():
         assert subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True).stdout.strip() == "0", name
 
 
+def texts_of(code):
+    """The keys of all t("…") and t`…` in a script, also of those inside others."""
+    found = {json.loads(x) for x in re.findall(r'\bt\(("(?:[^"\\]|\\.)*")\)', code)}
+    for start in re.finditer(r"\bt`", code):
+        at, depth, key = start.end(), 0, ""  # depth: of the braces in ${…}
+        inner = []  # depths at which a further `…` began
+        while inner or depth or code[at] != "`":
+            x = code[at]
+            if x == "\\":
+                key += "" if depth else {"n": "\n"}.get(code[at + 1], code[at + 1])
+                at += 2
+                continue
+            if x == "`":
+                inner.pop() if inner and inner[-1] == depth else inner.append(depth)
+            elif code.startswith("${", at) and (not depth or inner and inner[-1] == depth):
+                key += "" if depth else "{}"
+                depth += 1
+                at += 1
+            elif depth and x in "{}" and not (inner and inner[-1] == depth):
+                depth += 1 if x == "{" else -1
+            elif not depth:
+                key += x
+            at += 1
+        found.add(key)
+    return found
+
+
+def test_englisch():
+    assert texts_of('t("a") t`b ${x ? t`c ${{ y }}` : `d`} e`') == {"a", "b {} e", "c {}"}
+    web, german = APP / "web", r"""() => {
+      const found = new Set(), check = (x, text) => { if (!x.closest("script, style, #language") && /[äöüßÄÖÜ„]|\b(der|die|das|und|nicht|ist|mit|von|eine?|einen|auf|für|oder|Bild|Bilder|Ordner|Modell|Speichern|Alle)\b/.test(text)) found.add(text.trim()); };
+      for (const root of [document.body, ...[...document.querySelectorAll("template")].map(x => x.content)]) {
+        const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) if (texts.currentNode.parentElement) check(texts.currentNode.parentElement, texts.currentNode.data);
+        for (const x of root.querySelectorAll("*")) for (const name of ["title", "aria-label", "placeholder", "alt", "label"]) check(x, x.getAttribute(name) ?? "");
+      }
+      return [...found]; }"""
+    with maindory(locale="en-GB") as k:
+        page = k.page
+        for name in ("index.html", "editor.html", "gesperrt.html", "listen.js"):
+            missing = page.evaluate("all => all.filter(x => !Object.hasOwn(EN, x))", sorted(texts_of((web / name).read_text(encoding="utf-8"))))
+            assert not missing, (name, missing)
+        assert page.evaluate("[document.documentElement.lang, t`${1} Bilder ${2}`, t('gibt es nicht')]") == ["en", "2 1 pictures", "gibt es nicht"]
+        assert k.text("#go") == "Create picture"
+        for name in ("settings", "catalog", "maker", "chat", "explorer", "browser", "setup", "groups", "help", "system"):
+            page.evaluate("name => document.getElementById(name + 'Open').click()", name)
+            page.wait_for_timeout(300)
+            left = page.evaluate(german)
+            assert not left, (name, left)
+            page.evaluate("document.querySelectorAll('dialog[open]').forEach(x => x.close())")
+        # What is stored stays German, so both languages understand it
+        page.click("#makerOpen")
+        page.select_option("#maker-sex", label="Woman")
+        assert "Woman" in page.evaluate("drawPeople(1)[0].note") and "Frau" in page.evaluate("JSON.stringify(makerChoice())")
+        page.click("#makerClose")
+        page.click("#catalogOpen")
+        page.click("#catalogNew")
+        assert k.value("#sceneGroup") == "Own"
+        page.fill("#sceneName", "Pier")
+        page.fill("#sceneText", "standing on a pier")
+        page.click("#sceneForm .primary")
+        page.wait_for_selector("#sceneEdit", state="hidden")
+        assert [x["group"] for x in page.evaluate("Object.values(ownScenes.all)")] == ["Eigene"]
+        page.click("#catalogClose")
+        # The choice in the settings counts more than the browser
+        page.click("#settingsOpen")
+        page.select_option("#language", "de")
+        k.wait_text("#go", "Bild erstellen")
+        assert page.evaluate("[document.documentElement.lang, localStorage.lang]") == ["de", "de"]
+        page.evaluate("localStorage.lang = 'en'")
+        k.shut, k.password = True, "abcd"
+        page.reload()
+        page.fill("#value", "falsch")
+        page.click("#go")
+        k.wait_text("#info", "password")
+        assert k.text("#go") == "Unlock"
+        k.shut = False
+        page.goto(SITE + "/extensions/mAIndory/editor.html")
+        page.wait_for_timeout(500)
+        assert not page.evaluate(german), page.evaluate(german)
+
+
 def run(name):
     start, problem = time.time(), ""
     try:

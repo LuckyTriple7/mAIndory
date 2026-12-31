@@ -126,10 +126,12 @@ button:hover { background: color-mix(in srgb, var(--raised), var(--text) 8%); }
     <div class="row"><button class="primary">Speichern</button><button type="button" id="copy">Als Vorlage kopieren</button><button type="button" id="remove">Löschen</button></div>
   </form>
 </main>
+<script src="sprache.js"></script>
 <script src="listen.js"></script>
 <script>
+translatePage(document.body);
 const $ = id => document.getElementById(id), copyOf = x => structuredClone(x);
-const FILE = location.hash === "#szenen.json" ? "szenen.json" : "charaktere.json", OWN = "/api/userdata/eigene-" + FILE, STOPPED = "mAIndory antwortet nicht. Starte es über das Desktop-Symbol und lade diese Seite neu.";
+const FILE = location.hash === "#szenen.json" ? "szenen.json" : "charaktere.json", OWN = "/api/userdata/eigene-" + FILE, STOPPED = t("mAIndory antwortet nicht. Starte es über das Desktop-Symbol und lade diese Seite neu.");
 const LOOKS = ["Hautton", "Haarfarbe", "Haarstruktur", "Augenfarbe", "Augenform"], NEW_GROUP = "neu";
 const BARE = { man1: "only plain navy blue swim shorts, bare-chested and barefoot", man0: "no shirt", woman1: "only a plain navy blue one-piece swimsuit, barefoot", woman0: "a plain navy blue one-piece swimsuit" };
 let original, data, areas, area, shown = "", typed = false, unsaved = false, keepRunning = false;
@@ -138,9 +140,9 @@ const trouble = list => { try { FILE === "szenen.json" ? readScenes(list) : read
 
 // An area is one list of entries: a feature, the marks, the countries of a group or the scenes of a group
 function allAreas(list) {
-  if (FILE === "szenen.json") return Object.keys(list).filter(x => x !== "Hinweis").map(name => ({ kind: "scene", name, label: name }));
-  return [...Object.keys(list.Merkmale).map(name => ({ kind: "feature", name, label: name })), { kind: "mark", name: "Besonderheiten", label: "Besonderheiten zum Ankreuzen" },
-    ...Object.keys(list.Herkunft).map(name => ({ kind: "land", name, label: "Länder: " + name }))];
+  if (FILE === "szenen.json") return Object.keys(list).filter(x => x !== "Hinweis").map(name => ({ kind: "scene", name, label: t(name) }));
+  return [...Object.keys(list.Merkmale).map(name => ({ kind: "feature", name, label: t(name) })), { kind: "mark", name: "Besonderheiten", label: t("Besonderheiten zum Ankreuzen") },
+    ...Object.keys(list.Herkunft).map(name => ({ kind: "land", name, label: t("Länder: ") + t(name) }))];
 }
 function entriesOf(list, { kind, name }) { // as [name, value]
   if (kind === "scene") return (list[name] ?? []).map(x => [x.Titel, x]);
@@ -158,19 +160,19 @@ function withEntries(list, { kind, name }, entries) {
 const inOriginal = name => entriesOf(original, area).find(x => x[0] === name)?.[1];
 // Titles are unique in all scenes, countries in all groups; the group names are choices there, too
 const taken = name => (["scene", "land"].includes(area.kind) ? allAreas(data).filter(x => x.kind === area.kind) : [area]).some(x => entriesOf(data, x).some(y => y[0] === name) || area.kind === "land" && x.name === name);
-const leave = () => !typed || confirm("Deine Änderungen an diesem Eintrag sind nicht gespeichert. Trotzdem verlassen?");
+const leave = () => !typed || confirm(t("Deine Änderungen an diesem Eintrag sind nicht gespeichert. Trotzdem verlassen?"));
 
 function showAreas(wanted) {
   areas = allAreas(data);
   if (wanted && !areas.some(x => x.kind === wanted.kind && x.name === wanted.name) && wanted.fresh) areas.push(wanted);
   area = areas.find(x => x.kind === wanted?.kind && x.name === wanted?.name) ?? areas.find(x => x.name === "Kleidung") ?? areas[0];
-  $("area").replaceChildren(...areas.map((x, i) => new Option(x.label, i, false, x === area)), new Option(FILE === "szenen.json" ? "Neue Gruppe …" : "Neue Ländergruppe …", NEW_GROUP));
+  $("area").replaceChildren(...areas.map((x, i) => new Option(x.label, i, false, x === area)), new Option(FILE === "szenen.json" ? t("Neue Gruppe …") : t("Neue Ländergruppe …"), NEW_GROUP));
 }
 function showEntries() {
   $("entries").replaceChildren(...entriesOf(data, area).map(([name, value]) => {
     const row = document.createElement("li"), button = Object.assign(document.createElement("button"), { type: "button" }), old = inOriginal(name);
-    button.append(Object.assign(document.createElement("span"), { textContent: name }));
-    if (JSON.stringify(old) !== JSON.stringify(value)) button.append(Object.assign(document.createElement("small"), { textContent: old === undefined ? "eigener" : "geändert" }));
+    button.append(Object.assign(document.createElement("span"), { textContent: t(name) }));
+    if (JSON.stringify(old) !== JSON.stringify(value)) button.append(Object.assign(document.createElement("small"), { textContent: old === undefined ? t("eigener") : t("geändert") }));
     if (name === shown) button.setAttribute("aria-current", "true");
     button.onclick = () => { if (leave()) { say(""); showEntry(name); } };
     row.append(button);
@@ -178,7 +180,7 @@ function showEntries() {
   }));
 }
 function fillSelect(id, names, value, open) {
-  $(id).replaceChildren(...open ? [new Option("Zufällig", "")] : [], ...names.map(x => new Option(x, x)));
+  $(id).replaceChildren(...open ? [new Option(t("Zufällig"), "")] : [], ...names.map(x => new Option(t(x), x)));
   $(id).value = value ?? (open ? "" : names[0]);
 }
 function showEntry(name, from = name) { // without a name a new one, perhaps with the values of another
@@ -187,7 +189,7 @@ function showEntry(name, from = name) { // without a name a new one, perhaps wit
   typed = false;
   const uses = { words: feature || kind === "mark" || kind === "land", portrait: feature && area.name === "Körperbau", sex: feature && ["Körperbau", "Frisur", "Augenbrauen"].includes(area.name), curl: feature && area.name === "Frisur", rare: feature, dress, land: kind === "land", scene: kind === "scene" };
   for (const box of document.querySelectorAll("[data-for]")) box.hidden = box.disabled = !uses[box.dataset.for];
-  $("title").textContent = name || "Neuer Eintrag";
+  $("title").textContent = t(name) || t("Neuer Eintrag");
   $("name").value = name;
   $("name").readOnly = !!name && inOriginal(name) !== undefined;
   $("nameHint").hidden = !$("name").readOnly;
@@ -200,8 +202,8 @@ function showEntry(name, from = name) { // without a name a new one, perhaps wit
     $("sex").value = all.find(x => ["man", "woman"].includes(x)) ?? "";
     $("curl").value = all.find(x => ["loose", "curly", "coily"].includes(x)) ?? "";
     $("rare").checked = all.includes("rare");
-    $("wordsHint").textContent = area.name === "Frisur" ? "{hair} wird durch Haarstruktur und Haarfarbe ersetzt, {color} nur durch die Farbe. Beispiel: long {hair} in a loose braid" : area.name === "Augenform" ? "{color} wird durch die Augenfarbe ersetzt. Beispiel: narrow {color} eyes"
-      : kind === "mark" ? "Beispiel: a small black tattoo on the left forearm" : `Beispiel: ${[Object.values(original.Merkmale[area.name] ?? {})[0] ?? ""].flat()[0]}`;
+    $("wordsHint").textContent = area.name === "Frisur" ? t("{hair} wird durch Haarstruktur und Haarfarbe ersetzt, {color} nur durch die Farbe. Beispiel: long {hair} in a loose braid") : area.name === "Augenform" ? t("{color} wird durch die Augenfarbe ersetzt. Beispiel: narrow {color} eyes")
+      : kind === "mark" ? t("Beispiel: a small black tattoo on the left forearm") : t`Beispiel: ${[Object.values(original.Merkmale[area.name] ?? {})[0] ?? ""].flat()[0]}`;
   }
   if (dress) {
     const [top = "", below = "", bare] = [value ?? []].flat(), special = !!bare && typeof bare === "object";
@@ -213,7 +215,7 @@ function showEntry(name, from = name) { // without a name a new one, perhaps wit
   }
   if (kind === "land") {
     $("words").value = value?.Englisch ?? "";
-    $("wordsHint").textContent = "Das Wort für die Herkunft. Beispiel: Portuguese";
+    $("wordsHint").textContent = t("Das Wort für die Herkunft. Beispiel: Portuguese");
     fillSelect("look", Object.keys(data.Aussehen), value?.Aussehen);
     for (const x of LOOKS) fillSelect("typical-" + x, Object.keys(data.Merkmale[x]), value?.[x], true);
   }
@@ -251,9 +253,9 @@ function showPreview() {
   $("preview").hidden = !dress;
   if (!dress) return;
   const value = ["", ...formValue()];
-  $("preview").lastElementChild.replaceChildren(...[["Mann", "He", "man"], ["Frau", "She", "woman"]].flatMap(([who, he, sex]) => [["Porträt", false], ["Ganze Figur", true]].map(([shot, whole]) => {
+  $("preview").lastElementChild.replaceChildren(...[[t("Mann"), "He", "man"], [t("Frau"), "She", "woman"]].flatMap(([who, he, sex]) => [[t("Porträt"), false], [t("Ganze Figur"), true]].map(([shot, whole]) => {
     const line = document.createElement("p");
-    line.append(Object.assign(document.createElement("small"), { textContent: `${who}, ${shot}: `, lang: "de" }), `${he} wears ${dressWords(value, sex, whole) || "…"} and ${whole ? "stands" : "looks"} …`);
+    line.append(Object.assign(document.createElement("small"), { textContent: `${who}, ${shot}: `, lang: LANG }), `${he} wears ${dressWords(value, sex, whole) || "…"} and ${whole ? "stands" : "looks"} …`);
     return line;
   })));
 }
@@ -264,7 +266,7 @@ async function keep(list, done) {
   data = list;
   const problem = trouble(list);
   unsaved = !!problem || !await store(list);
-  say(problem ? `Noch nicht gespeichert: ${problem} Ergänze das zuerst.` : unsaved ? "Nicht gespeichert. mAIndory ist beendet oder gesperrt. Sobald es wieder offen ist, klick noch einmal auf „Speichern“." : `${done} Klick jetzt in mAIndory auf „Änderungen übernehmen“.`);
+  say(problem ? t`Noch nicht gespeichert: ${problem} Ergänze das zuerst.` : unsaved ? t("Nicht gespeichert. mAIndory ist beendet oder gesperrt. Sobald es wieder offen ist, klick noch einmal auf „Speichern“.") : t`${done} Klick jetzt in mAIndory auf „Änderungen übernehmen“.`);
   if (unsaved) return;
   $("original").hidden = false;
   const channel = new BroadcastChannel("listen");
@@ -273,7 +275,7 @@ async function keep(list, done) {
 }
 async function change(entries, name, done) {
   const next = withEntries(data, area, entries), problem = trouble(next);
-  if (problem && !trouble(data)) return say(`Das geht nicht: ${problem}`); // for example a hair colour that a country still uses
+  if (problem && !trouble(data)) return say(t`Das geht nicht: ${problem}`); // for example a hair colour that a country still uses
   typed = false;
   await keep(next, done);
   showAreas(area);
@@ -283,15 +285,15 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   const name = $("name").value.trim().replace(/\s+/g, " ");
   $("name").value = name;
-  if (!name) return say("Der Name fehlt.");
-  if (name !== shown && taken(name)) return say(`„${name}“ gibt es schon. Wähle einen anderen Namen.`);
+  if (!name) return say(t("Der Name fehlt."));
+  if (name !== shown && taken(name)) return say(t`„${name}“ gibt es schon. Wähle einen anderen Namen.`);
   const entries = entriesOf(data, area), at = entries.findIndex(x => x[0] === shown), one = [name, formValue(entries[at]?.[1])];
   at < 0 ? entries.push(one) : entries[at] = one;
-  await change(entries, name, `„${name}“ ist gespeichert.`);
+  await change(entries, name, t`„${name}“ ist gespeichert.`);
 };
 $("remove").onclick = async () => {
-  if (!confirm(`„${shown}“ löschen?`)) return;
-  await change(entriesOf(data, area).filter(x => x[0] !== shown), "", `„${shown}“ ist gelöscht.`);
+  if (!confirm(t`„${shown}“ löschen?`)) return;
+  await change(entriesOf(data, area).filter(x => x[0] !== shown), "", t`„${shown}“ ist gelöscht.`);
 };
 $("copy").onclick = () => { if (leave()) { say(""); showEntry("", shown); $("name").focus(); } };
 $("new").onclick = () => { if (leave()) { say(""); showEntry(""); $("name").focus(); } };
@@ -300,12 +302,12 @@ $("area").onchange = () => {
   if (!leave()) return back();
   say("");
   if ($("area").value !== NEW_GROUP) { area = areas[$("area").value]; return showEntry(""); }
-  const name = prompt("Name der neuen Gruppe:")?.trim().replace(/\s+/g, " "), kind = FILE === "szenen.json" ? "scene" : "land";
+  const name = prompt(t("Name der neuen Gruppe:"))?.trim().replace(/\s+/g, " "), kind = FILE === "szenen.json" ? "scene" : "land";
   if (!name) return back();
-  if (name === "Hinweis" || areas.some(x => x.kind === kind && (x.name === name || kind === "land" && entriesOf(data, x).some(y => y[0] === name)))) { say(`„${name}“ gibt es schon.`); return back(); }
-  showAreas({ kind, name, label: kind === "land" ? "Länder: " + name : name, fresh: true });
+  if (name === "Hinweis" || areas.some(x => x.kind === kind && (x.name === name || kind === "land" && entriesOf(data, x).some(y => y[0] === name)))) { say(t`„${name}“ gibt es schon.`); return back(); }
+  showAreas({ kind, name, label: kind === "land" ? t("Länder: ") + t(name) : name, fresh: true });
   showEntry("");
-  say(`Die Gruppe „${name}“ entsteht, sobald du den ersten Eintrag speicherst.`);
+  say(t`Die Gruppe „${name}“ entsteht, sobald du den ersten Eintrag speicherst.`);
 };
 $("form").oninput = e => {
   typed = true;
@@ -326,14 +328,14 @@ $("file").onchange = async () => {
     list = JSON.parse(text);
     if (FILE === "charaktere.json" && !(list.Aussehen && list.Besonderheiten)) throw new TypeError();
     for (const x of allAreas(list)) entriesOf(list, x);
-  } catch (err) { return say(`${file.name}: ${listTrouble(err)} Es wurde nichts geändert.`); }
-  if (!$("original").hidden && !confirm(`„${file.name}“ ersetzt deine jetzige Liste. Fortfahren?`)) return;
-  await keep(list, `„${file.name}“ ist geladen.`);
+  } catch (err) { return say(t`${file.name}: ${listTrouble(err)} Es wurde nichts geändert.`); }
+  if (!$("original").hidden && !confirm(t`„${file.name}“ ersetzt deine jetzige Liste. Fortfahren?`)) return;
+  await keep(list, t`„${file.name}“ ist geladen.`);
   showAreas();
   showEntry("");
 };
 $("original").onclick = async () => {
-  if (!confirm("Zurück zum Original? Alle deine Änderungen an dieser Liste gehen verloren.")) return;
+  if (!confirm(t("Zurück zum Original? Alle deine Änderungen an dieser Liste gehen verloren."))) return;
   if (!await fetch(OWN, { method: "DELETE" }).then(r => r.ok, () => false)) return say(STOPPED);
   const channel = new BroadcastChannel("listen");
   channel.postMessage(FILE);
@@ -353,25 +355,25 @@ async function start() {
   for (const link of document.querySelectorAll("nav a")) if (link.hash === "#" + FILE) link.setAttribute("aria-current", "page");
   $("typical").append(...LOOKS.map(x => {
     const cell = document.createElement("div"), id = "typical-" + x;
-    cell.append(Object.assign(document.createElement("label"), { htmlFor: id, textContent: x }), Object.assign(document.createElement("select"), { id }));
+    cell.append(Object.assign(document.createElement("label"), { htmlFor: id, textContent: t(x) }), Object.assign(document.createElement("select"), { id }));
     return cell;
   }));
   try {
     const [first, own] = await Promise.all([fetch(FILE), fetch(OWN)]);
-    if (first.status === 423) return say("mAIndory ist gesperrt. Gib dort dein Passwort ein und lade dann diese Seite neu.");
+    if (first.status === 423) return say(t("mAIndory ist gesperrt. Gib dort dein Passwort ein und lade dann diese Seite neu."));
     data = original = await first.json();
     if (own.ok) {
       $("original").hidden = false;
       data = await own.json();
     }
     showAreas();
-  } catch { return say(original && data ? "Deine eigene Liste ist beschädigt. Mit „Zurück zum Original“ fängst du neu an." : STOPPED); }
+  } catch { return say(original && data ? t("Deine eigene Liste ist beschädigt. Mit „Zurück zum Original“ fängst du neu an.") : STOPPED); }
   connect();
   fetch("/api/userdata/page-settings.json").then(r => r.ok ? r.json() : {}).then(x => { keepRunning = !!x.keepRunning; }, () => {});
   showEntry("");
   document.querySelector("main").hidden = false;
   const problem = trouble(data);
-  if (problem) say(`In deiner Liste fehlt etwas: ${problem} Bis das ergänzt ist, benutzt mAIndory das Original.`);
+  if (problem) say(t`In deiner Liste fehlt etwas: ${problem} Bis das ergänzt ist, benutzt mAIndory das Original.`);
 }
 start();
 </script>

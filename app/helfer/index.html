@@ -46,33 +46,54 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 </main>
 <script>
 const $ = id => document.getElementById(id);
+// German is the key, as in mAIndory's own sprache.js. Not that file: after an update the old helper goes on and would not hand it out
+const EN = {
+  "Einen Moment ...": "One moment ...", "mAIndory öffnen": "Open mAIndory", "mAIndory starten": "Start mAIndory", "mAIndory beenden": "Quit mAIndory", "mAIndory Helfer": "mAIndory helper",
+  "mAIndory ist aus.": "mAIndory is off.", "mAIndory startet ...": "mAIndory is starting ...", "mAIndory läuft.": "mAIndory is running.", "mAIndory läuft und wartet auf das Passwort.": "mAIndory is running and waiting for the password.",
+  "mAIndory antwortet nicht.": "mAIndory is not responding.", "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Textfenster auf dem Rechner.": "The start failed or mAIndory crashed. The reason is in the text window on the computer.",
+  "Tag": "day", "Tage": "days", " {} Std.": " {} h", "{} Std.{}": "{} h{}", " {} Min.": " {} min", "{} Min.": "{} min",
+  "Seit {}": "For {}", "1 Bild in Arbeit{}": "1 picture in progress{}", ", {} {} noch": ", {} {}", "wartet": "waiting", "warten": "waiting", "gerade nichts zu tun": "nothing to do right now",
+  "Rechner {}": "Computer {}", "Am Netz nicht mehr einschlafen": "Stop sleeping while plugged in", "Am Netz wieder nach {} einschlafen": "Sleep again after {} while plugged in",
+  "Prozessor": "Processor", "Arbeitsspeicher": "Memory", "Grafikkarte": "Graphics card", "Grafikspeicher": "Graphics memory", "{} von {} GB": "{} of {} GB", "Laufwerk {}": "Drive {}", "{} GB frei": "{} GB free",
+  "Strom": "Power", "am Netz, Akku": "plugged in, battery", "nur Akku,": "battery only,", "Schläft ein": "Goes to sleep", "nach {} ohne Eingabe": "after {} without input", "nie": "never", "Letzter Neustart": "Last restart", "vor {}": "{} ago",
+  "Der Helfer antwortet nicht. Ist der Rechner an und angemeldet? Sonst lade die Seite neu.": "The helper is not responding. Is the computer on and signed in? If so, reload the page.",
+  "mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren.": "Quit mAIndory? A picture in progress will be lost.", "mAIndory wird beendet ...": "Quitting mAIndory ...", "Windows hat die Änderung nicht übernommen.": "Windows did not accept the change.",
+};
+const LANG = navigator.language.startsWith("de") ? "de" : "en";
+function t(text, ...values) {
+  const key = text?.raw ? text.join("{}") : text, found = LANG === "en" && Object.hasOwn(EN, key) ? EN[key] : key;
+  return text?.raw ? found.replace(/\{\}/g, () => values.shift()) : found;
+}
+document.documentElement.lang = LANG;
+document.title = t("mAIndory Helfer");
+for (const x of document.querySelectorAll("h1, #info, #open, #start, #stop")) x.textContent = t(x.textContent);
 // On this PC mAIndory has a port of its own, behind a proxy it has the same address
 $("open").href = (location.port === "8189" ? `http://${location.hostname}:8188` : "") + "/extensions/mAIndory/index.html";
 let busy = false, sleep = 0;
-const number = (x, digits = 0) => x.toLocaleString("de", { maximumFractionDigits: digits }), gb = x => number(x / 2 ** 30, x < 100 * 2 ** 30 ? 1 : 0);
+const number = (x, digits = 0) => x.toLocaleString(LANG, { maximumFractionDigits: digits }), gb = x => number(x / 2 ** 30, x < 100 * 2 ** 30 ? 1 : 0);
 function duration(seconds) {
   const minutes = Math.round(seconds / 60), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
-  if (days) return `${days} ${days === 1 ? "Tag" : "Tage"}${hours % 24 ? ` ${hours % 24} Std.` : ""}`;
-  return hours ? `${hours} Std.${minutes % 60 ? ` ${minutes % 60} Min.` : ""}` : `${minutes} Min.`;
+  if (days) return `${days} ${days === 1 ? t("Tag") : t("Tage")}${hours % 24 ? t` ${hours % 24} Std.` : ""}`;
+  return hours ? t`${hours} Std.${minutes % 60 ? t` ${minutes % 60} Min.` : ""}` : t`${minutes} Min.`;
 }
 function showInfo(x) {
-  const now = [x.runs && `Seit ${duration(x.runs)}`, x.orders !== null && (x.orders ? `1 Bild in Arbeit${x.orders > 1 ? `, ${x.orders - 1} ${x.orders === 2 ? "wartet" : "warten"} noch` : ""}` : "gerade nichts zu tun")].filter(Boolean).join(", ").replace(/^g/, "G");
+  const now = [x.runs && t`Seit ${duration(x.runs)}`, x.orders !== null && (x.orders ? t`1 Bild in Arbeit${x.orders > 1 ? t`, ${x.orders - 1} ${x.orders === 2 ? t("wartet") : t("warten")} noch` : ""}` : t("gerade nichts zu tun"))].filter(Boolean).join(", ").replace(/^[gn]/, x => x.toUpperCase());
   $("now").textContent = now;
   $("now").hidden = !now;
   $("name").textContent = `Laptop ${x.name}`;
-  if (x.battery === undefined) $("name").textContent = `Rechner ${x.name}`;
+  if (x.battery === undefined) $("name").textContent = t`Rechner ${x.name}`;
   sleep = x.sleep;
   $("sleep").hidden = sleep === undefined;
-  $("sleep").textContent = sleep ? "Am Netz nicht mehr einschlafen" : `Am Netz wieder nach ${duration(x.before)} einschlafen`;
+  $("sleep").textContent = sleep ? t("Am Netz nicht mehr einschlafen") : t`Am Netz wieder nach ${duration(x.before)} einschlafen`;
   const rows = [
-    ["Prozessor", `${number(x.cpu)} %`, x.cpu],
-    ["Arbeitsspeicher", `${gb(x.ram[0])} von ${gb(x.ram[1])} GB`, 100 * x.ram[0] / x.ram[1]],
-    x.gpu !== undefined && ["Grafikkarte", `${number(x.gpu)} %${x.heat === undefined ? "" : `, ${number(x.heat)} °C`}`, x.gpu],
-    x.vram && ["Grafikspeicher", `${gb(x.vram[0])} von ${gb(x.vram[1])} GB`, 100 * x.vram[0] / x.vram[1]],
-    ...x.disks.map(([name, free, total]) => [`Laufwerk ${name}`, `${gb(free)} GB frei`, 100 - 100 * free / total, free < 20 * 2 ** 30]),
-    x.battery !== undefined && ["Strom", `${x.plugged ? "am Netz, Akku" : "nur Akku,"} ${number(x.battery)} %`, null, !x.plugged],
-    x.standby !== undefined && ["Schläft ein", x.standby ? `nach ${duration(x.standby)} ohne Eingabe` : "nie", null, !!x.standby],
-    ["Letzter Neustart", `vor ${duration(x.up)}`],
+    [t("Prozessor"), `${number(x.cpu)} %`, x.cpu],
+    [t("Arbeitsspeicher"), t`${gb(x.ram[0])} von ${gb(x.ram[1])} GB`, 100 * x.ram[0] / x.ram[1]],
+    x.gpu !== undefined && [t("Grafikkarte"), `${number(x.gpu)} %${x.heat === undefined ? "" : `, ${number(x.heat)} °C`}`, x.gpu],
+    x.vram && [t("Grafikspeicher"), t`${gb(x.vram[0])} von ${gb(x.vram[1])} GB`, 100 * x.vram[0] / x.vram[1]],
+    ...x.disks.map(([name, free, total]) => [t`Laufwerk ${name}`, t`${gb(free)} GB frei`, 100 - 100 * free / total, free < 20 * 2 ** 30]),
+    x.battery !== undefined && [t("Strom"), `${x.plugged ? t("am Netz, Akku") : t("nur Akku,")} ${number(x.battery)} %`, null, !x.plugged],
+    x.standby !== undefined && [t("Schläft ein"), x.standby ? t`nach ${duration(x.standby)} ohne Eingabe` : t("nie"), null, !!x.standby],
+    [t("Letzter Neustart"), t`vor ${duration(x.up)}`],
   ].filter(Boolean);
   $("facts").replaceChildren(...rows.map(([name, text, part, warn]) => {
     const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -91,6 +112,7 @@ function showInfo(x) {
   }));
 }
 function show({ state, text, info }) {
+  text = t(text);
   if (info) showInfo(info);
   if (info || !state) $("computer").hidden = !info; // old numbers would look like new ones
   if (!["running", "locked"].includes(state)) $("now").hidden = true;
@@ -105,7 +127,7 @@ async function ask(name, options) {
     if (r.status === 401) location.reload(); // the login in front of it has expired
     if (!r.ok) throw new Error();
     return await r.json();
-  } catch { return { state: "", text: "Der Helfer antwortet nicht. Ist der Rechner an und angemeldet? Sonst lade die Seite neu." }; }
+  } catch { return { state: "", text: t("Der Helfer antwortet nicht. Ist der Rechner an und angemeldet? Sonst lade die Seite neu.") }; }
 }
 async function press(name, text) {
   busy = $("start").disabled = $("stop").disabled = true;
@@ -113,15 +135,15 @@ async function press(name, text) {
   show(await ask(name, { method: "POST" }));
   busy = $("start").disabled = $("stop").disabled = false;
 }
-$("start").onclick = () => press("start", "mAIndory startet ...");
-$("stop").onclick = () => { if (confirm("mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren.")) press("stop", "mAIndory wird beendet ..."); };
+$("start").onclick = () => press("start", t("mAIndory startet ..."));
+$("stop").onclick = () => { if (confirm(t("mAIndory beenden? Ein Bild, das gerade entsteht, geht verloren."))) press("stop", t("mAIndory wird beendet ...")); };
 $("sleep").onclick = async () => {
   const old = sleep;
   busy = $("sleep").disabled = true;
   const found = await ask(old ? "awake" : "sleep", { method: "POST" });
   busy = $("sleep").disabled = false;
   show(found);
-  if (found.info && !sleep === !old) alert("Windows hat die Änderung nicht übernommen.");
+  if (found.info && !sleep === !old) alert(t("Windows hat die Änderung nicht übernommen."));
 };
 async function look() {
   if (!busy) {

@@ -629,7 +629,7 @@ async def protect(request, handler):
     # The bare address belongs to ComfyUI. Locked it could not ask for the password, and under an address of its own people expect mAIndory
     if request.path == "/" and (tresor.locked or request.url.host not in ("127.0.0.1", "localhost")):
         return web.Response(status=302, headers={"Location": "/extensions/mAIndory/index.html"})
-    if tresor.locked and path != "/mAIndory/unlock":
+    if tresor.locked and path not in ("/mAIndory/unlock", "/extensions/mAIndory/sprache.js"):  # the page that asks for the password needs its texts
         if path in ("/extensions/mAIndory/index.html", "/extensions/mAIndory/editor.html"):
             return web.FileResponse(os.path.join(os.path.dirname(__file__), "web", "gesperrt.html"))
         return web.Response(status=423, text="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.")

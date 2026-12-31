@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.93.0.0] - 2026-12-31
+### Sprache
+- Neu: mAIndory gibt es jetzt auch auf Englisch. Steht der Browser auf Deutsch, bleibt alles deutsch, sonst erscheint die Seite auf Englisch. Fest einstellen lässt es sich im Zahnrad unter **Sprache / Language**, für jeden Browser einzeln.
+- Neu: Auch die Seite des Helfers richtet sich nach der Sprache des Browsers. Installation, Startfenster und das Symbol neben der Uhr bleiben vorerst deutsch.
+- Geändert: Bei **Für das Bildmodell ins Englische übersetzen** entfällt der Zusatz in Klammern.
+- Nach dieser Aktualisierung mAIndory einmal ganz schließen und über das Desktop-Symbol neu starten.
+
 ## [0.92.0.0] - 2026-12-31
 ### Bild erstellen
 - Neu: Während ein Bild entsteht, zeigt der Knopf, wie viele Bilder noch warten, zum Beispiel **Bild einreihen (7)**. Das Bild, das gerade entsteht, zählt nicht mit.

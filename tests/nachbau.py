@@ -92,6 +92,8 @@ class Maindory:
                 return reply({"error": "Das Passwort stimmt nicht."}, 400)
             self.shut = False
             return reply({})
+        if path == "/extensions/mAIndory/sprache.js":  # also while it is locked
+            return route.fulfill(path=APP / "web" / "sprache.js", content_type="text/javascript; charset=utf-8")
         if self.shut and not path.endswith(".html"):
             return route.fulfill(status=423, body="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.", content_type="text/plain; charset=utf-8")
         if path == "/extensions/mAIndory/index.html":
@@ -343,10 +345,10 @@ class Maindory:
 
 
 @contextmanager
-def maindory(missing=(), width=1500):
+def maindory(missing=(), width=1500, locale="de-DE"):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")
-        page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+        page = browser.new_context(viewport={"width": width, "height": 900}, locale=locale).new_page()
         page.set_default_timeout(8000)
         k = Maindory(page, missing)
         # The page asks every 1.5 s for the result; here it is there at once
