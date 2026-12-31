@@ -1818,7 +1818,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.112.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.112.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3808,7 +3808,7 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.className = "card";
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
-  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + t(" verwenden"), textContent: isModel ? "" : t("Noch kein Bild"), onclick: () => {
+  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + t(" verwenden"), textContent: isModel ? "" : fits(loraRow(file)) ? t("Mit diesem Modell noch kein Bild") : t("Noch kein Bild"), onclick: () => {
     if (!film) return useFile(file, isModel);
     $("browser").close();
     $("filmText").click();
@@ -3913,12 +3913,13 @@ function showChosen() {
   const loras = chosenLoras().map(x => shownName(x.name));
   $("browserInfo").textContent = t`Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? t(" Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt.") : "");
 }
-// The newest favourite made with it, else the newest picture; for a LoRA rather one that shows it alone
+// The newest favourite made with it, else the newest picture; for a LoRA only with the chosen model (or the one a click would choose) and rather one that shows it alone
 function showCovers() {
   if (!$("browser").open) return;
   const known = coverPictures.filter(name => details.has(name) && !isTrashed(name) && !isHidden(name));
   for (const card of browserCards()) {
-    const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file) && worked(file, details.get(name).model));
+    const file = card.dataset.name, model = card.dataset.model ? file : modelFor(loraRow(file)); // none if no model is installed for the LoRA
+    const made = known.filter(name => (!model || details.get(name).model === model) && (card.dataset.model || details.get(name).loras.includes(file) && worked(file, details.get(name).model)));
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
     if (!name || card.dataset.cover === name) continue;
     card.dataset.cover = name;

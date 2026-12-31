@@ -231,6 +231,7 @@ const EN = {
   "Für dieses Modell ist keine LoRA im Ordner.": "There is no LoRA for this model in the folder.",
   "Bei anderen Modellen gefunden ({})": "Found with other models ({})",
   "Ein Klick wählt das passende Modell gleich mit aus.": "A click also chooses the matching model.",
+  "Mit diesem Modell noch kein Bild": "No picture with this model yet",
   "Noch kein Bild": "No picture yet",
   "Zurückholen aus {}": "Bring back from {}",
   "Auslagern nach {}": "Move out to {}",

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.112.2.0] - 2027-01-01
+### Modelle und LoRAs
+- Geändert: Bei den LoRAs stehen nur noch Bilder, die mit dem gewählten Modell entstanden sind, nicht mehr die von anderen Modellen derselben Familie.
+
 ## [0.112.1.0] - 2026-12-31
 ### Auslastung und Speicher
 - Geändert: Für die Liste der Programme reicht ein einfacher Klick auf **RAM** oder **CPU**.

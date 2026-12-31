@@ -326,7 +326,7 @@ def test_uebersicht():
         assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == "true"
         assert card(REBUILT).count() and not card("alt.safetensors").count(), "the LoRAs of the chosen model, and all models"
         card("stil.safetensors", "img").wait_for()
-        assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "Noch kein Bild" in card("zweite.safetensors").text_content()
+        assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "noch kein Bild" in card("zweite.safetensors").text_content()
         # An old picture that names a LoRA of another model is no example for it
         page.evaluate("house => { details.get(house).loras.push('alt.safetensors'); }", house)
         page.fill("#browserLoraText", "t")
@@ -356,6 +356,11 @@ def test_uebersicht():
         assert page.evaluate("document.activeElement.closest('.card').dataset.name") == REBUILT, "the focus returns to the card"
         card(REBUILT, ".cover").click()
         assert k.value("#model") == REBUILT and "Mein Umbau" in k.text("#browserInfo")
+        # The LoRA still fits, but its picture came from another model of the same family
+        page.evaluate("house => { details.get(house).model = 'krea2_turbo_nvfp4.safetensors'; showBrowser(); }", house)
+        assert not card("stil.safetensors", "img").count() and "Mit diesem Modell noch kein Bild" in card("stil.safetensors").text_content()
+        page.evaluate("([house, model]) => { details.get(house).model = model; showBrowser(); }", [house, REBUILT])
+        assert card("stil.safetensors", "img").count()
         # The LoRA of another model brings its model along
         assert not card("alt.safetensors").count()
         page.fill("#browserLoraText", "alt")
