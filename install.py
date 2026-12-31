@@ -188,7 +188,7 @@ def install(wish):
         wish.sdxl = wish.sdxl or yes("  SDXL 1.0, older, many LoRAs, 6.5 GB?")
         wish.extras = wish.extras or yes("  Sharpen photos, find things in a picture, copy poses, 7.4 GB?")
         wish.chat = wish.chat or yes("  Chat and describe pictures with Gemma 4, 7.5 GB?")
-        wish.video = wish.video or yes("  Short videos from your pictures with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?")
+        wish.video = wish.video or yes("  Short videos from your pictures or from text with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?")
     sets = {"Krea"} | {name for name in ("KreaInt8", "ZImage", "Chroma", "SDXL", "Extras", "Chat", "Video") if getattr(wish, name.lower())}
     todo = [x for x in models if sets & {*x["sets"]} and not any((place / x["path"]).exists() for place in (root, comfy / "models"))]
     # What each drive needs; the models may lie on another one
@@ -277,7 +277,7 @@ if __name__ == "__main__":
     parser.add_argument("--sdxl", action="store_true", help="also SDXL 1.0 (6.5 GB)")
     parser.add_argument("--extras", action="store_true", help="also sharpen photos, find things, copy poses (7.4 GB)")
     parser.add_argument("--chat", action="store_true", help="also Gemma 4 for the chat and for describing pictures (7.5 GB)")
-    parser.add_argument("--video", action="store_true", help="also Wan 2.2 5B for short videos from pictures (18.1 GB)")
+    parser.add_argument("--video", action="store_true", help="also Wan 2.2 5B for short videos from pictures or text (18.1 GB)")
     parser.add_argument("--yes", action="store_true", help="ask no questions")
     parser.add_argument("--no-shortcut", action="store_true", help="create no icon")
     try:

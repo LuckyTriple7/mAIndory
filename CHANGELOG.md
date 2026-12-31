@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.101.0.0] - 2026-12-31
+### Videos
+- Neu: **Video** neben **Bild erstellen** macht ein Video direkt aus dem Text im Formular, ohne Bild als Vorlage. Zur Wahl stehen Quer- und Hochformat, dazu Bewegung, Kamera und Stufe wie bei **Video daraus machen**. Der Stil aus dem Formular gilt mit.
+
 ## [0.100.0.0] - 2026-12-31
 ### Videos
 - Neu: **Video daraus machen** (Taste V) im geöffneten Bild. Aus einem Bild wird mit Wan 2.2 5B ein kurzes Video ohne Ton: 20 Bewegungen für Personen, Tiere, Natur und Stimmung oder eine eigene, dazu drei Kameras. **Vorschau** macht 2 Sekunden in klein, **Fertig** 5 Sekunden in groß. **Schneller, aber mehr Fehler** halbiert die Rechenzeit der großen Stufe ungefähr.

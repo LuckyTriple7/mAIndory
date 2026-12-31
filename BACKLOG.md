@@ -26,9 +26,9 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 **Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
 
-## Kurze Videos aus Bildern (Wan 2.2 5B)
+## Kurze Videos (Wan 2.2 5B)
 
-**Stand 31.12.2026:** Seit 0.100.0.0 eingebaut, siehe `CHANGELOG.md`.
+**Stand 31.12.2026:** Aus Bildern seit 0.100.0.0 eingebaut, aus Text seit 0.101.0.0, siehe `CHANGELOG.md`.
 
 **Getestet am 31.12.2026** (RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, 20 Schritte, ein Startbild, ein Seed):
 
@@ -42,6 +42,7 @@ Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige B
 
 **Offen:**
 - [ ] Die 20 Bewegungen und die drei Kameras mit echten Videos prüfen. Nur „Geht auf die Kamera zu“ mit stehender Kamera ist mit einem ähnlichen Text getestet. Was nicht taugt, fliegt raus.
+- [ ] Videos nur aus Text sind noch nicht mit echten Videos geprüft, auch die Zeiten nicht.
 - [ ] Je ein Lauf mit und ohne Forecast Cache reicht nicht, um den doppelten Arm sicher dem Cache zuzuschreiben. Bei Bedarf mit weiteren Startwerten vergleichen.
 - [ ] Videos per Link teilen und Kommentare an Videos gehen noch nicht.
 

@@ -22,7 +22,7 @@
 .PARAMETER Chat
   Also installs Gemma 4 E4B for the chat and "Describe picture" (7.5 GB).
 .PARAMETER Video
-  Also installs Wan 2.2 5B for short videos from pictures (18.1 GB).
+  Also installs Wan 2.2 5B for short videos from pictures or text (18.1 GB).
 .PARAMETER Yes
   Asks no questions.
 .PARAMETER NoShortcut
@@ -32,7 +32,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.100.0.0'
+$version = '0.101.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -157,7 +157,7 @@ function Install-mAIndory {
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, older, many LoRAs, 6.5 GB?' }
     if (-not $Extras) { $Extras = Test-Answer '  Sharpen photos, find things in a picture, copy poses, 7.4 GB?' }
     if (-not $Chat) { $Chat = Test-Answer '  Chat and describe pictures with Gemma 4, 7.5 GB?' }
-    if (-not $Video) { $Video = Test-Answer '  Short videos from your pictures with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?' }
+    if (-not $Video) { $Video = Test-Answer '  Short videos from your pictures or from text with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?' }
   }
   $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' }) + @(if ($Video) { 'Video' })
   $root = $chosen.Modelle.TrimEnd('\')

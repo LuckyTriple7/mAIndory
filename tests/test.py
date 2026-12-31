@@ -2159,11 +2159,42 @@ def test_video():
         assert k.jobs[-1]["sample"]["inputs"]["seed"] != g["sample"]["inputs"]["seed"] and k.jobs[-1]["prompt"] == g["prompt"]
 
         # Own words are translated like a prompt; the large one may save steps
-        page.evaluate("translate = async text => text + ' (en)'")
+        page.evaluate("translate = async text => text && text + ' (en)'")
         page.evaluate("document.querySelector('#english').checked = true")
         g = film(filmMotion="", filmOwn="Sie dreht sich um", filmLength="full")
         assert g["prompt"]["inputs"]["text"].startswith("Sie dreht sich um (en).") and model_chain(g) == ["ForecastCache", "ModelSamplingSD3"]
         assert g["latent"]["inputs"]["length"] == 121 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (704, 1248), g["latent"]
+
+        # From the text of the form alone: no picture, one of the two shapes of the makers, and the motion may be in the text
+        page.fill("#scene", " ")
+        page.click("#filmText")
+        assert not page.is_visible("#filmer") and "Schreib zuerst" in k.text("#status")
+        page.fill("#scene", "Ein Schiff im Sturm {Szene}")
+        style = page.evaluate("document.querySelector('#style').selectedIndex = 1, document.querySelector('#style').value")
+
+        def told(**chosen):
+            page.click("#filmText")
+            page.wait_for_selector("#filmer[open]")
+            for field, value in chosen.items():
+                page.fill("#" + field, value) if field == "filmOwn" else page.select_option("#" + field, value)
+            page.click("#filmGo")
+            k.wait_text("#status", "Fertig")
+            return k.jobs[-1]
+        g = told(filmLength="preview")
+        assert "photo" not in g and "start_image" not in g["latent"]["inputs"] and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (480, 832), g["latent"]
+        assert g["prompt"]["inputs"]["text"] == f"Ein Schiff im Sturm (en). Style: {style}. The camera is fixed and does not move. Natural, smooth movement.", g["prompt"]
+        g = told(filmShape="16:9", filmMotion="", filmOwn="Es kippt", filmLength="full")
+        assert (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (1280, 704) and ". Es kippt (en). The camera is" in g["prompt"]["inputs"]["text"], g["prompt"]
+        page.evaluate("document.querySelector('#english').checked = false")
+        g = told(filmMotion="Gentle waves roll in and flow back again.")
+        assert g["prompt"]["inputs"]["text"].startswith("Ein Schiff im Sturm. Style: ") and "Gentle waves" in g["prompt"]["inputs"]["text"]
+        k.gallery()
+        page.click(f'#thumbs > div[data-name="{[x for x in k.pictures if x.endswith(".mp4")][-1]}"] .open')
+        k.wait_text("#facts", "Ein Schiff im Sturm")
+        assert "Vorlage" not in k.text("#facts")
+        page.click("#close")
+        g = film(filmMotion="Gentle waves roll in and flow back again.", filmLength="preview")
+        assert "photo" in g and "Schiff" not in g["prompt"]["inputs"]["text"] and page.locator("#filmMotion option[value=text]").count() == 0
 
         # Among the pictures: details and folders, but no tools for pictures, and never a source for a new one
         k.gallery()
@@ -2195,7 +2226,7 @@ def test_video():
     with maindory(missing=("wan2.2_vae.safetensors",)) as k:
         k.create("Ein Baum")
         k.gallery(*k.pictures)
-        assert k.page.is_hidden("#toVideo")
+        assert k.page.is_hidden("#toVideo") and k.page.is_hidden("#filmText")
 
 
 def test_trainingsbilder():

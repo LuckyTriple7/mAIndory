@@ -101,8 +101,9 @@ button:disabled { opacity: .5; cursor: default; }
 #divider { position: absolute; top: 0; bottom: 0; left: calc(var(--left) + 12px); width: 16px; cursor: col-resize; touch-action: none; }
 #divider::before { content: ""; position: absolute; inset: 0 7px; border-radius: 1px; background: var(--hair); transition: background-color .15s var(--ease); }
 #divider:is(:hover, :active, :focus-visible)::before { background: var(--accent); }
-#actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; margin-top: 12px; padding: 12px 0; background: var(--page); }
+#actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 12px 0; background: var(--page); }
 #go { flex: 1; }
+#actions button { padding-inline: 12px; }
 #view { position: sticky; top: 64px; display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; }
 figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 16px; background: var(--stage); border-radius: 12px; }
 #link { flex: 1; min-height: 0; }
@@ -1004,7 +1005,7 @@ document.getElementById("splash").focus();
       <button type="button" id="pairAgain" title="Beim nächsten Bild entstehen beide Einzelbilder neu" hidden>Neue Einzelbilder machen</button>
     </details>
   </div>
-  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button id="tryout" title="Ein kleines Probebild, das nicht gespeichert wird">Vorschau</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
+  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button id="tryout" title="Ein kleines Probebild, das nicht gespeichert wird">Vorschau</button><button type="button" id="filmText" title="Macht aus dem Text oben ein kurzes Video, 2 oder 5 Sekunden lang" hidden>Video</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
 </form>
 <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Breite der linken Seite" aria-valuemin="340" title="Ziehen ändert die Breite, Doppelklick stellt sie zurück"></div>
 <section id="view" aria-label="Ergebnis">
@@ -1308,8 +1309,12 @@ document.getElementById("splash").focus();
 </dialog>
 <dialog id="filmer" aria-labelledby="filmTitle">
   <h2 id="filmTitle">Video daraus machen</h2>
-  <p>Aus dem Bild wird ein kurzes Video ohne Ton. Am besten gelingen ruhige Bewegungen. Gesten mit den Händen gehen oft schief.</p>
+  <p id="filmHelp"></p>
   <form id="filmForm">
+    <div id="filmShapeBox" hidden>
+      <label for="filmShape">Bildformat</label>
+      <select id="filmShape" autocomplete="off"><option value="16:9">Querformat 16:9</option><option value="9:16">Hochformat 9:16 (Handy)</option></select>
+    </div>
     <label for="filmMotion">Bewegung</label>
     <select id="filmMotion" autocomplete="off"></select>
     <div id="filmOwnBox" hidden>
@@ -1321,7 +1326,7 @@ document.getElementById("splash").focus();
     <label for="filmLength">Stufe</label>
     <select id="filmLength" autocomplete="off"><option value="preview">Vorschau: 2 Sekunden, klein, etwa 2 Minuten</option><option value="full">Fertig: 5 Sekunden, groß, etwa 12 Minuten</option></select>
     <div id="filmFastBox" hidden><label class="check"><input type="checkbox" id="filmFast" autocomplete="off"> Schneller, aber mehr Fehler (etwa 6½ Minuten)</label></div>
-    <p id="filmInfo" role="status">Die Zeiten sind auf einer RTX 5070 Laptop mit 8 GB gemessen, auf deinem PC kann es anders sein.</p>
+    <p id="filmInfo" role="status"></p>
     <div id="filmActions"><button class="primary" id="filmGo">Video erstellen</button><button type="button" id="filmClose">Schließen</button></div>
   </form>
 </dialog>
@@ -1648,7 +1653,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.100.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.101.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7884,7 +7889,7 @@ function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, 
     },
   };
 }
-// Videos from a picture with Wan 2.2 TI2V 5B. Sampling values of its template in ComfyUI
+// Videos from a picture or from text alone with Wan 2.2 TI2V 5B. Sampling values of its template in ComfyUI
 const FILM_MODEL = "wan2.2_ti2v_5B_fp16.safetensors", FILM_TEXT = "umt5_xxl_fp8_e4m3fn_scaled.safetensors", FILM_VAE = "wan2.2_vae.safetensors", FILM_RATE = 24;
 const FILM_KINDS = { preview: { length: 49, area: 480 * 832 }, full: { length: 121, area: 704 * 1280 } }; // length: 4 n + 1 pictures
 // The usual words of the makers, in their language: garish, overexposed, still, blurred, subtitles, painting, ugly, extra fingers, deformed limbs, three legs, walking backwards
@@ -7921,9 +7926,36 @@ $("filmMotion").append(...Object.entries(MOTIONS).map(([label, all]) => {
   return group;
 }), new Option(t("Eigene Bewegung …"), ""));
 Promise.all([installed("UNETLoader", "unet_name"), installed("CLIPLoader", "clip_name"), installed("VAELoader", "vae_name")]).then(([models, texts, vaes]) => {
-  $("toVideo").hidden = !models.includes(FILM_MODEL) || !texts.includes(FILM_TEXT) || !vaes.includes(FILM_VAE);
+  $("toVideo").hidden = $("filmText").hidden = !models.includes(FILM_MODEL) || !texts.includes(FILM_TEXT) || !vaes.includes(FILM_VAE);
 });
-let filmed = null; // the picture: its name and size
+let filmed = null; // the picture: its name and size. From text alone: the scene
+const filmInText = new Option(t("Steht schon im Text"), "text"); // only offered without a picture
+function openFilmer(from) {
+  const fromText = "scene" in from;
+  filmed = from;
+  $("filmTitle").textContent = fromText ? t("Video aus Text") : t("Video daraus machen");
+  $("filmHelp").textContent = fromText ? t("Aus dem Text im Formular wird ein kurzes Video ohne Ton. Auch der Stil gilt. Modell, LoRAs, Szenen und Fotos aus dem Formular gelten hier nicht.")
+    : t("Aus dem Bild wird ein kurzes Video ohne Ton. Am besten gelingen ruhige Bewegungen. Gesten mit den Händen gehen oft schief.");
+  $("filmInfo").textContent = fromText ? t("Die Zeiten sind mit einem Bild als Vorlage gemessen, auf einer RTX 5070 Laptop mit 8 GB. Für Videos nur aus Text sind sie ein Anhaltspunkt.")
+    : t("Die Zeiten sind auf einer RTX 5070 Laptop mit 8 GB gemessen, auf deinem PC kann es anders sein.");
+  $("filmShapeBox").hidden = !fromText;
+  if (!fromText) filmInText.remove();
+  else if (!filmInText.parentElement) {
+    $("filmMotion").prepend(filmInText);
+    $("filmMotion").value = "text";
+  }
+  showFilmChoices();
+  $("filmer").showModal();
+}
+$("filmText").onclick = () => {
+  const scene = withScene($("scene").value.trim(), ""), [w, h] = $("format").value.split(":").map(Number);
+  if (!scene) {
+    $("status").textContent = t("Schreib zuerst oben, was zu sehen sein soll.");
+    return $("scene").focus();
+  }
+  if (w) $("filmShape").value = w < h ? "9:16" : "16:9";
+  openFilmer({ scene, style: $("style").value });
+};
 function showFilmChoices() {
   $("filmOwnBox").hidden = !!$("filmMotion").value;
   $("filmOwn").required = !$("filmMotion").value;
@@ -7936,10 +7968,8 @@ $("toVideo").onclick = async () => {
   if (name !== pictures[current] || !$("viewer").open) return;
   info.hidden = allowed;
   if (!allowed) return void (info.textContent = t("Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."));
-  filmed = { name, width, height };
   $("viewer").close();
-  showFilmChoices();
-  $("filmer").showModal();
+  openFilmer({ name, width, height });
 };
 $("filmClose").onclick = () => $("filmer").close();
 $("filmForm").onsubmit = e => {
@@ -7948,25 +7978,26 @@ $("filmForm").onsubmit = e => {
   if (!motion && !own) return $("filmOwn").focus(); // only blanks
   $("filmer").close();
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  enqueue(newOrder("video", { ...filmed, text: motion || own, label: motion ? $("filmMotion").selectedOptions[0].text : own, english: !motion && $("english").checked, camera: $("filmCamera").value, kind, fast: kind === "full" && $("filmFast").checked, seed: String(Math.floor(Math.random() * 2 ** 48)) }));
+  const [width, height] = $("filmShape").value.split(":").map(Number); // the makers name these two shapes for videos from text
+  enqueue(newOrder("video", { width, height, ...filmed, text: motion === "text" ? "" : motion || own, ready: !!motion, label: filmed.scene ?? (motion ? $("filmMotion").selectedOptions[0].text : own), english: (!motion || !!filmed.scene) && $("english").checked, camera: $("filmCamera").value, kind, fast: kind === "full" && $("filmFast").checked, seed: String(Math.floor(Math.random() * 2 ** 48)) }));
 };
 // The shape of the picture; the model wants steps of 32
 function filmSize({ width, height }, area) {
   const f = Math.sqrt(area / (width * height)), side = x => Math.max(256, Math.round(x * f / 32) * 32);
   return { width: side(width), height: side(height) };
 }
-function filmGraph({ name, text, camera, kind, fast, seed, ...shape }) {
-  const { length, area } = FILM_KINDS[kind];
+function filmGraph({ name, scene, style, text, camera, kind, fast, seed, ...shape }) {
+  const { length, area } = FILM_KINDS[kind], sentence = x => x && !/[.!?]$/.test(x) ? x + "." : x;
   return {
     unet: n("UNETLoader", { unet_name: FILM_MODEL, weight_dtype: "default" }),
     clip: n("CLIPLoader", { clip_name: FILM_TEXT, type: "wan", device: "default" }),
     vae: n("VAELoader", { vae_name: FILM_VAE }),
-    photo: n("LoadImage", { image: `${name} [output]` }),
+    ...name && { photo: n("LoadImage", { image: `${name} [output]` }) },
     shift: n("ModelSamplingSD3", { model: ["unet", 0], shift: 8 }),
     ...fast && { cache: n("ForecastCache", { model: ["shift", 0], reuse_threshold: .2, start_percent: .15, end_percent: .9, max_skip: 2 }) },
-    prompt: n("CLIPTextEncode", { clip: ["clip", 0], text: `${text}${/[.!?]$/.test(text) ? "" : "."} ${camera} Natural, smooth movement.` }),
+    prompt: n("CLIPTextEncode", { clip: ["clip", 0], text: [scene && sentence(withStyle(scene, style)), sentence(text), camera, "Natural, smooth movement."].filter(Boolean).join(" ") }),
     negative: n("CLIPTextEncode", { clip: ["clip", 0], text: FILM_NOT }),
-    latent: n("Wan22ImageToVideoLatent", { vae: ["vae", 0], ...filmSize(shape, area), length, batch_size: 1, start_image: ["photo", 0] }),
+    latent: n("Wan22ImageToVideoLatent", { vae: ["vae", 0], ...filmSize(shape, area), length, batch_size: 1, ...name && { start_image: ["photo", 0] } }),
     sample: n("KSampler", { model: [fast ? "cache" : "shift", 0], seed, steps: 20, cfg: 5, sampler_name: "uni_pc", scheduler: "simple", positive: ["prompt", 0], negative: ["negative", 0], latent_image: ["latent", 0], denoise: 1 }),
     // In tiles, or 8 GB of graphics memory would not be enough for the large one
     frames: n("VAEDecodeTiled", { samples: ["sample", 0], vae: ["vae", 0], tile_size: 512, overlap: 32, temporal_size: 64, temporal_overlap: 8 }),
@@ -7976,11 +8007,11 @@ function filmGraph({ name, text, camera, kind, fast, seed, ...shape }) {
 }
 function videoOrder(data) {
   return {
-    label: "Video: " + data.label, count: 1, film: true, reseed: true, german: data.english ? [data.text] : null,
+    label: "Video: " + data.label, count: 1, film: true, reseed: true, german: data.english ? [data.ready ? "" : data.text, data.scene ?? ""] : null,
     async picture(i, job, texts, seed = data.seed) {
-      if (!await inventedPicture(data.name)) throw new Error(t("Das Original ist nicht mehr da oder nicht aus Text entstanden."));
-      const text = texts?.[0] ?? data.text;
-      return { url: await run(filmGraph({ ...data, text, seed }), job), seed, note: data.label, english: texts ? text : "" };
+      if (data.name && !await inventedPicture(data.name)) throw new Error(t("Das Original ist nicht mehr da oder nicht aus Text entstanden."));
+      const text = texts?.[0] || data.text, scene = texts?.[1] || data.scene;
+      return { url: await run(filmGraph({ ...data, text, scene, seed }), job), seed, note: data.label, english: texts ? [scene, text].filter(Boolean).join(" ") : "" };
     },
   };
 }
@@ -8467,6 +8498,7 @@ const GOALS = [
   [t("Szenenkatalog"), "Fenster", t("szenen fertige"), "catalogOpen", "Alt+7"],
   [t("Charakter erschaffen"), "Fenster", t("charaktere figur person baukasten"), "makerOpen", "Alt+8"],
   [t("Karten gestalten"), "Fenster", t("karte grußkarte glückwunsch einladung geburtstag weihnachten hochzeit spruch schrift whatsapp"), "cardsOpen", "Alt+9"],
+  [t("Video aus Text"), "Fenster", t("film clip wan bewegung"), "filmText"],
   ["Chat", "Fenster", t("sprachmodell gemma fragen übersetzen ki verlauf alte chats löschen nachdenken exportieren"), "chatOpen", "Alt+C"],
   [t("Sprachmodell für den Chat"), "Einstellungen", "gemma", "chatModel"],
   ["Explorer", "Fenster", t("ordner bilder sortieren verschieben"), "explorerOpen", "Alt+E"],
@@ -10742,7 +10774,7 @@ async function makePictures(order) {
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
   let done = from, english = saved.english ?? null, translated = english ? texts : 0, job = {}, error = null, times = [];
   const again = x => reseed && (button => enqueue(once(order, { at: saved.only?.at ?? x.at, english: saved.only?.english ?? english, seed: String(Math.floor(Math.random() * 2 ** 48)), label: x.note || label, old: replaces ? nameOf(button) : undefined }, button)));
-  const tick = () => { $("status").textContent = `${translated < texts ? t`Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : t`${count > 1 ? t`Bild ${done + 1} von ${count}` : order.film ? "Video" : t("Bild")} wird erstellt${count > 1 && $("stop").disabled ? "" : `, ${orderEnd(times, count - from, Date.now())}`}`} … ${minSec(Math.round((Date.now() - start) / 1000))}`; showProgress(job); };
+  const tick = () => { $("status").textContent = `${translated < texts ? order.film ? t`Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Video` : t`Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : t`${count > 1 ? t`Bild ${done + 1} von ${count}` : order.film ? "Video" : t("Bild")} wird erstellt${count > 1 && $("stop").disabled ? "" : `, ${orderEnd(times, count - from, Date.now())}`}`} … ${minSec(Math.round((Date.now() - start) / 1000))}`; showProgress(job); };
   $("variants").hidden = $("variants").children.length + count < 2;
   $("stop").hidden = count === 1 || !!german && !english;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
