@@ -1806,7 +1806,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.108.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.108.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -8620,7 +8620,7 @@ async function askPicture(title, names, several = null, photos = false) {
   photosToo = photos;
   $("pickerTitle").textContent = title;
   pickable = names.filter(x => !awayOf(x) && !isVideo(x));
-  $("pickerFolder").replaceChildren(new Option(t("Alle"), "all"), new Option(t("Ohne Ordner"), "none"), ...folderNames().map(x => new Option(readablePath(x), "f:" + x)));
+  $("pickerFolder").replaceChildren(new Option(t("Alle"), "all"), new Option(t("Ohne Ordner"), "none"), ...folderNames().sort(byName).map(x => new Option(readablePath(x), "f:" + x)));
   $("pickerFolder").value = openName() ? "f:" + openName() : awayView() ? "all" : folder;
   $("picker").showModal();
   showPicker();
@@ -9064,12 +9064,13 @@ let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
 const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
 // By the order the user has chosen, then by name: a new folder goes to the end of a sorted row
 const folderOrder = () => pageSettings.all.folderOrder ?? [];
-const byPath = (a, b) => {
+const byPath = (a, b, order = folderOrder()) => {
   const x = a.split("/"), y = b.split("/"), i = x.findIndex((part, n) => part !== y[n]);
   if (i < 0 || i >= y.length) return i < 0 ? x.length - y.length : 1;
-  const [p, q] = [x, y].map(parts => folderOrder().indexOf(parts.slice(0, i + 1).join("/")) >>> 0); // -1 becomes the largest number
+  const [p, q] = [x, y].map(parts => order.indexOf(parts.slice(0, i + 1).join("/")) >>> 0); // -1 becomes the largest number
   return p - q || x[i].localeCompare(y[i], "de", { numeric: true });
 };
+const byName = (a, b) => byPath(a, b, []); // for the lists to choose from: easier to find than in an order of one's own
 const allFolders = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath), folderNames = () => allFolders().filter(x => !isShut(x));
 const parentFolder = name => name.split("/").slice(0, -1).join("/"), lastPart = name => name.split("/").at(-1), readablePath = name => name.replaceAll("/", " › ");
 const isBelow = (name, top) => name === top || name.startsWith(top + "/");
@@ -9103,7 +9104,7 @@ const inFolder = (name, key) => key === "all" || (key.startsWith("f:") ? placed.
 function readFolders() {
   readPlaced();
   if (openName() && !folderNames().includes(openName()) || folder === "none" && !folderNames().length) folder = "all";
-  const known = folderNames().map(x => new Option(readablePath(x), "f:" + x)), more = () => [new Option(t("Neuer Ordner …"), "new"), new Option(t("Neuer Unterordner …"), "sub")];
+  const known = folderNames().sort(byName).map(x => new Option(readablePath(x), "f:" + x)), more = () => [new Option(t("Neuer Ordner …"), "new"), new Option(t("Neuer Unterordner …"), "sub")];
   $("moveSelected").replaceChildren(new Option(t("In Ordner legen …"), ""), ...known, new Option(t("Aus dem Ordner nehmen"), "none"), ...more());
   $("moveShown").replaceChildren(new Option(t("Kein Ordner"), "none"), ...known.map(o => o.cloneNode(true)), ...more());
   showFolder();
@@ -9126,7 +9127,7 @@ function showFolders() {
     x.hidden = x.disabled = !inside;
     x.textContent = t`Neuer Unterordner in „${lastPart(inside)}“ …`;
   }
-  if (own) $("folderInto").replaceChildren(new Option(t("Ordner verschieben …"), ""), ...parentFolder(inside) ? [new Option(t("Ganz nach oben"), "top")] : [], ...names.filter(x => !isBelow(x, inside) && x !== parentFolder(inside)).map(x => new Option(t`In „${readablePath(x)}“`, "f:" + x)));
+  if (own) $("folderInto").replaceChildren(new Option(t("Ordner verschieben …"), ""), ...parentFolder(inside) ? [new Option(t("Ganz nach oben"), "top")] : [], ...names.filter(x => !isBelow(x, inside) && x !== parentFolder(inside)).sort(byName).map(x => new Option(t`In „${readablePath(x)}“`, "f:" + x)));
   $("folderInto").hidden ||= $("folderInto").options.length < 2;
   // Below the folders one row for every open folder that has subfolders
   const levels = inside.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")).map(top => [top, names.filter(x => top && parentFolder(x) === top)]).filter(([, below]) => below.length);

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.108.2.0] - 2026-12-31
+### Meine Bilder
+- Geändert: In Auswahllisten, zum Beispiel beim Verschieben, stehen die Ordner immer alphabetisch, Unterordner direkt unter ihrem Ordner. Die selbst gezogene Reihenfolge gilt weiter für die Knöpfe und den Explorer.
+
 ## [0.108.1.0] - 2026-12-31
 ### Explorer
 - Geändert: In schmalen Fenstern und am Handy zeigt er eine Spalte statt zwei. Oben stehen beide zum Umschalten.

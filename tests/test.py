@@ -1721,13 +1721,14 @@ def test_ordner_reihenfolge():
         wait("Dorf", "Berg", "Chor", "Anna")
         assert k.stored[settings]["folderOrder"] == ["Dorf", "Berg", "Chor", "Anna"] and page.get_attribute("#folders button[data-tag='all']", "aria-pressed") == "true"
         assert not page.locator("#folders .before, #folders .after").count()
-        assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Dorf", "f:Berg", "f:Chor", "f:Anna", "f:Anna/x", "f:Anna/y"]
+        assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Anna", "f:Anna/x", "f:Anna/y", "f:Berg", "f:Chor", "f:Dorf"], "always by name"
         # Not into another row, a click still opens
         chip("Anna").click()
         wait("Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y")
         drag("Anna/x", "Berg", True)
         drag("Anna/x", "Anna/y", True)
         wait("Dorf", "Berg", "Chor", "Anna", "Anna/y", "Anna/x")
+        assert page.evaluate("[...$('folderInto').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Berg", "f:Chor", "f:Dorf"]
         # Keys, a new name and a new folder
         chip("Chor").focus()
         page.keyboard.press("Control+ArrowLeft")
