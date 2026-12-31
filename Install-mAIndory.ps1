@@ -18,7 +18,7 @@
 .PARAMETER SDXL
   Also installs SDXL 1.0 (6.5 GB).
 .PARAMETER Extras
-  Also installs SeedVR2 (sharpen photos), SAM 3.1 (find things) and SDPose (copy poses), 7.4 GB together.
+  Also installs SeedVR2 (sharpen photos), SAM 3.1 (find things), SDPose (copy poses) and a detector for AI pictures, 8.2 GB together.
 .PARAMETER Chat
   Also installs Gemma 4 E4B for the chat and "Describe picture" (7.5 GB).
 .PARAMETER Video
@@ -32,7 +32,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.102.0.0'
+$version = '0.103.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -45,6 +45,7 @@ $chromaHd = "$hf/Comfy-Org/Chroma1-HD/resolve/595f6c4194ea076c87f2d88f753f331edc
 $seed = "$hf/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
 $pose = "$hf/Comfy-Org/SDPose/resolve/acb43fbe8142b54d9ebd52b720b81dd4e14c8d81"
 $wan = "$hf/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files"
+$detect = "$hf/haywoodsloan/ai-image-detector-deploy/resolve/4ae1822603cb1ec980c217cfde1ef1b8e0477a16"
 $models = @(
   @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
   @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
@@ -60,6 +61,9 @@ $models = @(
   @{ Set = 'Extras'; Path = 'checkpoints\sdpose_wholebody_fp16.safetensors'; Size = 1916645792; Url = "$pose/checkpoints/sdpose_wholebody_fp16.safetensors"; Hash = '63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721' }
   @{ Set = 'Extras'; Path = 'diffusion_models\rt_detr_v4-x-hgnet_fp16.safetensors'; Size = 123968978; Url = "$pose/diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors"; Hash = '581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476' }
   @{ Set = 'Extras'; Path = 'loras\krea2_turbo_openpose_controlnet.safetensors'; Size = 228587504; Url = "$hf/thedeoxen/Krea-2-pose-controlnet/resolve/1da9762ca46e6c9e4014b309bf0147889f10982a/krea2_turbo_openpose_controlnet.safetensors"; Hash = '0ddc3aafce4abdf7af3309b2f00c1bacdf15df1f2b4fb7adc9ff71795da90ecf' }
+  @{ Set = 'Extras'; Path = 'ai_detection\config.json'; Size = 1162; Url = "$detect/config.json"; Hash = 'c589bc2ce35f5cda9e978939a3d6e77a0c1f5d83bcd69cf6006e74e8b84b971f' }
+  @{ Set = 'Extras'; Path = 'ai_detection\preprocessor_config.json'; Size = 363; Url = "$detect/preprocessor_config.json"; Hash = 'e6454a33e41423972799327db81ca10509ac30daf664123591a1dbd8ddf9e470' }
+  @{ Set = 'Extras'; Path = 'ai_detection\model.safetensors'; Size = 780886280; Url = "$detect/model.safetensors"; Hash = '3a4439d47a41dc62ef1b4ca5067f2954da0652e8c3ced36705820adc6c1abe31' }
   @{ Set = 'KreaInt8'; Path = 'diffusion_models\krea2_turbo_int8_convrot.safetensors'; Size = 13492686496; Url = "$krea/diffusion_models/krea2_turbo_int8_convrot.safetensors"; Hash = '8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1' }
   @{ Set = 'Chat'; Path = 'text_encoders\gemma4_e4b_it_int8_convrot.safetensors'; Size = 8090965702; Url = "$hf/Comfy-Org/gemma-4/resolve/63d0f7c476756b88910170c1df75e2384ea1af31/text_encoders/gemma4_e4b_it_int8_convrot.safetensors"; Hash = '974d0c838ef4ac1a989b06ccb4e57691c21b6270dd8e345ffa7531f9388f117c' }
   @{ Set = 'Video'; Path = 'diffusion_models\wan2.2_ti2v_5B_fp16.safetensors'; Size = 9999658848; Url = "$wan/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"; Hash = '456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e' }
@@ -155,7 +159,7 @@ function Install-mAIndory {
     if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, from text only, 10 GB?' }
     if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, from text only, slower, 14 GB?' }
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, older, many LoRAs, 6.5 GB?' }
-    if (-not $Extras) { $Extras = Test-Answer '  Sharpen photos, find things in a picture, copy poses, 7.4 GB?' }
+    if (-not $Extras) { $Extras = Test-Answer '  Sharpen photos, find things in a picture, copy poses, detect AI pictures, 8.2 GB?' }
     if (-not $Chat) { $Chat = Test-Answer '  Chat and describe pictures with Gemma 4, 7.5 GB?' }
     if (-not $Video) { $Video = Test-Answer '  Short videos from your pictures or from text with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?' }
   }

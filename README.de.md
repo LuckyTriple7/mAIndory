@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.102.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.103.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -120,7 +120,7 @@ Verschlüsselung=aus
 | Z-Image-Turbo | Bilder aus Text | 10 GB |
 | Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
-| SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
+| SeedVR2, SAM 3.1, SDPose und AI Image Detector | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, KI-Bilder erkennen | 8,2 GB |
 | Gemma 4 E4B | Chat und Bilder beschreiben | 7,5 GB |
 | Wan 2.2 5B | kurze Videos aus Bildern oder Text | 18,1 GB |
 
@@ -196,6 +196,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Hintergrund entfernen (unter Tools):** Person oder Gegenstand bleibt, der Rest wird durchsichtig. Heraus kommt ein PNG.
 - **Collage (unter Tools):** Setzt mehrere Bilder in ein Raster, auf Wunsch mit Beschriftung. **Unterschiede eintragen** schreibt bei Bildern aus mAIndory von selbst darunter, worin sie sich unterscheiden, zum Beispiel Sampler oder Schritte.
 - **Prompt auslesen (unter Tools):** Zeigt Prompt und Werte aus einer Bilddatei, auch aus ComfyUI, Automatic1111 und Civitai, und übernimmt sie ins Formular. Viele Webseiten und Messenger entfernen den Prompt, dann steht nichts mehr drin.
+- **KI-Bild erkennen (unter Tools):** Schätzt, ob Bilder mit KI erzeugt wurden, auch mehrere auf einmal. Gerechnet wird auf dem Prozessor deines PCs, die Bilder werden nirgends gespeichert. Die Zahl ist eine Schätzung, kein Beweis. In einem kleinen Test erkannte es 3 von 3 bearbeiteten Bildern aus FLUX 3 Klein und 15 von 20 aus FLUX.1 dev, von 20 echten Fotos schlug keines an. Wurde in einem Foto nur eine Stelle geändert, übersieht es das oft. Der Knopf erscheint, sobald die Extras des Installers da sind.
 - **Angaben aus einem Bild übernehmen:** Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was darin steht. Ankreuzen, was ins Formular soll, und bei Bedarf Prompt, Modell, LoRAs oder Werte vorher ändern. **Nichts übernehmen** lässt das Formular, wie es ist. Das Fenster erscheint, wenn du bei **Foto oder Bild bearbeiten** eine Datei auswählst, bei **Bild bearbeiten**, bei **Einstellungen ins Formular übernehmen** und unter Tools bei **Prompt auslesen**. Bei Fotos bleiben LoRAs gesperrt.
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus mAIndory behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
@@ -421,3 +422,4 @@ Das Repo enthält nur die Seite und die Skripte. Dafür gilt die [MIT-Lizenz](LI
 | [SDPose](https://huggingface.co/Comfy-Org/SDPose) (Körperhaltung lesen) | MIT |
 | [Krea-2-pose-controlnet](https://huggingface.co/thedeoxen/Krea-2-pose-controlnet) (Körperhaltung umsetzen) | Apache-2.0 |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (Person freistellen) | MIT |
+| [AI Image Detector](https://huggingface.co/haywoodsloan/ai-image-detector-deploy) (KI-Bilder erkennen) | Apache-2.0 |

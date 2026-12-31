@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.102.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.103.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -51,7 +51,7 @@ STEPS
 1. Ask me which graphics card I have, which drive has enough space, and whether ComfyUI is already installed.
 2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version. Check the free disk space and the RAM. If something does not fit, stop and tell me.
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
-4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB), Gemma 4 for the chat and for describing pictures (7.5 GB) and Wan 2.2 for short videos from pictures or text (18.1 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
+4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects, copying poses and detecting AI pictures (8.2 GB), Gemma 4 for the chat and for describing pictures (7.5 GB) and Wan 2.2 for short videos from pictures or text (18.1 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("More info", then "Run anyway").
 6. Go through the questions with me: the folder, then the optional models with y (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
 7. Wait until the window says "Done." This can take a long time.
@@ -183,7 +183,7 @@ The names of the entries are German, and so are the values `an` (on) and `aus` (
 | Z-Image-Turbo | pictures from text | 10 GB |
 | Chroma1-HD | pictures from text, many styles, slower | 14 GB |
 | SDXL 1.0 | older, but there are very many LoRAs for it | 6.5 GB |
-| SeedVR2, SAM 3.1 and SDPose | sharpen old and blurry photos, find things in a picture, copy poses | 7.4 GB |
+| SeedVR2, SAM 3.1, SDPose and AI Image Detector | sharpen old and blurry photos, find things in a picture, copy poses, detect AI pictures | 8.2 GB |
 | Gemma 4 E4B | chat and describe pictures | 7.5 GB |
 | Wan 2.2 5B | short videos from pictures or text | 18.1 GB |
 
@@ -259,6 +259,7 @@ mAIndory opens in its own window without an address bar (Chrome or Edge). The da
 - **Remove background (under Tools):** The person or object stays, the rest becomes transparent. The result is a PNG.
 - **Collage (under Tools):** Puts several pictures into a grid, with captions if you like. **Fill in differences** writes below pictures from mAIndory how they differ, for example sampler or steps.
 - **Read prompt (under Tools):** Shows the prompt and values from a picture file, also from ComfyUI, Automatic1111 and Civitai, and puts them into the form. Many websites and messengers remove the prompt, then there is nothing left in it.
+- **Detect AI picture (under Tools):** Estimates whether pictures were made with AI, also several at once. It runs on the processor of your PC, and the pictures are not stored anywhere. The number is an estimate, not a proof. In a small test it recognized 3 of 3 edited pictures from FLUX 3 Klein and 15 of 20 from FLUX.1 dev, and none of 20 real photos was flagged. If only one spot of a photo was changed, it often misses that. The button appears once the extras of the installer are there.
 - **Take over details from a picture:** If a picture contains a saved prompt, a window shows what is in it. Tick what should go into the form, and change prompt, model, LoRAs or values first if needed. **Apply nothing** leaves the form as it is. The window appears when you choose a file at **Edit a photo or picture**, at **Edit picture**, at **Put settings into the form** and under Tools at **Read prompt**. LoRAs stay locked for photos.
 - **Add pictures:** Copies PNG, JPG and WebP files from the disk to **My pictures**, into the folder that is currently open. The originals stay where they are. Pictures from mAIndory keep their prompt and settings. All others count as photos, including AI pictures from other sites.
 - **Copy to …:** Puts an opened picture or several ticked ones from **My pictures** into a folder of your choice, always unencrypted and with the prompt in the file. Existing files are not overwritten. The browser does not allow this directly on the desktop or in “Documents”, but it does in a subfolder there.
@@ -484,3 +485,4 @@ The repository only contains the page and the scripts. The [MIT license](LICENSE
 | [SDPose](https://huggingface.co/Comfy-Org/SDPose) (read poses) | MIT |
 | [Krea-2-pose-controlnet](https://huggingface.co/thedeoxen/Krea-2-pose-controlnet) (apply poses) | Apache-2.0 |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (cut out person) | MIT |
+| [AI Image Detector](https://huggingface.co/haywoodsloan/ai-image-detector-deploy) (detect AI pictures) | Apache-2.0 |

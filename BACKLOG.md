@@ -26,6 +26,17 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 **Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
 
+## KI-Bild erkennen: Heatmap und Text
+
+**Stand 31.12.2026:** Die Prozentzahl gibt es seit 0.103.0.0. Der Nutzer findet auch eine Karte der auffälligen Stellen und eine Begründung als Text interessant.
+
+**Getestet am 31.12.2026:** Feld für Feld weichzeichnen und neu messen taugt mit dem eingebauten Modell nicht. In 6 echten Fotos mit eingesetztem KI-Stück lag das heißeste Feld nie im Stück, und nur 2 von 6 wurden überhaupt als KI erkannt.
+
+**Zu tun:**
+- [ ] Heatmap: [TruFor](https://github.com/grip-unina/TruFor) mit denselben Mischbildern prüfen, es ist für veränderte Stellen gebaut. Lizenz nur für nicht kommerzielle Zwecke, also höchstens als eigener Download. Einbauen nur, wenn es die Stellen deutlich öfter trifft als Raten. Bei ganz erzeugten Bildern gibt es keine Stelle zu zeigen.
+- [ ] Text: Gemma 4 nach sichtbaren Auffälligkeiten fragen (Hände, Schrift, Schatten), als eigener Knopf und getrennt von der Prozentzahl, denn es kennt deren Grund nicht. Vorher mit echten Fotos prüfen, wie oft es Fehler erfindet. Braucht die Grafikkarte.
+- [ ] Prozentzahl mit Bildern aus Krea 2 und mit eigenen Handyfotos prüfen.
+
 ## Kurze Videos (Wan 2.2 5B)
 
 **Stand 31.12.2026:** Aus Bildern seit 0.100.0.0 eingebaut, aus Text seit 0.101.0.0, siehe `CHANGELOG.md`.

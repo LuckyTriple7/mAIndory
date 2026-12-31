@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.103.0.0] - 2026-12-31
+### Tools
+- Neu: **KI-Bild erkennen** schätzt für ein oder mehrere Bilder, ob sie mit KI erzeugt wurden, und zeigt eine Prozentzahl. Gerechnet wird auf dem Prozessor, die Bilder werden nirgends gespeichert.
+- Das ist eine Schätzung, kein Beweis. Kleine geänderte Stellen in einem echten Foto übersieht das Modell oft. Krea 2 ist noch nicht geprüft.
+- Das Modell gehört zu den Extras des Installers (zusammen jetzt 8,2 GB). Ohne das Modell fehlt der Knopf. Wirkt nach einem Neustart von mAIndory.
+
 ## [0.102.0.0] - 2026-12-31
 ### Bilder
 - Neu: Hat ein Auftrag mehrere verschiedene Texte (Szenen, zufällige Merkmale, Charaktere, Karten), liest mAIndory sie alle vorab. Danach muss die Grafikkarte nicht mehr vor jedem Bild zwischen Textmodell und Bildmodell wechseln. Mit Krea 2 auf einer RTX 5070 Laptop spart das rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder bleiben genau gleich. Wirkt nach einem Neustart von mAIndory.

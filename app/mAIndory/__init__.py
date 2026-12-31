@@ -26,7 +26,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz, schutz
+from . import absturz, erkennung, schutz
 from .family import detect_file
 from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
@@ -46,6 +46,8 @@ PAIRS = []  # the same folder here and there
 if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.models_dir)) and os.path.join(SECOND, "loras") in map(os.path.normpath, folder_paths.get_folder_paths("loras")):
     PAIRS = [(os.path.join(folder_paths.models_dir, x), os.path.join(SECOND, x)) for x in ("checkpoints", "diffusion_models", "loras")] + [(ONLY_TEXT, os.path.join(SECOND, "models_nur_text"))]
     folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
+for path in (folder_paths.models_dir, SECOND):
+    folder_paths.add_model_folder_path("ai_detection", os.path.join(path, "ai_detection"))
 
 # ComfyUI's compiler crashes the graphics driver when Gemma 4 writes with room for a long answer (ComfyUI 0.50.0, "illegal memory access",
 # https://github.com/Comfy-Org/ComfyUI/issues/17115). This is ComfyUI's own switch for one model; pictures keep the compiler.
@@ -411,6 +413,30 @@ async def post_training(request):
         return web.json_response({}, status=409)
     except (OSError, TresorError):
         return web.json_response({}, status=500)
+
+
+def detector():
+    return erkennung.find(folder_paths.get_folder_paths("ai_detection"))
+
+
+@PromptServer.instance.routes.get("/mAIndory/detect")
+async def get_detect(request):
+    return web.json_response({"ready": bool(detector())})
+
+
+@PromptServer.instance.routes.post("/mAIndory/detect")
+async def post_detect(request):
+    """The picture is only looked at, never stored."""
+    folder = detector()
+    if not folder:
+        return web.json_response({}, status=410)
+    try:
+        return web.json_response({"score": await asyncio.to_thread(erkennung.estimate, folder, await request.read())})
+    except web.HTTPRequestEntityTooLarge:
+        problem = "Die Datei ist zu groß."
+    except (OSError, Image.DecompressionBombError):
+        problem = "Das ist kein Bild als PNG, JPG oder WebP."
+    return web.json_response({"error": problem}, status=400)
 
 
 CIVITAI = "https://civitai.com"

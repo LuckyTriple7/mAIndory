@@ -3813,7 +3813,7 @@ def test_debian():
     version, models, preview, edit = install.windows_list()
     script = (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")
     assert len(models) == script.count("@{ Set = ") and f"$version = '{version}'" in script
-    assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and x["size"] > 1e6 for x in models)
+    assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and (x["size"] > 1e6 or x["path"].endswith(".json")) for x in models)
     assert preview["url"].endswith("taew2_1.safetensors") and [x[0] for x in edit] == ["comfyui-krea2edit-2.0.0", "comfyui-krea2-two-character-composer", "krea2-anypaint", "ComfyUI-RBG-SmartSeedVariance", "comfyui-krea2-efficient-edit"]
     with tempfile.TemporaryDirectory() as home:
         home = Path(home)
@@ -5909,6 +5909,31 @@ def test_charakter_anpassen():
         page.click("#makerOpen")
         page.wait_for_selector("#maker[open]")
         assert page.is_hidden("#makerSameBox"), "only for the person of a picture"
+
+
+def test_kibild():
+    with maindory() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=detect]")
+
+        def judge(*scores, files=1):
+            k.scores = list(scores)
+            k.page.set_input_files("#toolFiles", [file(f"bild{i}.png", png()) for i in range(files)])
+            k.page.click("#toolGo")
+            k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
+        judge(.9999, .5, .0001, files=4)
+        assert k.page.locator("#toolFacts dd").all_inner_texts() == ["99 % – wahrscheinlich mit KI erzeugt", "50 % – kein deutlicher Hinweis auf KI", "1 % – kein deutlicher Hinweis auf KI"]
+        assert "bild3.png" in k.text("#toolInfo") and "kein Bild" in k.text("#toolInfo"), "one bad file must not stop the others"
+        assert k.page.is_hidden("#toolUse"), "there are no settings to take over"
+        assert not k.jobs and not k.uploads, "the picture goes nowhere else"
+        judge()
+        assert k.page.is_hidden("#toolFound") and "kein Bild" in k.text("#toolInfo")
+        k.page.click("#toolChoice [data-tool=read]")
+        k.page.set_input_files("#toolFiles", file("bild.png", png(graph={"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox"}}})))
+        k.page.click("#toolGo")
+        k.page.wait_for_selector("#toolUse", state="visible")
+    with maindory(missing={"ai_detection"}) as k:
+        assert k.page.is_hidden("#toolChoice [data-tool=detect]")
 
 
 def test_auslesen():

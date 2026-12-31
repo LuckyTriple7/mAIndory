@@ -77,6 +77,7 @@ class Maindory:
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
         self.options = []  # how ComfyUI was started
+        self.scores = []  # how much the next pictures look like AI
 
     def answer(self, route):
         request, url = route.request, urlsplit(route.request.url)
@@ -114,6 +115,11 @@ class Maindory:
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
             return reply(self.load)
+        if path == "/mAIndory/detect":
+            if request.method == "GET":
+                return reply({"ready": "ai_detection" not in self.missing})
+            self.posts.append((path, len(request.post_data_buffer)))
+            return reply({"score": self.scores.pop(0)}) if self.scores else reply({"error": "Das ist kein Bild als PNG, JPG oder WebP."}, 400)
         if path == "/mAIndory/system":
             return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
         if path == "/mAIndory/space":

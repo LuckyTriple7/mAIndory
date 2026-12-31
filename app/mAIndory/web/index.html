@@ -1047,6 +1047,7 @@ document.getElementById("splash").focus();
     <button type="button" data-tool="clear">Hintergrund entfernen</button>
     <button type="button" data-tool="collage">Collage</button>
     <button type="button" data-tool="read">Prompt auslesen</button>
+    <button type="button" data-tool="detect" hidden>KI-Bild erkennen</button>
   </div>
   <div class="tool" data-tool="big">
     <div><label for="factor">Größe</label>
@@ -1093,6 +1094,7 @@ document.getElementById("splash").focus();
     <button type="button" id="captionFill" title="Trägt ein, worin sich die Bilder unterscheiden, zum Beispiel Sampler oder Schritte">Unterschiede eintragen</button></div>
   </div>
   <div class="tool" data-tool="read"></div>
+  <div class="tool" data-tool="detect"></div>
   <button id="toolGo" class="primary"></button>
 </form>
 <p id="toolInfo" role="status"></p>
@@ -1653,7 +1655,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.102.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.103.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -8560,6 +8562,7 @@ const GOALS = [
   [t("Hintergrund entfernen"), "Tools", t("freistellen transparent"), "clear"],
   ["Collage", "Tools", t("nebeneinander beschriftung"), "collage"],
   [t("Prompt auslesen"), "Tools", t("metadaten civitai"), "read"],
+  [t("KI-Bild erkennen"), "Tools", t("fake echt detektor künstlich prüfen"), "detect"],
   [t("Bilder hinzufügen"), "Meine Bilder", t("importieren"), "importGo"],
   [t("Speicher freigeben"), "Unter dem Bild", t("grafikkarte vram voll langsam"), "free"],
   [t("Einstellungen"), "Einstellungen", t("zahnrad optionen"), "settingsTitle"],
@@ -9980,6 +9983,7 @@ const TOOLS = {
   clear: { go: t("Hintergrund entfernen"), note: t("Person oder Gegenstand bleibt, der Rest wird durchsichtig. "), long: true, work: clearFiles },
   collage: { go: t("Collage erstellen"), work: collage },
   read: { go: t("Prompt auslesen"), alone: true, note: t("Geht mit Bildern aus mAIndory, ComfyUI, Civitai und ähnlichen Programmen, solange der Prompt noch in der Datei steht."), work: readPrompt },
+  detect: { go: t("KI-Bild erkennen"), alone: true, note: t("Schätzt auf diesem PC, ob ein Bild mit KI erzeugt wurde, das Bild wird nirgends gespeichert. Ein Beweis ist das nicht: Manche KI-Bilder bleiben unerkannt, echte Fotos können anschlagen, und kleine geänderte Stellen fallen kaum auf."), work: detectFiles },
 };
 function showTool(name) {
   tool = localStorage.tool = name;
@@ -10463,12 +10467,28 @@ async function readPrompt([file], info) {
   if (!x) return info(g && rows ? rows[0][1] : t("In dieser Datei steht kein Prompt. Viele Webseiten und Messenger entfernen ihn beim Hochladen."));
   useFound = () => offerSettings(x);
   $("toolFacts").replaceChildren(...factList(x.text ? [[t("Text in der Datei"), x.text]] : rows));
-  $("toolFound").hidden = false;
+  $("toolUse").hidden = $("toolFound").hidden = false;
   info(chosen().length > 1 ? t`Gelesen wurde nur das erste Bild, „${file.name}“.` : "");
 }
 $("toolUse").onclick = async () => {
   if (await useFound()) jumpTo("scene");
 };
+// Never 0 or 100 %, as it is only an estimate
+async function detectFiles(files, info, job) {
+  const rows = [], { rest } = await each(files, info, job, async file => {
+    const { score } = await ask("detect", file), percent = Math.min(99, Math.max(1, Math.round(score * 100)));
+    rows.push([file.name, score > .5 ? t`${percent} % – wahrscheinlich mit KI erzeugt` : t`${percent} % – kein deutlicher Hinweis auf KI`]);
+  });
+  $("toolFacts").replaceChildren(...factList(rows));
+  $("toolUse").hidden = true;
+  $("toolFound").hidden = !rows.length;
+  info((rows.length ? t("Fertig. Die Zahl sagt, wie sicher sich das Modell bei KI ist. Sie ist eine Schätzung, kein Beweis. ") : "") + rest);
+}
+// Its model is an extra of the installer
+ask("detect").catch(() => ({})).then(({ ready }) => {
+  $("toolChoice").querySelector("[data-tool=detect]").hidden = !ready;
+  if (!ready && tool === "detect") showTool("big");
+});
 async function openInTools(names) {
   const data = new DataTransfer();
   for (const [file] of await Promise.all(names.map(fileList))) data.items.add(file);
