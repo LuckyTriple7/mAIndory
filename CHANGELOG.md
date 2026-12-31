@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.105.1.0] - 2026-12-31
+### Tools
+- Neu: **Bild anpassen** hat neben **Speichern** den Knopf **In „Meine Bilder“ ablegen**. Bei Bildern aus „Meine Bilder“ fehlt er, dort landet das Ergebnis ohnehin.
+
 ## [0.105.0.0] - 2026-12-31
 ### Tools
 - Neu: **Bild anpassen** mit acht Reglern und Vorschau: Helligkeit, Kontrast, Sättigung, Farbwärme, Schärfen, Glätten, Filmkorn und dunkle Ränder. Das rechnet der Browser allein, ohne KI und Grafikkarte, auch für mehrere Bilder auf einmal. Die Originale bleiben.

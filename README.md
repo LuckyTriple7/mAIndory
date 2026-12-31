@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.105.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.105.1.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -257,7 +257,7 @@ mAIndory opens in its own window without an address bar (Chrome or Edge). The da
 - **View a picture large:** A click on a finished or opened picture, or on the double arrow in **My pictures**, shows it across the whole page, another click in full resolution. Esc closes it. Ctrl+click opens it in a new tab.
 - **Compare two pictures:** Tick two pictures in **My pictures** and click **Compare**. They are shown large side by side. A click shows both in full resolution at the same spot. **Compare with slider** puts them on top of each other, you can move the border below or right in the picture, and **Move automatically** lets it wander slowly back and forth. It works the same way in the **Explorer**: select two pictures, also one in each column, and click **Compare** or press **V**. The older one is then on the left as **Before**, **Swap sides** turns this around.
 - **Crop, shrink (under Tools):** Square, 9:16 for the phone, other formats or a freely drawn frame. Move the frame with the mouse or the arrow keys. For e-mails, **Whole picture** with 1600 pixels and JPG is enough.
-- **Adjust picture (under Tools):** Eight sliders with a preview: brightness, contrast, saturation, color warmth, sharpen, smooth, film grain and dark edges. The browser does this alone, without AI and graphics card. The settings apply to all chosen pictures, the originals stay. JPGs stay JPGs, everything else becomes a PNG.
+- **Adjust picture (under Tools):** Eight sliders with a preview: brightness, contrast, saturation, color warmth, sharpen, smooth, film grain and dark edges. The browser does this alone, without AI and graphics card. The settings apply to all chosen pictures, the originals stay. JPGs stay JPGs, everything else becomes a PNG. **Put into “My pictures”** puts the result there instead of into the “Downloads” folder, always as a PNG.
 - **Convert (under Tools):** Convert any pictures to JPG, PNG or WebP, also several at once. To pass on your own pictures, use **Save as JPG** directly, or **As JPG** for ticked pictures. The new files go to the “Downloads” folder, without the prompt and the location of the shot.
 - **Remove background (under Tools):** The person or object stays, the rest becomes transparent. The result is a PNG.
 - **Collage (under Tools):** Puts several pictures into a grid, with captions if you like. **Fill in differences** writes below pictures from mAIndory how they differ, for example sampler or steps.

@@ -4380,6 +4380,9 @@ def test_anpassen():
         assert saved(k)[1].convert("RGB").getpixel((0, 0)) == (120, 90, 60), "an even area has no details"
         slide(k, "grain", 100)
         assert len(saved(k)[1].convert("RGB").getcolors(4096)) > 20
+        k.page.click("#toolKeep")
+        k.wait_text("#toolInfo", "Fertig, liegt in „Meine Bilder“")
+        assert "a_angepasst.png" in k.pictures
         k.page.click("#toolShown .picked button")
         assert k.page.is_hidden("#tuneBox") and k.page.evaluate("document.querySelector('#tuneView').width") == 0
 

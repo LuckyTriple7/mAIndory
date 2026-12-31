@@ -284,7 +284,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #faceLooks button:last-child { --raised: light-dark(#f4d0cb, #57302b); } /* resets instead of choosing */
 #faceSwitches button:nth-child(2) { --raised: light-dark(#cbdff6, #26425f); } /* has a LoRA of its own */
 #faceInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
-#toolGo { margin-top: 16px; }
+#toolGo, #toolKeep { margin-top: 16px; }
 #toolFound { max-width: 640px; }
 #toolFacts { margin-top: 16px; }
 #bigResult { max-height: 70vh; }
@@ -750,7 +750,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
   .tool:is([data-tool=face], [data-tool=tune]) > div:not(.wide) { flex-basis: 150px; }
-  #toolGo { width: 100%; }
+  #toolGo, #toolKeep { width: 100%; }
 }
 @media (max-width: 640px) {
   .takeRow { grid-template-columns: minmax(0, 1fr); }
@@ -1125,6 +1125,7 @@ document.getElementById("splash").focus();
   <div class="tool" data-tool="detect"></div>
   <div class="tool" data-tool="changed"></div>
   <button id="toolGo" class="primary"></button>
+  <button id="toolKeep" hidden>In „Meine Bilder“ ablegen</button>
 </form>
 <p id="toolInfo" role="status"></p>
 <div id="toolProgress" hidden><progress max="1" aria-label="Fortschritt"></progress><span></span><span id="toolTime"></span></div>
@@ -1685,7 +1686,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.105.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.105.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10030,6 +10031,7 @@ function showTool(name) {
   for (const button of $("toolChoice").children) button.ariaPressed = String(button.dataset.tool === name);
   for (const box of $("toolForm").querySelectorAll(".tool")) box.hidden = box.dataset.tool !== name;
   $("toolGo").textContent = TOOLS[name].go;
+  $("toolKeep").hidden = name !== "tune" || fromGallery; // from there everything goes back there anyway
   showTune();
   $("cropTo").parentElement.hidden = fromGallery; // always a PNG there, as only that keeps the prompt
   if ($("toolGo").disabled) return; // the message belongs to the running job
@@ -10081,8 +10083,8 @@ function chooseFiles(own) {
 $("toolForm").onsubmit = async e => {
   e.preventDefault();
   // times as orderEnd() wants them; each: pictures made from one file
-  const files = chosen(), job = { times: [Date.now()], count: files.length, each: 1 }, { work, long } = TOOLS[tool];
-  $("toolGo").disabled = true;
+  const files = chosen(), job = { times: [Date.now()], count: files.length, each: 1, keep: e.submitter === $("toolKeep") }, { work, long } = TOOLS[tool];
+  $("toolGo").disabled = $("toolKeep").disabled = true;
   $("bigLink").hidden = $("toolFound").hidden = true;
   toolInfo(t("Einen Moment …"));
   $("toolCancel").hidden = !long;
@@ -10097,7 +10099,7 @@ $("toolForm").onsubmit = async e => {
     if (long && !job.cancelled) notify(files.length > 1 ? t("Die Bilder sind fertig.") : t("Das Bild ist fertig."));
   } catch (err) { toolInfo(err.message); }
   clearInterval(timer);
-  $("toolGo").disabled = false;
+  $("toolGo").disabled = $("toolKeep").disabled = false;
   $("toolCancel").hidden = $("toolProgress").hidden = true;
 };
 
@@ -10395,7 +10397,7 @@ async function tuneFiles(files, info, job) {
     tunes.set(copy, values); // on a copy, as another tool may take the same file
     return copy;
   };
-  if (fromGallery) return keepEach(files, info, job, async file => intoGallery(await withTexts((await toImage(change(file))).blob, file), newName(file)), { compare: true });
+  if (fromGallery || job.keep) return keepEach(files, info, job, async file => intoGallery(await withTexts((await toImage(change(file))).blob, file), newName(file)), { compare: true });
   await convert(files.map(file => ({ name: newName(file), load: () => change(file) })), files.every(x => x.type === "image/jpeg") ? "image/jpeg" : "image/png", info);
 }
 async function convertFiles(files, info, job) {

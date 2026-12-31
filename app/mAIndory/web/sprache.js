@@ -930,6 +930,7 @@ const EN = {
   "Schätzt auf diesem PC, ob ein Bild mit KI erzeugt wurde, das Bild wird nirgends gespeichert. Ein Beweis ist das nicht: Manche KI-Bilder bleiben unerkannt, echte Fotos können anschlagen, und kleine geänderte Stellen fallen kaum auf.": "Estimates on this PC whether a picture was made with AI, the picture is not stored anywhere. This is no proof: some AI pictures are missed, real photos can be flagged, and small changed spots are hardly noticed.",
   "{} % KI": "{} % AI",
   "Bild anpassen": "Adjust picture",
+  "In „Meine Bilder“ ablegen": "Put into “My pictures”",
   "Helligkeit": "Brightness",
   "Kontrast": "Contrast",
   "Sättigung": "Saturation",
