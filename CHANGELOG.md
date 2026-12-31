@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.105.4.0] - 2026-12-31
+### Tools
+- Neu: **Alt+T** springt zu den Tools, Alt+5 geht weiterhin.
+
 ## [0.105.3.0] - 2026-12-31
 ### Meine Bilder
 - Entfernt: Der Knopf **Bild anpassen** am geöffneten Bild, **Tools** daneben führt schon dorthin.

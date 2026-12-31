@@ -794,7 +794,7 @@ document.getElementById("splash").focus();
   <button type="button" data-to="modelHead" title="Alt+2">Modell</button>
   <button type="button" data-to="formatbox" title="Alt+3">Bildformat</button>
   <button type="button" data-to="loraFold" title="Alt+4">LoRAs</button>
-  <button type="button" data-to="toolsTitle" title="Alt+5">Tools</button>
+  <button type="button" data-to="toolsTitle" title="Alt+T">Tools</button>
   <button type="button" data-to="galleryTitle" title="Alt+M">Meine Bilder</button>
   <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+E)">Explorer</button>
   <span></span>
@@ -1686,7 +1686,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.105.3.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.105.4.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1696,7 +1696,7 @@ document.getElementById("splash").focus();
     <dt>Alt+2</dt><dd>Modell</dd>
     <dt>Alt+3</dt><dd>Bildformat</dd>
     <dt>Alt+4</dt><dd>LoRAs</dd>
-    <dt>Alt+5</dt><dd>Tools</dd>
+    <dt>Alt+T, Alt+5</dt><dd>Tools</dd>
     <dt>Alt+M</dt><dd>Meine Bilder</dd>
     <dt>Alt+7</dt><dd>Szenenkatalog</dd>
     <dt>Alt+8</dt><dd>Charakter erschaffen</dd>
@@ -8555,7 +8555,7 @@ const GOALS = [
   [t("Modell"), "Formular", "krea flux z-image checkpoint", "modelHead", "Alt+2"],
   [t("Bildformat"), "Formular", t("hochformat querformat quadratisch seitenverhältnis"), "formatbox", "Alt+3"],
   ["LoRAs", "Formular", t("stärke tags trigger words"), "loraFold", "Alt+4"],
-  ["Tools", "Tools", t("werkzeuge"), "toolsTitle", "Alt+5"],
+  ["Tools", "Tools", t("werkzeuge"), "toolsTitle", "Alt+T"],
   [t("Meine Bilder"), "Meine Bilder", t("galerie suchen filtern favoriten ordner papierkorb"), "galleryTitle", "Alt+M"],
   [t("Szenenkatalog"), "Fenster", t("szenen fertige"), "catalogOpen", "Alt+7"],
   [t("Charakter erschaffen"), "Fenster", t("charaktere figur person baukasten"), "makerOpen", "Alt+8"],
@@ -8683,7 +8683,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
-  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][({ KeyM: 6, KeyC: 10, KeyE: 11 }[e.code] ?? /^Digit([1-57-9])$/.exec(e.code)?.[1]) - 1]; // Ctrl+Alt is AltGr
+  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][({ KeyT: 5, KeyM: 6, KeyC: 10, KeyE: 11 }[e.code] ?? /^Digit([1-57-9])$/.exec(e.code)?.[1]) - 1]; // Ctrl+Alt is AltGr
   if (button) { e.preventDefault(); button.click(); }
   if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }

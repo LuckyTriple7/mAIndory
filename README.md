@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.105.3.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.105.4.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -298,7 +298,7 @@ You can also use the keyboard:
 | **Alt+2** | model |
 | **Alt+3** | aspect ratio |
 | **Alt+4** | LoRAs |
-| **Alt+5** | Tools |
+| **Alt+T**, **Alt+5** | Tools |
 | **Alt+M** | My pictures |
 | **Alt+7** | scene catalog |
 | **Alt+8** | create a character |
