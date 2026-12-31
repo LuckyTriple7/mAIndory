@@ -5932,8 +5932,16 @@ def test_kibild():
         assert k.page.locator("#toolShown p").all_inner_texts() == ["20 % KI"] * 4, "a second run replaces the values"
         k.page.click("#toolChoice [data-tool=read]")
         assert not k.page.locator("#toolShown p").count(), "they belong to this tool only"
-    with maindory(missing={"ai_detection"}) as k:
-        assert k.page.is_hidden("#toolChoice [data-tool=detect]")
+        k.page.click("#toolChoice [data-tool=changed]")
+        k.page.click("#toolGo")
+        k.page.wait_for_function("document.querySelectorAll('#toolMaps img').length === 4 && !document.querySelector('#toolGo').disabled")
+        assert k.page.evaluate("[...document.querySelectorAll('#toolMaps img')].every(x => x.naturalWidth === 64)"), "the maps can be seen"
+        assert not k.jobs and not k.uploads
+        k.page.click("#toolShown .picked button >> nth=0")
+        k.page.click("#toolChoice [data-tool=detect]")
+        assert not k.page.locator("#toolMaps img").count(), "they belong to this tool only"
+    with maindory(missing={"ai_detection", "trufor"}) as k:
+        assert k.page.is_hidden("#toolChoice [data-tool=detect]") and k.page.is_hidden("#toolChoice [data-tool=changed]")
 
 
 def test_auslesen():

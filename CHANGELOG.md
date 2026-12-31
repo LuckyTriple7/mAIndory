@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.104.0.0] - 2026-12-31
+### Tools
+- Neu: **Geänderte Stellen zeigen** färbt in einem Foto rot, was vermutlich nachträglich geändert wurde. Gerechnet wird auf dem Prozessor, 10 bis 20 Sekunden pro Bild, gespeichert wird nichts. Bei ganz mit KI erzeugten Bildern sagt die Karte nichts aus.
+- Dafür braucht es TruFor. Es darf nur nicht kommerziell genutzt werden und wird deshalb von Hand geladen, siehe README. Ohne TruFor fehlt der Knopf. Wirkt nach einem Neustart von mAIndory.
+
 ## [0.103.1.0] - 2026-12-31
 ### Tools
 - Geändert: **KI-Bild erkennen** zeigt den Wert direkt unter jedem Bild statt in einer Liste mit Dateinamen.

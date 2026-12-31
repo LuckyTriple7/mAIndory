@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.103.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.104.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -140,6 +140,8 @@ Für **Natürliche Hautstruktur** in **Gesicht verschönern** und für die Train
 
 Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
+<a id="trufor"></a>**TruFor** für **Geänderte Stellen zeigen** darf nur nicht kommerziell genutzt werden, deshalb liefert mAIndory es nicht mit. Im Modellordner den Ordner `trufor` anlegen, das [Programm](https://github.com/grip-unina/TruFor/archive/ae54475df6f41a491d7615100feb19263dec13f7.zip) (124 MB) und die [Gewichte](https://www.grip.unina.it/download/prog/TruFor/TruFor_weights.zip) (261 MB) hinein entpacken und mAIndory neu starten. Im Ordner liegen dann `TruFor-ae54475…` und `weights`.
+
 **Krea 2 Turbo INT8** ist eine genauere Fassung des mitgelieferten Krea 2: [`krea2_turbo_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (12,6 GB). Der Installer lädt es auf Wunsch, von Hand gehört die Datei in `diffusion_models`. Alles, was mit Krea 2 geht, geht auch damit.
 
 **Krea 2 Raw** ist das Krea 2 vor der Beschleunigung. Krea empfiehlt es zum Trainieren von LoRAs, nicht zum Bildermachen. Zum Vergleichen geht es trotzdem: [`krea2_raw_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13,5 GB) in `diffusion_models` legen. mAIndory nimmt dann 52 Schritte und CFG 3,5. Ein Bild kostet etwa 13-mal so viel Rechenarbeit wie mit Turbo. Beim Bearbeiten eines Bildes sind es 20 Schritte und CFG 3, also etwa fünfmal so viel. Der Entwickler von Identity Edit empfiehlt das, wenn etwas aus dem Bild **verschwinden** soll, für alles andere reicht Turbo. **Körperhaltung aus einem Bild**, zwei Figuren aus LoRAs und Rebalance gehen mit Raw nicht. LoRAs für Krea 2 lassen sich ankreuzen. Größer als 1 Megapixel ist nicht vorgesehen.
@@ -197,6 +199,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Collage (unter Tools):** Setzt mehrere Bilder in ein Raster, auf Wunsch mit Beschriftung. **Unterschiede eintragen** schreibt bei Bildern aus mAIndory von selbst darunter, worin sie sich unterscheiden, zum Beispiel Sampler oder Schritte.
 - **Prompt auslesen (unter Tools):** Zeigt Prompt und Werte aus einer Bilddatei, auch aus ComfyUI, Automatic1111 und Civitai, und übernimmt sie ins Formular. Viele Webseiten und Messenger entfernen den Prompt, dann steht nichts mehr drin.
 - **KI-Bild erkennen (unter Tools):** Schätzt, ob Bilder mit KI erzeugt wurden, auch mehrere auf einmal. Gerechnet wird auf dem Prozessor deines PCs, die Bilder werden nirgends gespeichert. Die Zahl ist eine Schätzung, kein Beweis. In einem kleinen Test erkannte es 3 von 3 bearbeiteten Bildern aus FLUX 3 Klein und 15 von 20 aus FLUX.1 dev, von 20 echten Fotos schlug keines an. Wurde in einem Foto nur eine Stelle geändert, übersieht es das oft. Der Knopf erscheint, sobald die Extras des Installers da sind.
+- **Geänderte Stellen zeigen (unter Tools):** Färbt rot, wo ein Foto vermutlich nachträglich geändert wurde, zum Beispiel mit **Bereich ändern**. Gerechnet wird auf dem Prozessor, 10 bis 20 Sekunden pro Bild, gespeichert wird nichts. In einem Test mit 10 nachgestellten Änderungen lag der stärkste Punkt der Karte 9-mal richtig. Auch unveränderte Fotos haben manchmal rote Flecken, und bei ganz mit KI erzeugten Bildern sagt die Karte nichts aus. Der Knopf erscheint, sobald [TruFor](#trufor) da ist.
 - **Angaben aus einem Bild übernehmen:** Enthält ein Bild einen gespeicherten Prompt, zeigt ein Fenster, was darin steht. Ankreuzen, was ins Formular soll, und bei Bedarf Prompt, Modell, LoRAs oder Werte vorher ändern. **Nichts übernehmen** lässt das Formular, wie es ist. Das Fenster erscheint, wenn du bei **Foto oder Bild bearbeiten** eine Datei auswählst, bei **Bild bearbeiten**, bei **Einstellungen ins Formular übernehmen** und unter Tools bei **Prompt auslesen**. Bei Fotos bleiben LoRAs gesperrt.
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus mAIndory behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
@@ -423,3 +426,4 @@ Das Repo enthält nur die Seite und die Skripte. Dafür gilt die [MIT-Lizenz](LI
 | [Krea-2-pose-controlnet](https://huggingface.co/thedeoxen/Krea-2-pose-controlnet) (Körperhaltung umsetzen) | Apache-2.0 |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (Person freistellen) | MIT |
 | [AI Image Detector](https://huggingface.co/haywoodsloan/ai-image-detector-deploy) (KI-Bilder erkennen) | Apache-2.0 |
+| [TruFor](https://github.com/grip-unina/TruFor) (geänderte Stellen zeigen, nicht enthalten) | nur nicht kommerziell |

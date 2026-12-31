@@ -120,6 +120,10 @@ class Maindory:
                 return reply({"ready": "ai_detection" not in self.missing})
             self.posts.append((path, len(request.post_data_buffer)))
             return reply({"score": self.scores.pop(0)}) if self.scores else reply({"error": "Das ist kein Bild als PNG, JPG oder WebP."}, 400)
+        if path == "/mAIndory/changed":
+            if request.method == "GET":
+                return reply({"ready": "trufor" not in self.missing})
+            return reply({"picture": "data:image/png;base64," + base64.b64encode(png()).decode()})
         if path == "/mAIndory/system":
             return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
         if path == "/mAIndory/space":

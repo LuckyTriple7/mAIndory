@@ -147,6 +147,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #toolShown .picked { min-width: 40px; min-height: 40px; }
 #toolShown img { max-height: 120px; }
 #toolShown p { margin: 4px 0 0; font-size: 14px; text-align: center; color: var(--second); font-variant-numeric: tabular-nums; }
+#toolMaps { display: flex; flex-wrap: wrap; gap: 12px; }
+#toolMaps img { max-height: 70vh; }
 #toolShown .likely { font-weight: 600; color: var(--accent); }
 .picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
@@ -1050,6 +1052,7 @@ document.getElementById("splash").focus();
     <button type="button" data-tool="collage">Collage</button>
     <button type="button" data-tool="read">Prompt auslesen</button>
     <button type="button" data-tool="detect" hidden>KI-Bild erkennen</button>
+    <button type="button" data-tool="changed" hidden>Geänderte Stellen zeigen</button>
   </div>
   <div class="tool" data-tool="big">
     <div><label for="factor">Größe</label>
@@ -1097,11 +1100,13 @@ document.getElementById("splash").focus();
   </div>
   <div class="tool" data-tool="read"></div>
   <div class="tool" data-tool="detect"></div>
+  <div class="tool" data-tool="changed"></div>
   <button id="toolGo" class="primary"></button>
 </form>
 <p id="toolInfo" role="status"></p>
 <div id="toolProgress" hidden><progress max="1" aria-label="Fortschritt"></progress><span></span><span id="toolTime"></span></div>
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
+<div id="toolMaps"></div>
 <div id="toolPicks" class="choices" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
 <a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"><span id="halfBefore" class="half" hidden><img id="toolBefore" alt=""><b>Vorher</b></span><span id="halfAfter" class="half" hidden><b>Nachher</b></span></a>
@@ -1657,7 +1662,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.103.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.104.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -8565,6 +8570,7 @@ const GOALS = [
   ["Collage", "Tools", t("nebeneinander beschriftung"), "collage"],
   [t("Prompt auslesen"), "Tools", t("metadaten civitai"), "read"],
   [t("KI-Bild erkennen"), "Tools", t("fake echt detektor künstlich prüfen"), "detect"],
+  [t("Geänderte Stellen zeigen"), "Tools", t("heatmap karte retusche manipuliert fake"), "changed"],
   [t("Bilder hinzufügen"), "Meine Bilder", t("importieren"), "importGo"],
   [t("Speicher freigeben"), "Unter dem Bild", t("grafikkarte vram voll langsam"), "free"],
   [t("Einstellungen"), "Einstellungen", t("zahnrad optionen"), "settingsTitle"],
@@ -9247,6 +9253,7 @@ function clearPrivate() {
     $("toolFiles").value = "";
     chooseFiles(false);
     $("bigLink").hidden = $("toolFound").hidden = $("toolPicks").hidden = true;
+    clearFound();
   }
   if (!$("explorer").open) for (const pane of panes) for (const box of [pane.tree, pane.list]) box.replaceChildren(); // an open one is drawn anew
   for (const img of document.images) if (meant(img.src) && !$("panes").contains(img)) {
@@ -9986,6 +9993,7 @@ const TOOLS = {
   collage: { go: t("Collage erstellen"), work: collage },
   read: { go: t("Prompt auslesen"), alone: true, note: t("Geht mit Bildern aus mAIndory, ComfyUI, Civitai und ähnlichen Programmen, solange der Prompt noch in der Datei steht."), work: readPrompt },
   detect: { go: t("KI-Bild erkennen"), alone: true, note: t("Schätzt auf diesem PC, ob ein Bild mit KI erzeugt wurde, das Bild wird nirgends gespeichert. Ein Beweis ist das nicht: Manche KI-Bilder bleiben unerkannt, echte Fotos können anschlagen, und kleine geänderte Stellen fallen kaum auf."), work: detectFiles },
+  changed: { go: t("Geänderte Stellen zeigen"), alone: true, note: t("Färbt rot, wo ein Foto vermutlich nachträglich geändert wurde, zum Beispiel mit „Bereich ändern“. Dauert 10 bis 20 Sekunden pro Bild. Das ist eine Schätzung: Auch unveränderte Fotos haben manchmal rote Flecken, und bei ganz mit KI erzeugten Bildern sagt die Karte nichts aus."), long: true, work: mapFiles },
 };
 function showTool(name) {
   tool = localStorage.tool = name;
@@ -9997,7 +10005,7 @@ function showTool(name) {
   const { note = "", kept, alone } = TOOLS[name];
   toolInfo(note + (alone ? "" : kept || fromGallery ? KEPT : DOWNLOADED));
   $("bigLink").hidden = $("toolFound").hidden = true;
-  clearScores();
+  clearFound();
 }
 for (const button of $("toolChoice").children) button.onclick = () => showTool(button.dataset.tool);
 
@@ -10476,11 +10484,14 @@ async function readPrompt([file], info) {
 $("toolUse").onclick = async () => {
   if (await useFound()) jumpTo("scene");
 };
-const clearScores = () => { for (const x of $("toolShown").querySelectorAll("p")) x.remove(); };
+const clearFound = () => {
+  for (const x of $("toolShown").querySelectorAll("p")) x.remove();
+  $("toolMaps").replaceChildren();
+};
 // Never 0 or 100 %, as it is only an estimate
 async function detectFiles(files, info, job) {
   const boxes = [...$("toolShown").children];
-  clearScores();
+  clearFound();
   const { done, rest } = await each(files, info, job, async file => {
     const { score } = await ask("detect", file), text = document.createElement("p");
     text.textContent = t`${Math.min(99, Math.max(1, Math.round(score * 100)))} % KI`;
@@ -10489,10 +10500,18 @@ async function detectFiles(files, info, job) {
   });
   info((done ? t("Fertig. Der Wert unter jedem Bild sagt, wie sicher sich das Modell bei KI ist. Das ist eine Schätzung, kein Beweis. ") : "") + rest);
 }
-// Its model is an extra of the installer
-ask("detect").catch(() => ({})).then(({ ready }) => {
-  $("toolChoice").querySelector("[data-tool=detect]").hidden = !ready;
-  if (!ready && tool === "detect") showTool("big");
+async function mapFiles(files, info, job) {
+  clearFound();
+  const { done, rest } = await each(files, info, job, async file => {
+    const { picture } = await ask("changed", file);
+    if (!isHidden(file.name)) $("toolMaps").append(Object.assign(new Image(), { src: picture, alt: t`Geänderte Stellen in ${file.name}` }));
+  });
+  info((done ? t("Fertig. Rot ist vermutlich geändert. Das ist eine Schätzung, kein Beweis. ") : "") + rest);
+}
+// Their models are extras
+for (const name of ["detect", "changed"]) ask(name).catch(() => ({})).then(({ ready }) => {
+  $("toolChoice").querySelector(`[data-tool=${name}]`).hidden = !ready;
+  if (!ready && tool === name) showTool("big");
 });
 async function openInTools(names) {
   const data = new DataTransfer();

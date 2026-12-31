@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.103.1.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.104.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -203,6 +203,8 @@ For **Natural skin texture** in **Enhance face** and for the training pictures w
 
 The “base” version needs other settings and is not supported.
 
+<a id="trufor"></a>**TruFor** for **Show changed spots** may only be used for nonprofit purposes, so mAIndory does not include it. Create the folder `trufor` in the models folder, unpack the [program](https://github.com/grip-unina/TruFor/archive/ae54475df6f41a491d7615100feb19263dec13f7.zip) (124 MB) and the [weights](https://www.grip.unina.it/download/prog/TruFor/TruFor_weights.zip) (261 MB) into it, and restart mAIndory. The folder then contains `TruFor-ae54475…` and `weights`.
+
 **Krea 2 Turbo INT8** is a more precise version of the included Krea 2: [`krea2_turbo_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (12.6 GB). The installer downloads it if you want; by hand, the file goes into `diffusion_models`. Everything that works with Krea 2 works with it too.
 
 **Krea 2 Raw** is Krea 2 before it was accelerated. Krea recommends it for training LoRAs, not for making pictures. It still works for comparing: put [`krea2_raw_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/Krea-2/tree/main/diffusion_models) (13.5 GB) into `diffusion_models`. mAIndory then uses 52 steps and CFG 3.5. A picture takes about 13 times as much computing as with Turbo. When editing a picture it is 20 steps and CFG 3, so about five times as much. The developer of Identity Edit recommends this if something should **disappear** from the picture; for everything else Turbo is enough. The pose from a picture, two figures from LoRAs and Rebalance do not work with Raw. LoRAs for Krea 2 can be ticked. Pictures larger than 1 megapixel are not supported.
@@ -260,6 +262,7 @@ mAIndory opens in its own window without an address bar (Chrome or Edge). The da
 - **Collage (under Tools):** Puts several pictures into a grid, with captions if you like. **Fill in differences** writes below pictures from mAIndory how they differ, for example sampler or steps.
 - **Read prompt (under Tools):** Shows the prompt and values from a picture file, also from ComfyUI, Automatic1111 and Civitai, and puts them into the form. Many websites and messengers remove the prompt, then there is nothing left in it.
 - **Detect AI picture (under Tools):** Estimates whether pictures were made with AI, also several at once. It runs on the processor of your PC, and the pictures are not stored anywhere. The number is an estimate, not a proof. In a small test it recognized 3 of 3 edited pictures from FLUX 3 Klein and 15 of 20 from FLUX.1 dev, and none of 20 real photos was flagged. If only one spot of a photo was changed, it often misses that. The button appears once the extras of the installer are there.
+- **Show changed spots (under Tools):** Colors red where a photo was probably changed afterwards, for example with **Change area**. It runs on the processor and takes 10 to 20 seconds per picture; nothing is stored. In a test with 10 imitated changes, the strongest point of the map was in the right spot 9 times. Unchanged photos sometimes have red spots, too, and for pictures made entirely with AI the map says nothing. The button appears once [TruFor](#trufor) is there.
 - **Take over details from a picture:** If a picture contains a saved prompt, a window shows what is in it. Tick what should go into the form, and change prompt, model, LoRAs or values first if needed. **Apply nothing** leaves the form as it is. The window appears when you choose a file at **Edit a photo or picture**, at **Edit picture**, at **Put settings into the form** and under Tools at **Read prompt**. LoRAs stay locked for photos.
 - **Add pictures:** Copies PNG, JPG and WebP files from the disk to **My pictures**, into the folder that is currently open. The originals stay where they are. Pictures from mAIndory keep their prompt and settings. All others count as photos, including AI pictures from other sites.
 - **Copy to …:** Puts an opened picture or several ticked ones from **My pictures** into a folder of your choice, always unencrypted and with the prompt in the file. Existing files are not overwritten. The browser does not allow this directly on the desktop or in “Documents”, but it does in a subfolder there.
@@ -486,3 +489,4 @@ The repository only contains the page and the scripts. The [MIT license](LICENSE
 | [Krea-2-pose-controlnet](https://huggingface.co/thedeoxen/Krea-2-pose-controlnet) (apply poses) | Apache-2.0 |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (cut out person) | MIT |
 | [AI Image Detector](https://huggingface.co/haywoodsloan/ai-image-detector-deploy) (detect AI pictures) | Apache-2.0 |
+| [TruFor](https://github.com/grip-unina/TruFor) (show changed spots, not included) | nonprofit use only |

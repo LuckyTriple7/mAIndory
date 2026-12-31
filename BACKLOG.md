@@ -32,7 +32,6 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 **Getestet am 31.12.2026:** Feld für Feld weichzeichnen und neu messen taugt mit dem eingebauten Modell nicht. In 6 echten Fotos mit eingesetztem KI-Stück lag das heißeste Feld nie im Stück, und nur 2 von 6 wurden überhaupt als KI erkannt.
 
-**Zu tun:**
 **TruFor, getestet am 31.12.2026** (öffentliche Fotos, auf dem Prozessor). „Getroffen“ heißt: Der stärkste Punkt der Karte liegt in der geänderten Stelle.
 
 | Bilder | Getroffen (JPG 95) | Wert über 50 % |
@@ -44,7 +43,10 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 Die Karte taugt, der Wert für das ganze Bild nicht. Rund 10 bis 20 Sekunden pro Bild auf dem Prozessor, bei Handyfotos mit 12 Megapixeln entsprechend viel mehr.
 
-- [ ] TruFor als Karte zu „KI-Bild erkennen“: Lizenz nur für nicht kommerzielle Zwecke, also nicht mitliefern, höchstens als eigener Download mit Hinweis. Vorher mit echten Bildern aus **Bereich ändern** und mit großen Fotos prüfen.
+Seit 0.104.0.0 als **Geänderte Stellen zeigen** eingebaut, auf 1,1 Megapixel verkleinert. In 4 Fotos mit 2400×1800 lag der stärkste Punkt damit 4-mal richtig.
+
+**Zu tun:**
+- [ ] Karte mit echten Bildern aus **Bereich ändern** prüfen, bisher sind die Änderungen nur nachgestellt.
 - [ ] Text: Gemma 4 nach sichtbaren Auffälligkeiten fragen (Hände, Schrift, Schatten), als eigener Knopf und getrennt von der Prozentzahl, denn es kennt deren Grund nicht. Vorher mit echten Fotos prüfen, wie oft es Fehler erfindet. Braucht die Grafikkarte.
 - [ ] Prozentzahl mit Bildern aus Krea 2 prüfen. Drei Handyfotos des Nutzers lagen bei 1 bis 2 %.
 

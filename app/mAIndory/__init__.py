@@ -1,5 +1,6 @@
 """Serves web/index.html as a simple page at /extensions/mAIndory/index.html."""
 import asyncio
+import base64
 import ctypes
 import glob
 import hashlib
@@ -26,7 +27,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz, erkennung, schutz
+from . import absturz, erkennung, schutz, stellen
 from .family import detect_file
 from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
@@ -47,7 +48,8 @@ if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.mo
     PAIRS = [(os.path.join(folder_paths.models_dir, x), os.path.join(SECOND, x)) for x in ("checkpoints", "diffusion_models", "loras")] + [(ONLY_TEXT, os.path.join(SECOND, "models_nur_text"))]
     folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
 for path in (folder_paths.models_dir, SECOND):
-    folder_paths.add_model_folder_path("ai_detection", os.path.join(path, "ai_detection"))
+    for name in ("ai_detection", "trufor"):
+        folder_paths.add_model_folder_path(name, os.path.join(path, name))
 
 # ComfyUI's compiler crashes the graphics driver when Gemma 4 writes with room for a long answer (ComfyUI 0.50.0, "illegal memory access",
 # https://github.com/Comfy-Org/ComfyUI/issues/17115). This is ComfyUI's own switch for one model; pictures keep the compiler.
@@ -434,6 +436,41 @@ async def post_detect(request):
         return web.json_response({"score": await asyncio.to_thread(erkennung.estimate, folder, await request.read())})
     except web.HTTPRequestEntityTooLarge:
         problem = "Die Datei ist zu groß."
+    except (OSError, Image.DecompressionBombError):
+        problem = "Das ist kein Bild als PNG, JPG oder WebP."
+    return web.json_response({"error": problem}, status=400)
+
+
+def trufor():
+    return stellen.find(folder_paths.get_folder_paths("trufor"))
+
+
+one_map = asyncio.Lock()  # each needs 3 GB of memory
+
+
+@PromptServer.instance.routes.get("/mAIndory/changed")
+async def get_changed(request):
+    return web.json_response({"ready": bool(trufor())})
+
+
+@PromptServer.instance.routes.post("/mAIndory/changed")
+async def post_changed(request):
+    """A map of the spots that were probably changed. The picture is only looked at, never stored."""
+    folder = trufor()
+    if not folder:
+        return web.json_response({}, status=410)
+    try:
+        data = await request.read()
+        with Image.open(BytesIO(data)):
+            pass
+        async with one_map:
+            made = await asyncio.to_thread(subprocess.run, [sys.executable, "-I", "-B", stellen.__file__, folder], input=data, stdout=subprocess.PIPE, timeout=300, check=True,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return web.json_response({"picture": "data:image/jpeg;base64," + base64.b64encode(made.stdout).decode()})
+    except web.HTTPRequestEntityTooLarge:
+        problem = "Die Datei ist zu groß."
+    except subprocess.SubprocessError:  # its reason is in the text window
+        problem = "Die Karte ließ sich nicht berechnen. Ist die Datei beschädigt oder der Arbeitsspeicher voll?"
     except (OSError, Image.DecompressionBombError):
         problem = "Das ist kein Bild als PNG, JPG oder WebP."
     return web.json_response({"error": problem}, status=400)
