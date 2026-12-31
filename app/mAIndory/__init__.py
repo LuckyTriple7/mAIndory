@@ -61,7 +61,7 @@ try:
 
     Gemma4Transformer.__init__ = without_compiler
 except (ImportError, AttributeError) as err:  # another ComfyUI; everything else still works
-    print("mAIndory: Gemma 4 läuft mit dem Compiler von ComfyUI, der Chat kann abstürzen:", err)
+    print("mAIndory: Gemma 4 runs with the compiler of ComfyUI, the chat may crash:", err)
 
 
 def other_place(path):
@@ -730,6 +730,7 @@ def end_without_card():
 threading.excepthook = end_without_worker
 errors = absturz.Errors(lambda: PromptServer.instance.last_node_id, end_without_card)
 logging.getLogger().addHandler(errors)
+logging.getLogger("asyncio").addFilter(absturz.matters)
 
 
 async def always_fresh(request, response):

@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.94.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.95.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -381,7 +381,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 | Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
 | „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
 | mAIndory stürzt ab und startet neu | Der Grund steht in `absturz.txt` im Installationsordner: Fehlermeldung, Schritt, Speicher und Grafikkarte. Prompts schreibt mAIndory nicht hinein |
-| „Der Modellordner aus mAIndory.ini fehlt“ | Laufwerk anschließen oder den Pfad in `mAIndory.ini` korrigieren |
+| „The models folder from mAIndory.ini is missing“ | Laufwerk anschließen oder den Pfad in `mAIndory.ini` korrigieren |
 | „Für deine verschlüsselten Bilder fehlt der Schlüssel“ | **Schlüssel eingeben** anklicken und den Wiederherstellungsschlüssel eintippen |
 | Seite sieht nach einer Aktualisierung alt aus | Strg+Umschalt+R drücken |
 

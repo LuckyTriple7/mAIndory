@@ -27,6 +27,11 @@ class Errors(logging.Handler):
             self.handleError(record)  # like every handler: a wrong message must not stop the program
 
 
+def matters(record):
+    """Python 3.13 on Windows reports an error when the browser has already closed a connection that is just being closed; 3.14 says nothing."""
+    return not (record.exc_info and isinstance(record.exc_info[1], ConnectionResetError) and "_call_connection_lost" in record.getMessage())
+
+
 def write(path, error, step, earlier, cards):
     """Adds one crash to the file; a file that has grown large starts anew."""
     ram, swap, own = psutil.virtual_memory(), psutil.swap_memory(), psutil.Process().memory_info()

@@ -12,6 +12,9 @@ import absturz
 
 
 def check():
+    def record(error, text="Exception in callback _ProactorBasePipeTransport._call_connection_lost()"):
+        return logging.LogRecord("asyncio", logging.ERROR, "", 0, text, (), error and (type(error), error, None))
+    assert [absturz.matters(x) for x in (record(ConnectionResetError()), record(ConnectionResetError(), "Exception in callback other()"), record(OSError()), record(None))] == [False, True, True, True]
     folder = tempfile.mkdtemp(prefix="mAIndory-test-")
     checks = []
     errors, log = absturz.Errors(lambda: "prompt", lambda: checks.append(len(errors.last))), logging.getLogger("mAIndory-test")

@@ -4,10 +4,9 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 ## Rest auf Englisch
 
-**Stand 31.12.2026:** Die Seite, die Helferseite, die Installer und die README gibt es auf Englisch, der Rest ist nur deutsch.
+**Stand 31.12.2026:** Die Seite, die Helferseite, die Installer, das Startfenster und die README gibt es auf Englisch, der Rest ist nur deutsch.
 
 **Zu tun:**
-- [ ] `app/start.ps1` und `app/start.py`: Meldungen im Startfenster.
 - [ ] `app/helfer/tray.ps1`: Menü am Symbol neben der Uhr.
 - [ ] `app/mAIndory/convert.py` (**LoRA umwandeln**): Fragen und Meldungen, danach beide READMEs anpassen.
 

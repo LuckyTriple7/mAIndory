@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.94.1.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.95.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -95,7 +95,7 @@ Without questions, for example on drive D and with all models:
 .\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Yes
 ```
 
-**Language:** The page follows the language of your browser: German if the browser is set to German, otherwise English. You can choose it yourself in the settings (gear at the top right) under **Sprache / Language**. The start window, the menu of the helper next to the clock and the converter for LoRAs are still in German only.
+**Language:** The page follows the language of your browser: German if the browser is set to German, otherwise English. You can choose it yourself in the settings (gear at the top right) under **Sprache / Language**. The menu of the helper next to the clock and the converter for LoRAs are still in German only.
 
 ### Debian (test version)
 
@@ -444,7 +444,7 @@ For uploaded photos, LoRAs, Rebalance and modified models are locked, because th
 | Error message about CUDA or the driver | update the NVIDIA driver |
 | “Out of memory” or very slow | choose the picture size “Normal” or “Small”, close other programs, click **Free memory** |
 | mAIndory crashes and restarts | The reason is in `absturz.txt` in the installation folder: error message, step, memory and graphics card. mAIndory does not write prompts into it |
-| “Der Modellordner aus mAIndory.ini fehlt” (the models folder from mAIndory.ini is missing) | connect the drive or correct the path in `mAIndory.ini` |
+| “The models folder from mAIndory.ini is missing” | connect the drive or correct the path in `mAIndory.ini` |
 | “The key for your encrypted pictures is missing” | click **Enter key** and type in the recovery key |
 | The page looks old after an update | press Ctrl+Shift+R |
 

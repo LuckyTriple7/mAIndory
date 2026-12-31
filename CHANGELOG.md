@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.95.0.0] - 2026-12-31
+### Startfenster
+- Geändert: Das dunkle Textfenster ist jetzt auf Englisch, unter Windows und Debian.
+- Behoben: Die harmlose Fehlermeldung `_call_connection_lost` (WinError 10054) erscheint dort nicht mehr. Alle anderen Fehler bleiben sichtbar.
+- Nach dieser Aktualisierung mAIndory einmal ganz schließen und über das Desktop-Symbol neu starten.
+
 ## [0.94.1.0] - 2026-12-31
 ### Anleitung
 - Neu: Die Anleitung gibt es jetzt auch auf Englisch. GitHub zeigt sie zuerst (`README.md`), die deutsche steht in [`README.de.md`](README.de.md).

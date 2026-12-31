@@ -73,7 +73,7 @@ def running():
 def open_page():
     """A window of its own without tabs and address bar; without one of these browsers the default one decides."""
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        return print(f"Öffne diese Adresse im Browser: {URL}")
+        return print(f"Open this address in the browser: {URL}")
     browser = next(filter(None, map(shutil.which, BROWSERS)), None)
     if not browser:
         return webbrowser.open(URL)
@@ -87,11 +87,11 @@ def prepare():
     pictures, chosen = folder(HOME, "Bilder", HOME / "Bilder"), folder(HOME, "Modelle", models)
     pictures.mkdir(parents=True, exist_ok=True)
     if not chosen.is_dir():
-        raise Problem(f"Der Modellordner aus mAIndory.ini fehlt: {chosen}")
+        raise Problem(f"The models folder from mAIndory.ini is missing: {chosen}")
     # Optional, so a wrong address must not keep mAIndory from starting
     share, branch = entry(HOME, "SkySend").rstrip("/"), entry(HOME, "Branch").lower()
     if share and not re.fullmatch(r'https://[^\s"/?#]+(/[^\s"?#]*)?', share):
-        print(f"mAIndory.ini: SkySend braucht eine Adresse mit https:// (nicht {share}). Teilen ist aus.")
+        print(f"mAIndory.ini: SkySend needs an address with https:// (not {share}). Sharing is off.")
         share = ""
     env = {**os.environ, "MAINDORY_SKYSEND": share, "MAINDORY_BRANCH": "dev" if branch == "dev" else "main"}
     args = ["--output-directory", pictures]
@@ -108,7 +108,7 @@ def prepare():
 def main():
     if running():
         return open_page()
-    print("mAIndory startet, bitte etwa eine halbe Minute warten ...\nDieses Fenster offen lassen. Es schließt sich von selbst, sobald du mAIndory schließt.")
+    print("mAIndory is starting, please wait about half a minute ...\nKeep this window open. It closes by itself as soon as you close mAIndory.")
     opened = False
     while True:
         args, env = prepare()  # also after a restart from the page, which may have changed them
@@ -117,19 +117,19 @@ def main():
         while not running():
             if program.poll() is not None or time.monotonic() > end:
                 program.kill()
-                raise Problem("Start fehlgeschlagen, siehe Meldungen oben.")
+                raise Problem("The start failed, see the messages above.")
             time.sleep(1)
-        print("Bereit.")
+        print("Ready.")
         if not opened:
             open_page()
             opened = True
         code = program.wait()
         if code == 75:  # from mAIndory/__init__.py; the page is still open and works again after the restart
-            print("mAIndory ist abgestürzt, meist weil der Speicher der Grafikkarte nicht gereicht hat. Es startet jetzt neu ...")
+            print("mAIndory has crashed, mostly because the memory of the graphics card was not enough. It is restarting now ...")
         elif code == 76:  # the restart button of the page
-            print("mAIndory startet neu ...")
+            print("mAIndory is restarting ...")
         elif code:
-            raise Problem("mAIndory wurde unerwartet beendet, siehe Meldungen oben.")
+            raise Problem("mAIndory ended unexpectedly, see the messages above.")
         else:
             return
 
@@ -142,5 +142,5 @@ if __name__ == "__main__":
     except (Problem, OSError) as err:
         print(f"\n{err}")
         if sys.stdin.isatty():
-            input("Eingabetaste zum Schließen")  # otherwise the window would close together with the message
+            input("Press Enter to close")  # otherwise the window would close together with the message
         sys.exit(1)

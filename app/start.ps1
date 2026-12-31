@@ -1,6 +1,6 @@
 # Opens the simple image page; starts ComfyUI first if it is not running. ASCII only (PowerShell 5.1).
 param([switch]$NoPage) # the helper starts it without a window of the page
-$Host.UI.RawUI.WindowTitle = 'mAIndory Programm (offen lassen)'
+$Host.UI.RawUI.WindowTitle = 'mAIndory program (keep open)'
 $url = 'http://127.0.0.1:8188/extensions/mAIndory/index.html'
 # the version suffix avoids a stale cached page
 $open = $url + '?v=' + (Get-Item "$PSScriptRoot\ComfyUI\custom_nodes\mAIndory\web\index.html").LastWriteTime.Ticks
@@ -27,8 +27,8 @@ function Open-Page {
   }
 }
 if (Test-Page) { if (-not $NoPage) { Open-Page }; exit }
-Write-Host 'mAIndory startet, bitte etwa eine halbe Minute warten ...'
-Write-Host 'Dieses Fenster offen lassen. Es schliesst sich von selbst, sobald du mAIndory schliesst.' -ForegroundColor Yellow
+Write-Host 'mAIndory is starting, please wait about half a minute ...'
+Write-Host 'Keep this window open. It closes by itself as soon as you close mAIndory.' -ForegroundColor Yellow
 $opened = $NoPage
 while ($true) {
   # Also after a restart from the page, which may have changed them
@@ -42,17 +42,17 @@ while ($true) {
     if ($missing.Count -or @('SkySend', 'Branch', 'Verschl\S*' | Where-Object { -not (Select-String -LiteralPath $ini -Pattern "^\s*$_\s*=" -Quiet) }).Count) { Set-Setting $ini $missing }
     # Optional, so a wrong address must not keep mAIndory from starting
     $share = "$(Get-Entry $ini 'SkySend')".TrimEnd('/')
-    if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "mAIndory.ini: SkySend braucht eine Adresse mit https:// (nicht $share). Teilen ist aus." -ForegroundColor Yellow; $share = '' }
+    if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "mAIndory.ini: SkySend needs an address with https:// (not $share). Sharing is off." -ForegroundColor Yellow; $share = '' }
     $env:MAINDORY_SKYSEND = $share
     $branch = "$(Get-Entry $ini 'Branch')".ToLower()
-    if ($branch -notin '', 'main', 'dev') { Write-Host "mAIndory.ini: Branch kann nur main oder dev sein (nicht $branch). Es gilt main." -ForegroundColor Yellow }
+    if ($branch -notin '', 'main', 'dev') { Write-Host "mAIndory.ini: Branch can only be main or dev (not $branch). Using main." -ForegroundColor Yellow }
     $env:MAINDORY_BRANCH = if ($branch -eq 'dev') { 'dev' } else { 'main' }
     # ComfyUI's CUDA graphs for Krea 2 and Qwen Image 2.1; still new there, so only on request
     $turbo = if ("$(Get-Entry $ini 'Turbo')" -in 'an', 'ein', 'ja') { ' --fast diffusion_graphs' } else { '' }
     [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
     $extra = ''
     if ($models -ne $ownModels) {
-      if (-not (Test-Path -LiteralPath $models)) { throw "Der Modellordner aus mAIndory.ini fehlt: $models" }
+      if (-not (Test-Path -LiteralPath $models)) { throw "The models folder from mAIndory.ini is missing: $models" }
       # ComfyUI reads further model folders from such a file; its own folder stays in use
       $yaml = "$PSScriptRoot\modellordner.yaml"
       $kinds = 'background_removal', 'checkpoints', 'diffusion_models', 'loras', 'text_encoders', 'upscale_models', 'vae', 'vae_approx'
@@ -61,7 +61,7 @@ while ($true) {
     }
   } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
-    Read-Host 'Eingabetaste zum Schliessen'
+    Read-Host 'Press Enter to close'
     exit 1
   }
   # Messages and progress bars go straight to this window
@@ -70,23 +70,23 @@ while ($true) {
   $end = (Get-Date).AddMinutes(3)
   while (-not (Test-Page)) {
     if ($p.HasExited -or (Get-Date) -gt $end) {
-      Write-Host 'Start fehlgeschlagen, siehe Meldungen oben.' -ForegroundColor Red
+      Write-Host 'The start failed, see the messages above.' -ForegroundColor Red
       if (-not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
-      Read-Host 'Eingabetaste zum Schliessen'
+      Read-Host 'Press Enter to close'
       exit 1
     }
     Start-Sleep 1
   }
-  Write-Host 'Bereit.' -ForegroundColor Green
+  Write-Host 'Ready.' -ForegroundColor Green
   if (-not $opened) { Open-Page; $opened = $true }
   $p.WaitForExit()
-  if ($p.ExitCode -eq 76) { Write-Host 'mAIndory startet neu ...'; continue } # the restart button of the page
+  if ($p.ExitCode -eq 76) { Write-Host 'mAIndory is restarting ...'; continue } # the restart button of the page
   # 75 comes from mAIndory/__init__.py; the page is still open and works again after the restart
   if ($p.ExitCode -ne 75) { break }
-  Write-Host 'mAIndory ist abgestuerzt, meist weil der Speicher der Grafikkarte nicht gereicht hat. Es startet jetzt neu ...' -ForegroundColor Yellow
+  Write-Host 'mAIndory has crashed, mostly because the memory of the graphics card was not enough. It is restarting now ...' -ForegroundColor Yellow
 }
 if ($p.ExitCode) {
   # Otherwise the window would close together with the error message
-  Write-Host 'mAIndory wurde unerwartet beendet, siehe Meldungen oben.' -ForegroundColor Red
-  Read-Host 'Eingabetaste zum Schliessen'
+  Write-Host 'mAIndory ended unexpectedly, see the messages above.' -ForegroundColor Red
+  Read-Host 'Press Enter to close'
 }
