@@ -183,7 +183,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
-#help, #system, #programs, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+#help, #system, #programs, #made, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 #hints::backdrop { background: #0009; }
 #hints { width: min(600px, calc(100% - 32px)); }
 #hints p { white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 16px; font-size: 13px; color: var(--second); }
@@ -716,11 +716,16 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #restartAsk div { display: flex; gap: 8px; margin-top: 16px; }
 #revealInfo:not(:empty) { margin: 8px 0 0; }
 #revealForm div { display: flex; gap: 8px; margin-top: 16px; }
+#made { width: min(1200px, calc(100% - 32px)); outline: none; }
+#made h2 { min-width: 0; overflow-wrap: anywhere; }
+#made p { margin: 0; color: var(--second); }
+#madeList { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+#madeList button { padding: 0; background: var(--stage); }
 #pickerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 60vh; margin: 16px 0; padding: 4px; overflow-y: auto; }
 #pickerList button { padding: 0; background: var(--stage); }
 #pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
 #pickerList button[aria-pressed=true]::after { content: "✓"; position: absolute; top: 8px; right: 8px; width: 24px; border-radius: 12px; font-size: 14px; line-height: 24px; background: var(--accent); color: var(--on); }
-#pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
+:is(#pickerList, #madeList) img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 #paintActions, #setupActions, #groupActions, #widenActions, #filmActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
@@ -1309,6 +1314,11 @@ document.getElementById("splash").focus();
     </section>
   </div>
 </dialog>
+<dialog id="made" tabindex="-1" aria-labelledby="madeTitle">
+  <div class="windowHead"><h2 id="madeTitle"></h2><button type="button" id="madeClose">Schließen</button></div>
+  <p id="madeInfo" role="status"></p>
+  <div id="madeList"></div>
+</dialog>
 <dialog id="tagEditor" aria-labelledby="tagLora">
   <h2 id="tagLora"></h2>
   <p id="fileInfo"></p>
@@ -1818,7 +1828,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.112.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.113.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3813,6 +3823,7 @@ function fileCard({ file, isModel, label, tags, note }) {
     $("browser").close();
     $("filmText").click();
   } });
+  if (!isModel) cover.title = t("Klick: ankreuzen, Doppelklick: alle Bilder damit");
   line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), ...film ? [] : [markButton(file, isModel, label), editButton(file, isModel, label)], ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
@@ -3914,12 +3925,14 @@ function showChosen() {
   $("browserInfo").textContent = t`Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? t(" Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt.") : "");
 }
 // The newest favourite made with it, else the newest picture; for a LoRA only with the chosen model (or the one a click would choose) and rather one that shows it alone
+const knownPictures = () => coverPictures.filter(name => details.has(name) && !isTrashed(name) && !isHidden(name));
+const madeWith = (known, lora, model) => known.filter(name => (!model || details.get(name).model === model) && (!lora || details.get(name).loras.includes(lora) && worked(lora, details.get(name).model)));
 function showCovers() {
   if (!$("browser").open) return;
-  const known = coverPictures.filter(name => details.has(name) && !isTrashed(name) && !isHidden(name));
+  if ($("made").open) showMade(); // while the pictures are still being read
+  const known = knownPictures();
   for (const card of browserCards()) {
-    const file = card.dataset.name, model = card.dataset.model ? file : modelFor(loraRow(file)); // none if no model is installed for the LoRA
-    const made = known.filter(name => (!model || details.get(name).model === model) && (card.dataset.model || details.get(name).loras.includes(file) && worked(file, details.get(name).model)));
+    const file = card.dataset.name, made = card.dataset.model ? madeWith(known, "", file) : madeWith(known, file, modelFor(loraRow(file))); // no model if none is installed for the LoRA
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
     if (!name || card.dataset.cover === name) continue;
     card.dataset.cover = name;
@@ -3928,6 +3941,35 @@ function showCovers() {
     card.querySelector(".cover").replaceChildren(img);
   }
 }
+// All pictures with a LoRA and the chosen model, above the overview
+let madeLora = "";
+function showMade() {
+  const model = modelFor(loraRow(madeLora)), names = madeWith(knownPictures(), madeLora, model);
+  $("madeTitle").textContent = model ? t`${shownName(madeLora)} mit ${modelOption(model).text.replace(t(" (umgebautes Modell)"), "")}` : shownName(madeLora);
+  $("madeInfo").textContent = !names.length ? t("Noch kein Bild") : names.length === 1 ? t("1 Bild") : t`${names.length} Bilder`;
+  const shown = new Map([...$("madeList").children].map(x => [x.dataset.name, x]));
+  $("madeList").replaceChildren(...names.map(name => shown.get(name) ?? madeButton(name)));
+}
+function madeButton(name) {
+  const button = Object.assign(document.createElement("button"), { type: "button", title: t("Groß ansehen"), onclick: () => openZoom(pictureUrl(name), way => {
+    const img = besides("madeList", way);
+    return img && largeUrl(img.src);
+  }) });
+  button.dataset.name = name;
+  button.append(Object.assign(new Image(), { loading: "lazy", alt: spoken(name), src: smallUrl(name) }));
+  return button;
+}
+// The two clicks before have ticked and unticked it, so the choice stays as it was
+$("browserLoras").ondblclick = e => {
+  const cover = e.target.closest(".cover");
+  if (!cover) return;
+  madeLora = cover.closest(".card").dataset.name;
+  $("madeList").replaceChildren();
+  showMade();
+  $("made").showModal();
+  $("made").focus();
+};
+$("madeClose").onclick = () => $("made").close();
 function baseSearch(element) {
   const count = withoutBase().length;
   if (!count && !asking) return [];
@@ -9567,7 +9609,7 @@ async function showPrivacy() {
 // Everything outside the overview that could still show a hidden picture or name
 function clearPrivate() {
   const meant = url => { const x = new URL(url || ".", location).searchParams; return x.get("type") === "output" && isHidden(x.get("filename")); };
-  for (const id of ["picker", "series", "tagEditor", "browser", "catalog", "maker", "cards", "taker", "setupEdit", "groupEdit", "describer", "chat"]) if ($(id).open) $(id).close(); // they list names
+  for (const id of ["picker", "series", "tagEditor", "made", "browser", "catalog", "maker", "cards", "taker", "setupEdit", "groupEdit", "describer", "chat"]) if ($(id).open) $(id).close(); // they list names
   if ([chatPicture, chatJob?.picture, ...turns.map(x => x.picture)].some(x => x && isHidden(x))) newChat();
   listChats();
   $("notes").hidden = true;

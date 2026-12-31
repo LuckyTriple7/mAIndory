@@ -361,6 +361,23 @@ def test_uebersicht():
         assert not card("stil.safetensors", "img").count() and "Mit diesem Modell noch kein Bild" in card("stil.safetensors").text_content()
         page.evaluate("([house, model]) => { details.get(house).model = model; showBrowser(); }", [house, REBUILT])
         assert card("stil.safetensors", "img").count()
+        # A double click shows all pictures of the two, and leaves the choice as it was
+        page.evaluate("([tree, model]) => { Object.assign(details.get(tree), { model, loras: ['stil.safetensors'] }); }", [tree, KREA])
+        ticked = card("stil.safetensors", ".cover").get_attribute("aria-pressed")
+        card("stil.safetensors", ".cover").dblclick()
+        made = page.locator("#madeList button")
+        assert k.text("#madeTitle") == "stil mit Mein Umbau" and k.text("#madeInfo") == "1 Bild" and made.get_attribute("data-name") == house
+        assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == ticked
+        page.evaluate("([tree, model]) => { details.get(tree).model = model; showCovers(); }", [tree, REBUILT])
+        assert k.text("#madeInfo") == "2 Bilder" and made.count() == 2
+        made.first.click()
+        first = page.get_attribute("#zoomed", "src")
+        page.keyboard.press("ArrowRight")
+        assert page.is_visible("#zoom") and page.get_attribute("#zoomed", "src") != first
+        page.keyboard.press("Escape")
+        page.click("#madeClose")
+        assert page.is_visible("#browser") and page.is_hidden("#made")
+        page.evaluate("([tree, model]) => { Object.assign(details.get(tree), { model, loras: [] }); }", [tree, KREA])
         # The LoRA of another model brings its model along
         assert not card("alt.safetensors").count()
         page.fill("#browserLoraText", "alt")

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.113.0.0] - 2027-01-01
+### Modelle und LoRAs
+- Neu: Ein Doppelklick auf eine LoRA zeigt alle Bilder, die mit ihr und dem gewählten Modell entstanden sind.
+
 ## [0.112.2.0] - 2027-01-01
 ### Modelle und LoRAs
 - Geändert: Bei den LoRAs stehen nur noch Bilder, die mit dem gewählten Modell entstanden sind, nicht mehr die von anderen Modellen derselben Familie.
