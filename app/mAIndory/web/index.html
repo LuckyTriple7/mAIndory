@@ -437,7 +437,7 @@ dialog::backdrop { background: #0009; }
 .paneFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; }
 .paneFilter label { margin: 0; font-size: 13px; }
 .paneFilter .check { min-height: 40px; }
-#explorerSort { width: auto; }
+#explorerSort, #explorerFolders { width: auto; }
 .paneList > div { border-radius: 8px; cursor: pointer; }
 .paneList > div > span { display: none; }
 #panes.list .paneList { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -1789,7 +1789,7 @@ document.getElementById("splash").focus();
   <div><button type="button" class="primary" id="restart">Jetzt neu starten</button><button type="button" id="restartLater">Später</button></div>
 </dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
-  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><div id="explorerTools"><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button></div><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><div id="explorerTools"><label>Bildgröße<input type="range" id="explorerSize" min="64" max="288" step="16" autocomplete="off"></label><select id="explorerSort" aria-label="Reihenfolge der Bilder" autocomplete="off"><option value="">Neueste zuerst</option><option value="1">Älteste zuerst</option></select><select id="explorerFolders" aria-label="Reihenfolge der Ordner" title="Reihenfolge der Ordner" autocomplete="off"><option value="">Ordner von A bis Z</option><option value="own">Ordner in eigener Reihenfolge</option></select><button type="button" id="explorerView"></button><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button></div><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
   <p id="explorerInfo" role="status" hidden></p>
   <span id="dragLabel" aria-hidden="true"></span>
@@ -1806,7 +1806,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.108.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.109.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -9797,7 +9797,7 @@ function fillPane(box, items) {
 }
 function showPanes() {
   if (dragged) return; // replacing the dragged element would end the dragging, afterwards this comes again
-  const names = folderNames(), counts = new Map();
+  const names = $("explorerFolders").value ? folderNames() : folderNames().sort(byName), counts = new Map();
   for (const name of pictures) counts.set(placeOf(name), (counts.get(placeOf(name)) ?? 0) + 1);
   counts.set("all", pictures.filter(name => !awayOf(name)).length);
   if (!archiveKnown) counts.set("archive", "");
@@ -9915,6 +9915,11 @@ function showLayout() {
   $("panes").classList.toggle("list", list);
   $("explorerView").textContent = list ? t("Als Kacheln zeigen") : t("Als Liste mit Datum zeigen");
 }
+$("explorerFolders").value = localStorage.explorerFolders ?? "";
+$("explorerFolders").onchange = () => {
+  localStorage.explorerFolders = $("explorerFolders").value;
+  showPanes();
+};
 $("explorerSort").value = localStorage.explorerOldest ?? "";
 $("explorerSort").onchange = () => {
   localStorage.explorerOldest = $("explorerSort").value;

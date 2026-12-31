@@ -1722,6 +1722,13 @@ def test_ordner_reihenfolge():
         assert k.stored[settings]["folderOrder"] == ["Dorf", "Berg", "Chor", "Anna"] and page.get_attribute("#folders button[data-tag='all']", "aria-pressed") == "true"
         assert not page.locator("#folders .before, #folders .after").count()
         assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Anna", "f:Anna/x", "f:Anna/y", "f:Berg", "f:Chor", "f:Dorf"], "always by name"
+        # The explorer goes by name, unless one's own order is chosen; that lasts
+        tree = lambda: page.evaluate("[...document.querySelectorAll('.pane:first-child [data-place^=\"f:\"]')].map(x => x.dataset.place.slice(2))")
+        page.click("#explorerOpen")
+        assert tree() == ["Anna", "Anna/x", "Anna/y", "Berg", "Chor", "Dorf"]
+        page.select_option("#explorerFolders", "own")
+        assert tree() == ["Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y"] and page.evaluate("localStorage.explorerFolders") == "own"
+        page.click("#explorerClose")
         # Not into another row, a click still opens
         chip("Anna").click()
         wait("Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y")

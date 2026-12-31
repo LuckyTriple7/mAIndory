@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.109.0.0] - 2026-12-31
+### Explorer
+- Geändert: Die Ordner stehen von A bis Z. Oben lässt sich auf die eigene Reihenfolge umschalten, mAIndory merkt sich die Wahl.
+
 ## [0.108.2.0] - 2026-12-31
 ### Meine Bilder
 - Geändert: In Auswahllisten, zum Beispiel beim Verschieben, stehen die Ordner immer alphabetisch, Unterordner direkt unter ihrem Ordner. Die selbst gezogene Reihenfolge gilt weiter für die Knöpfe und den Explorer.
