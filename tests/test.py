@@ -5532,6 +5532,8 @@ def test_bedienung():
         assert "was auf dem Bild" in page.evaluate("$('scene').validationMessage") and not k.jobs
         page.evaluate("$('scene').value = 'Ein Baum'; $('go').onclick()")
         assert page.evaluate("$('scene').checkValidity()")
+        # The order of a refined prompt; an instruction for a photo has none
+        assert page.evaluate("[writer('Baum', false, false), writer('Baum', false, true), writer('Baum', true, false), writer('Baum', false, false, 'Wald')].map(g => g.write.inputs.prompt.includes('Reihenfolge'))") == [True, False, False, False]
         # Reset asks as soon as something would be lost
         page.fill("#scene", "Ein Baum am See")
         page.evaluate("() => { window.asked = 0; window.confirm = () => { asked++; return false; }; }")

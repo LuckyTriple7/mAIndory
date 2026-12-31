@@ -1773,7 +1773,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.107.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.107.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4533,7 +4533,8 @@ function writer(text, onlyMore, hasPhoto, base) {
 - Wiederhole den Text nicht und widersprich ihm nicht.`
     : `Du verbesserst Prompts für einen Bildgenerator. Schreibe den Text des Nutzers als eine anschauliche Bildbeschreibung aus, höchstens 80 Wörter, in der Sprache des Nutzers.
 - Alles, was der Nutzer nennt, bleibt erhalten und unverändert: Personen, Alter, Kleidung, Ort, Stil, Namen und ungewöhnliche Wörter.
-- Ergänze passende sichtbare Einzelheiten: Licht, Material, Umgebung, Bildausschnitt. Keine zusätzlichen Personen, keine Gefühle oder Geschichten.`)
+- Ergänze passende sichtbare Einzelheiten: Licht, Material, Umgebung, Bildausschnitt. Keine zusätzlichen Personen, keine Gefühle oder Geschichten.${hasPhoto ? "" : `
+- Halte diese Reihenfolge ein: zuerst in einem Satz das Bild im Ganzen, also wer oder was zu sehen ist und was geschieht. Dann das Wichtigste genauer, danach Nebensachen und Hintergrund, zuletzt Licht und Gesamteindruck. Schreibe fließende Sätze und nenne diese Teile nicht beim Namen.`}`)
     + "\n- Lege dich fest: kein „oder“, keine Aufzählung mit Überschriften wie „Bildausschnitt:“, keine Bemerkungen über die Bildqualität.\n- Antworte nur mit dem Text, ohne Einleitung und ohne Anführungszeichen."
     + (hasPhoto ? "\n- Der Text ist eine Anweisung zum Bearbeiten eines Fotos, das du nicht siehst. Beschreibe das Aussehen von Personen nicht." : "");
   return textGraph(rules, base === undefined ? text : `Basisprompt: ${base}\nSzene: ${text}`, 300, {

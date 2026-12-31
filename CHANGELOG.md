@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.107.1.0] - 2026-12-31
+### Formular
+- Geändert: **Prompt verfeinern** hält eine feste Reihenfolge ein: zuerst das Bild im Ganzen, dann das Wichtigste, danach Nebensachen und Hintergrund, zuletzt Licht und Gesamteindruck. Bei Szenen, bei `{Szene}` im Text und beim Bearbeiten eines Fotos bleibt es wie bisher.
+
 ## [0.107.0.0] - 2026-12-31
 ### Tools
 - Neu: **Damit weitermachen** nimmt das Ergebnis gleich als Bild für das nächste Werkzeug.
