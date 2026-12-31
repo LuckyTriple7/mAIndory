@@ -2763,4 +2763,7 @@ const EN = {
   "Anderes Tier": "Another animal",
   "z. B. der Name": "e.g. the name",
   "z. B. brauner Labrador mit weißer Pfote": "e.g. brown Labrador with a white paw",
+  "Gilt ab der nächsten Frage. Geht auch im Textfeld, zum Beispiel mit /model e4b": "Applies from the next question on. Also works in the text field, for example with /model e4b",
+  "Ab der nächsten Frage antwortet „{}“. Die erste Antwort dauert länger, weil das Modell erst geladen wird.": "From the next question on “{}” answers. The first answer takes longer, as the model has to be loaded first.",
+  "Eingestellt ist „{}“. Zur Wahl stehen: {}. Ein Teil des Namens genügt, zum Beispiel /model e4b.": "“{}” is set. You can choose: {}. A part of the name is enough, for example /model e4b.",
 };

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.98.0.0] - 2026-12-31
+### Chat
+- Neu: Das Modell lässt sich direkt im Chat wechseln, mit der Auswahl **Modell** oder im Textfeld mit `/model` und einem Teil des Namens, zum Beispiel `/model e4b`. `/model` allein zeigt, was zur Wahl steht. Es gilt ab der nächsten Frage, und der Chat geht weiter.
+
 ## [0.97.0.1] - 2026-12-31
 ### Chat
 - Behoben: Gemma kennt jetzt Wochentag, Datum und Uhrzeit. Sie kommen bei jeder Frage von der Uhr des Rechners.

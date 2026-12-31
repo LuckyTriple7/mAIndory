@@ -546,6 +546,10 @@ dialog::backdrop { background: #0009; }
 #chatLines .choices { margin-top: 8px; }
 #chatText { min-height: 72px; }
 #chatPicture { display: flex; gap: 12px; align-items: center; }
+#chatWith { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 12px 0; }
+#chatWith label { margin: 0; }
+#chatWith > div { display: flex; flex: 1 1 260px; gap: 8px; align-items: center; min-width: 0; }
+#chatWith select { flex: 1; min-width: 0; }
 #chatPicture img { max-height: 96px; border-radius: 8px; }
 #chatInfo, #chatHelp, #describeInfo { font-size: 13px; color: var(--second); }
 #describeText { min-height: 200px; }
@@ -1567,7 +1571,10 @@ document.getElementById("splash").focus();
     <div id="chatPicture" hidden><img alt="Angehängtes Bild"><button type="button">Entfernen</button></div>
     <label for="chatText">Deine Nachricht</label>
     <textarea id="chatText" autocomplete="off" placeholder="Zum Beispiel: Übersetze ins Englische: Ein Mann geht am Strand spazieren" title="Enter schickt ab, Umschalt+Enter macht eine neue Zeile"></textarea>
-    <label class="check" title="Gemma geht die Frage erst Schritt für Schritt durch und antwortet dann. Die Gedanken selbst werden nicht gezeigt"><input type="checkbox" id="chatThink" autocomplete="off"> Erst nachdenken (für knifflige Fragen, dauert länger)</label>
+    <div id="chatWith">
+      <label class="check" title="Gemma geht die Frage erst Schritt für Schritt durch und antwortet dann. Die Gedanken selbst werden nicht gezeigt"><input type="checkbox" id="chatThink" autocomplete="off"> Erst nachdenken (für knifflige Fragen, dauert länger)</label>
+      <div hidden><label for="chatWhich">Modell</label><select id="chatWhich" autocomplete="off" title="Gilt ab der nächsten Frage. Geht auch im Textfeld, zum Beispiel mit /model e4b"></select></div>
+    </div>
     <p id="chatInfo" role="status"></p>
     <div id="chatActions"><button class="primary" id="chatGo">Senden</button><button type="button" id="chatStop" hidden>Abbrechen</button><button type="button" id="chatPick">Bild anhängen</button><button type="button" id="chatNew">Neuer Chat</button><button type="button" id="chatClose">Schließen</button></div>
   </form>
@@ -1612,7 +1619,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.97.0.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.98.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4362,17 +4369,22 @@ let chatModels = [], answering = null, chatLoaded = false;
 const chatModel = () => chatModels.includes(pageSettings.all.chatModel) ? pageSettings.all.chatModel : chatModels.find(x => /e4b/i.test(x)) ?? chatModels[0];
 const findChatModels = async () => { chatModels = (await offered("CLIPLoader", "clip_name")).filter(x => /(^|[\\/])gemma4_/i.test(x)); };
 function listChatModels() {
-  $("chatModelBox").hidden = !chatModels.length;
-  $("chatModel").replaceChildren(...chatModels.map(x => new Option(plainName(x), x)));
-  $("chatModel").value = chatModel() ?? "";
+  $("chatModelBox").hidden = $("chatWhich").parentElement.hidden = !chatModels.length;
+  for (const list of [$("chatModel"), $("chatWhich")]) {
+    list.replaceChildren(...chatModels.map(x => new Option(plainName(x), x)));
+    list.value = chatModel() ?? "";
+  }
 }
-$("chatModel").onchange = async () => {
+async function saveChatModel(name, info, done) {
   try {
-    await pageSettings.save("chatModel", $("chatModel").value);
-    $("chatModelInfo").textContent = t("Gespeichert.");
-  } catch { $("chatModelInfo").textContent = t("Das konnte nicht gespeichert werden. Läuft das Programm noch?"); }
+    await pageSettings.save("chatModel", name);
+    info.textContent = done;
+  } catch { info.textContent = t("Das konnte nicht gespeichert werden. Läuft das Programm noch?"); }
   listChatModels();
-};
+}
+$("chatModel").onchange = () => saveChatModel($("chatModel").value, $("chatModelInfo"), t("Gespeichert."));
+const switchChat = name => saveChatModel(name, $("chatInfo"), t`Ab der nächsten Frage antwortet „${plainName(name)}“. Die erste Antwort dauert länger, weil das Modell erst geladen wird.`);
+$("chatWhich").onchange = () => switchChat($("chatWhich").value);
 // turns: { who: "user" or "model", text, picture: name in "Meine Bilder" or "" }, one after the other, a question last
 function chatGraph(rules, turns, max_length, think) {
   const model = chatModel(), photos = turns.filter(x => x.picture).map(x => x.picture);
@@ -4512,7 +4524,7 @@ function attachPicture(name) {
   if (name) $("chatPicture").firstElementChild.src = smallUrl(name);
 }
 function showChat() {
-  $("chatGo").hidden = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
+  $("chatGo").hidden = $("chatWhich").disabled = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
   for (const x of document.querySelectorAll("#chatLines .drop")) x.disabled = !!chatJob;
   $("chatStop").hidden = !chatJob;
   $("chatStop").disabled = false;
@@ -4535,6 +4547,7 @@ $("chatOpen").onclick = async () => {
   let said = "";
   try {
     await findChatModels();
+    listChatModels();
     if (!chatModels.length) said = NO_CHAT;
     await knowPrivate();
     await chats.load();
@@ -4551,6 +4564,13 @@ $("chatForm").onsubmit = async e => {
   e.preventDefault();
   const text = $("chatText").value.trim(), list = $("chatLines"), info = $("chatInfo");
   if (!text || chatJob) return;
+  const command = /^\/model(?:\s+(.+))?$/i.exec(text);
+  if (command && chatModels.length) { // never a question for Gemma
+    const found = command[1] && chatModels.find(x => plainName(x).toLowerCase().includes(command[1].toLowerCase()));
+    if (!found) return void (info.textContent = t`Eingestellt ist „${plainName(chatModel())}“. Zur Wahl stehen: ${chatModels.map(plainName).join(", ")}. Ein Teil des Namens genügt, zum Beispiel /model e4b.`);
+    $("chatText").value = "";
+    return switchChat(found);
+  }
   const job = chatJob = { picture: chatPicture, think: $("chatThink").checked }, question = { who: "user", text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
   const before = [...turns];
   while (JSON.stringify(before).length > 24000) before.splice(0, 2); // it forgets the beginning of a very long talk, or every answer would take longer

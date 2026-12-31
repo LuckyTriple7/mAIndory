@@ -3184,6 +3184,23 @@ def test_chat():
         page.wait_for_timeout(300)
         assert [x[1] for x in k.posts if x[0] == "/free"] == [{"unload_models": True}]
 
+        # Another model in the middle of a talk, by the list or by a command, which is no question
+        page.keyboard.press("Alt+c")
+        page.wait_for_selector("#chatWhich", state="visible")
+        big, small = "gemma4_12b_int8_convrot.safetensors", k.value("#chatWhich")
+        page.evaluate("big => { chatModels.push(big); listChatModels(); }", big)
+        jobs = len(k.jobs)
+        page.fill("#chatText", "/model")
+        page.press("#chatText", "Enter")
+        assert "gemma4_12b" in k.text("#chatInfo") and k.value("#chatWhich") == small
+        page.fill("#chatText", "/model 12B")
+        page.press("#chatText", "Enter")
+        page.wait_for_function("big => document.querySelector('#chatWhich').value === big", arg=big)
+        assert page.evaluate("[chatModel(), turns.length]") == [big, 2] and k.value("#chatText") == "" and len(k.jobs) == jobs
+        page.select_option("#chatWhich", small)
+        page.wait_for_function("small => chatModel() === small", arg=small)
+        page.click("#chatClose")
+
         # Thinking first: its mark stands at the very beginning, and the thoughts are no part of the answer
         page.keyboard.press("Alt+c")
         page.check("#chatThink")
