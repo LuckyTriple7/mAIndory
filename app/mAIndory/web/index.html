@@ -786,6 +786,11 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #programs th[aria-sort=descending] button::after { content: " ↓"; }
 #programs th[aria-sort=ascending] button::after { content: " ↑"; }
 #programs .other { color: var(--second); }
+#programs td:last-child { width: 32px; padding: 0 0 0 8px; }
+#programs td button { display: block; min-height: 32px; padding: 8px; line-height: 0; color: var(--second); background: none; }
+#programs td button:hover { color: var(--text); background: var(--raised); }
+#programsSaid:empty { display: none; }
+@media (max-width: 480px) { #programs tr > :nth-child(3) { display: none; } } /* room for the names; the GB say the same */
 .facts { margin: 0; }
 .facts dd button { display: block; min-height: 32px; margin-top: 8px; padding: 4px 12px; font-size: 13px; }
 .facts dt { font-size: 13px; color: var(--second); }
@@ -1828,7 +1833,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.113.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.114.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1883,8 +1888,9 @@ document.getElementById("splash").focus();
 <dialog id="programs" tabindex="-1" aria-labelledby="programsTitle">
   <div class="windowHead"><h2 id="programsTitle">Programme</h2><button type="button" id="programsClose">Schließen</button></div>
   <p id="programsInfo"></p>
+  <p id="programsSaid" role="status"></p>
   <table>
-    <thead><tr><th><button type="button" data-by="name">Programm</button></th><th><button type="button" data-by="ram">RAM</button></th><th><button type="button" data-by="share">RAM %</button></th><th><button type="button" data-by="cpu">CPU %</button></th></tr></thead>
+    <thead><tr><th><button type="button" data-by="name">Programm</button></th><th><button type="button" data-by="ram">RAM</button></th><th><button type="button" data-by="share">RAM %</button></th><th><button type="button" data-by="cpu">CPU %</button></th><td></td></tr></thead>
     <tbody id="programsList"></tbody>
   </table>
 </dialog>
@@ -2241,23 +2247,37 @@ function showPrograms() {
   }
   if (!usage) return;
   const percent = x => x.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const rows = [...usage.programs.map(([name, count, ram, cpu]) => ({ name: count > 1 ? `${name} (${count})` : name, ram, cpu })),
+  const rows = [...usage.programs.map(([file, count, ram, cpu, able]) => ({ file: able && file, name: count > 1 ? `${file} (${count})` : file, ram, cpu })),
     ...Object.entries(usage.others).map(([id, ram]) => ({ name: OTHERS[id], ram, cpu: -1, other: true }))];
   const by = sortedBy === "share" ? "ram" : sortedBy;
   rows.sort((a, b) => (by === "name" ? a.name.localeCompare(b.name, LOCALE) : a[by] - b[by] || a.ram - b.ram) * (upwards ? 1 : -1));
   $("programsInfo").textContent = `RAM ${t`${inGb(usage.used)} von ${inGb(usage.total)} GB`} · CPU ${percent(usage.programs.reduce((all, x) => all + x[3], 0))} %`;
-  const at = $("programs").scrollTop;
-  $("programsList").replaceChildren(...rows.map(({ name, ram, cpu, other }) => {
+  const at = $("programs").scrollTop, focused = document.activeElement.closest("#programsList button")?.dataset.file;
+  $("programsList").replaceChildren(...rows.map(({ file, name, ram, cpu, other }) => {
     const row = document.createElement("tr");
     if (other) row.className = "other";
-    row.append(...[name, inSize(ram), percent(ram / usage.total * 100), other ? "" : percent(cpu)].map(text => Object.assign(document.createElement("td"), { textContent: text })));
+    row.append(...[name, inSize(ram), percent(ram / usage.total * 100), other ? "" : percent(cpu)].map(text => Object.assign(document.createElement("td"), { textContent: text })), document.createElement("td"));
+    if (!file) return row;
+    const out = Object.assign(document.createElement("button"), { type: "button", title: t("In die Auslagerungsdatei verschieben. Das Programm läuft weiter und braucht danach kurz länger."), ariaLabel: t`${file}: RAM frei machen`, onclick: () => emptyProgram(file) });
+    out.dataset.file = file;
+    out.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8M8 8l4 4 4-4M4 15h16v6H4zM16 18h.01"/></svg>';
+    row.lastChild.append(out);
     return row;
   }));
+  if (focused) [...$("programsList").querySelectorAll("button")].find(x => x.dataset.file === focused)?.focus({ preventScroll: true });
   $("programs").scrollTop = at;
+}
+async function emptyProgram(file) {
+  $("programsSaid").textContent = t`${file} wird verschoben …`;
+  try {
+    const { freed } = await api("/api/mAIndory/programs", { method: "POST", body: JSON.stringify({ name: file }) });
+    $("programsSaid").textContent = t`${file}: ${inSize(freed)} aus dem RAM verschoben.`;
+  } catch { $("programsSaid").textContent = t("Das hat nicht geklappt. Läuft das Programm noch?"); }
 }
 async function openPrograms(by) {
   [sortedBy, upwards, usage] = [by, false, null];
   $("programsList").replaceChildren();
+  $("programsSaid").textContent = "";
   $("programsInfo").textContent = t("Wird gezählt …");
   showPrograms();
   $("programs").showModal();
@@ -2266,6 +2286,7 @@ async function openPrograms(by) {
     if (document.hidden) continue;
     try {
       const found = await api("/api/mAIndory/programs"); // measures for a second
+      while ($("programsList").matches(":active")) await new Promise(done => setTimeout(done, 100)); // as with the rows of the load
       if (round !== usageRound) return;
       usage = found;
       showPrograms();

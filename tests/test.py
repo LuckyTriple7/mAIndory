@@ -6647,14 +6647,23 @@ def test_programme():
         page.mouse.up()
         k.wait_text("#programsInfo", "RAM 10,0 von 20,0 GB · CPU 31,8 %")
         assert first() == ["browser.exe (12)", "mAIndory", "Gemeinsam genutzt und Sonstiges", "Grafikspeicher im RAM", "Zip.exe"], first()
-        assert page.locator("#programsList tr").first.locator("td").all_inner_texts() == ["browser.exe (12)", "5,0 GB", "25,0", "0,3"]
+        assert page.locator("#programsList tr").first.locator("td").all_inner_texts() == ["browser.exe (12)", "5,0 GB", "25,0", "0,3", ""]
+        # Only where Windows allows it; pressed for longer than the time between two readings
+        out = page.locator("#programsList button")
+        assert out.count() == 1 and out.get_attribute("data-file") == "browser.exe"
+        out.hover()
+        page.mouse.down()
+        page.wait_for_timeout(2500)
+        page.mouse.up()
+        k.wait_text("#programsSaid", "browser.exe: 3,0 GB aus dem RAM verschoben.")
+        assert k.posts[-1] == ("programs", {"name": "browser.exe"})
         page.click("#programs [data-by=cpu]")
-        assert first()[:3] == ["Zip.exe", "mAIndory", "browser.exe (12)"] and page.get_attribute("#programs th:last-child", "aria-sort") == "descending"
+        assert first()[:3] == ["Zip.exe", "mAIndory", "browser.exe (12)"] and page.get_attribute("#programs th:nth-child(4)", "aria-sort") == "descending"
         page.click("#programs [data-by=cpu]")
-        assert first()[-1] == "Zip.exe" and page.get_attribute("#programs th:last-child", "aria-sort") == "ascending"
+        assert first()[-1] == "Zip.exe" and page.get_attribute("#programs th:nth-child(4)", "aria-sort") == "ascending"
         page.click("#programs [data-by=name]")
         assert first()[0] == "browser.exe (12)" and first()[-1] == "Zip.exe" and page.locator("#programs [aria-sort]").count() == 1
-        k.programs["programs"].append(["Neu.exe", 1, 2**30, 0])
+        k.programs["programs"].append(["Neu.exe", 1, 2**30, 0, False])
         page.wait_for_function("document.querySelector('#programsList').textContent.includes('Neu.exe')")
         page.click("#programsClose")
         page.focus("#load [data-by=cpu]")
@@ -6666,6 +6675,15 @@ def test_programme():
     found = prozesse.usage(.2)
     parts = sum(x[2] for x in found["programs"]) + sum(found["others"].values())
     assert abs(parts - found["used"]) < 2**20 and len(found["programs"]) > 20 and any(x[0] == "mAIndory" for x in found["programs"]), found
+    # Only a process of this test is made smaller, never all of a name
+    child = subprocess.Popen([sys.executable, "-c", "import os, time; x = os.urandom(200 * 2**20); print(1, flush=True); time.sleep(30); print(x[-1])"], stdout=subprocess.PIPE)
+    try:
+        child.stdout.readline()
+        assert prozesse.with_process(child.pid) and prozesse.empty({child.pid}) > 150 * 2**20 and child.poll() is None
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
     # The way for AMD cards, checked with every card this computer has
     for vendor in (0x1002, 0x10de):
         card = prozesse.card(vendor)

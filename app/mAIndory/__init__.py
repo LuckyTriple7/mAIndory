@@ -657,6 +657,12 @@ async def get_programs(request):
     return web.json_response(await asyncio.to_thread(prozesse.usage))
 
 
+@PromptServer.instance.routes.post("/mAIndory/programs")
+async def post_programs(request):
+    """Moves the memory of a program into the page file."""
+    return web.json_response({"freed": await asyncio.to_thread(prozesse.empty_program, str((await request.json()).get("name")))})
+
+
 def processor():
     if os.name == "nt":
         import winreg

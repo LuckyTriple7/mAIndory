@@ -52,8 +52,8 @@ class Counters:
 
 @functools.cache  # opening takes almost half a second, so only when it is needed
 def outside():
-    """Memory no program owns: what graphics cards borrow, then the kernel with its drivers."""
-    return Counters(r"\GPU Adapter Memory(*)\Shared Usage", r"\Memory\Pool Nonpaged Bytes", r"\Memory\Pool Paged Resident Bytes",
+    """Memory no program owns: what graphics cards borrow, all together and for each program, then the kernel with its drivers."""
+    return Counters(r"\GPU Adapter Memory(*)\Shared Usage", r"\GPU Process Memory(*)\Shared Usage", r"\Memory\Pool Nonpaged Bytes", r"\Memory\Pool Paged Resident Bytes",
                     r"\Memory\System Cache Resident Bytes", r"\Memory\System Driver Resident Bytes")
 
 
@@ -83,22 +83,52 @@ def processes():
         at += following
 
 
+def with_process(pid, do=lambda handle: True):
+    """Only for what Windows lets this program make smaller; not its own services and other users' programs."""
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    handle = wintypes.HANDLE(kernel.OpenProcess(0x1100, False, pid))  # PROCESS_SET_QUOTA, PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return False
+    try:
+        return bool(do(handle))
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def empty(pids):
+    """Moves the memory of these processes out of the RAM, they fetch back what they need. Returns the bytes this made free."""
+    size = lambda: sum(x[2] for x in processes() if x[0] in pids)
+    before = size()
+    for pid in pids:
+        with_process(pid, ctypes.windll.kernel32.K32EmptyWorkingSet)
+    return max(0, before - size())
+
+
+def empty_program(name):
+    return empty({x[0] for x in processes() if x[1] == name and x[0] != os.getpid()})
+
+
 def usage(wait=1):
-    """The programs as name, number of processes, bytes and percent of the whole processor, measured over a moment."""
+    """The programs as name, number of processes, bytes, percent of the whole processor, measured over a moment, and whether their memory can be moved out."""
     before, start = {x[0]: x[3] for x in processes()}, time.perf_counter()
     time.sleep(wait)
     now, span = processes(), (time.perf_counter() - start) * psutil.cpu_count()
     programs = {}
     for pid, name, memory, seconds in now:
-        row = programs.setdefault("mAIndory" if pid == os.getpid() else name, [0, 0, 0])
+        own = pid == os.getpid()
+        row = programs.setdefault("mAIndory" if own else name, [0, 0, 0, False])
         row[0] += 1
         row[1] += memory
         row[2] += max(0, seconds - before.get(pid, 0)) / span * 100  # below 0: the number went to a new process
+        row[3] = row[3] or os.name == "nt" and not own and with_process(pid)
     ram = psutil.virtual_memory()
     used = ram.total - ram.available
     left, others = max(0, used - sum(x[1] for x in programs.values())), {}
-    graphics, *kernel = (sum(value for _, value in x) for x in outside().read())
-    for name, amount in (("graphics", graphics), ("kernel", sum(kernel)), ("rest", left)):
+    cards, lent, *kernel = outside().read()
+    # What mAIndory lends to the card is memory of its own and counted there
+    graphics = sum(x for _, x in cards) - sum(x for name, x in lent if name.startswith(f"pid_{os.getpid()}_"))
+    for name, amount in (("kernel", sum(x for part in kernel for _, x in part)), ("graphics", max(0, graphics)), ("rest", left)):
         others[name] = min(int(amount), left)  # a program may own a part of it already
         left -= others[name]
     return {"used": used, "total": ram.total, "programs": [[name, *row] for name, row in programs.items()], "others": {k: v for k, v in others.items() if v}}

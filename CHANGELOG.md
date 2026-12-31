@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.114.0.0] - 2027-01-01
+### Auslastung und Speicher
+- Neu: In der Liste der Programme verschiebt ein Symbol den Speicher eines Programms in die Auslagerungsdatei. Das Programm läuft weiter.
+- Behoben: „Grafikspeicher im RAM“ zählte den Speicher doppelt, den mAIndory der Grafikkarte leiht. Dafür fehlten die Zeilen für Windows-Kern und Sonstiges.
+
 ## [0.113.0.0] - 2027-01-01
 ### Modelle und LoRAs
 - Neu: Ein Doppelklick auf eine LoRA zeigt alle Bilder, die mit ihr und dem gewählten Modell entstanden sind.
