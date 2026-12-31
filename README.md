@@ -2,7 +2,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.93.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.94.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -26,7 +26,7 @@ You are my patient setup assistant. Help me install mAIndory on my Windows PC.
 mAIndory is a simple web interface for ComfyUI that creates and edits pictures with AI on my own computer, without an account and without a cloud. The interface is in English or German.
 
 HOW TO WORK
-- First ask which language I prefer, then use it for everything. The installer and its questions are in German, explain them when they appear.
+- First ask which language I prefer, then use it for everything. The installer is in English, the page in English or German (cog, "Sprache / Language").
 - Give me one step per message with at most one command block. Wait for my result before you continue.
 - Before you start, read this file. It is the source of truth and overrides your own knowledge:
   https://raw.githubusercontent.com/LuckyTriple7/mAIndory/main/README.md
@@ -51,19 +51,19 @@ STEPS
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
 4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB) and Gemma 4 for the chat and for describing pictures (7.5 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("Weitere Informationen", then "Trotzdem ausführen").
-6. Go through the questions with me: the folder, then the optional models with j (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
-7. Wait until the window says "Fertig." This can take a long time.
+6. Go through the questions with me: the folder, then the optional models with y (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
+7. Wait until the window says "Done." This can take a long time.
 8. Start mAIndory with the desktop icon. The dark text window belongs to the program and must stay open.
-9. Make a first picture with me: write a short prompt and click "Bild erstellen". The first picture takes longer because the models are loaded.
+9. Make a first picture with me: write a short prompt and click "Create picture" ("Bild erstellen" in German). The first picture takes longer because the models are loaded.
 10. Show me how to update: download the new ZIP file, close mAIndory, start Install.cmd and enter the same folder. Pictures, models and settings stay.
 11. Explain the backup: my pictures are in the folder "Bilder". If I turn on encryption, I must write down the recovery key, because without it the pictures are lost on another PC.
 
 IF SOMETHING FAILS
 - Ask for the last lines of the dark text window first, then find the cause. Do not suggest random fixes or a reinstall.
 - A download stops: start Install.cmd again with the same folder.
-- "ComfyUI konnte nicht entpackt werden": run "winget install 7zip.7zip", then start Install.cmd again.
+- "ComfyUI could not be unpacked": run "winget install 7zip.7zip", then start Install.cmd again.
 - A message about CUDA or the driver: update the NVIDIA driver.
-- "Speicher voll" or very slow: choose the picture size "Normal" or "Klein" and close other programs.
+- "Out of memory" ("Speicher voll") or very slow: choose the picture size "Normal" or "Small" ("Klein") and close other programs.
 
 When everything works, give me a short summary: folder, how to start, how to update, how to back up.
 ```
@@ -82,7 +82,7 @@ When everything works, give me a short summary: folder, how to start, how to upd
 
 1. Eine der beiden ZIP-Dateien laden und entpacken: [**main**](https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip) ist stabil, [**dev**](https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/dev.zip) hat das Neueste und ist weniger getestet.
 2. Im entpackten Ordner die Datei **`Install.cmd`** doppelt anklicken. Warnt Windows vor einer unbekannten Datei: **Weitere Informationen → Trotzdem ausführen**.
-3. Installationsordner bestätigen und zusätzliche Modelle auswählen. Danach läuft alles von selbst.
+3. Installationsordner bestätigen und zusätzliche Modelle auswählen (`y` für ja, `n` für nein). Der Installer ist auf Englisch. Danach läuft alles von selbst.
 4. mAIndory über das Symbol auf dem Desktop starten.
 
 Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noch einmal starten: Der Installer macht an derselben Stelle weiter. Jede geladene Modelldatei wird mit einer Prüfsumme kontrolliert.
@@ -133,19 +133,19 @@ Sollen Modelle oder Bilder woanders liegen, zum Beispiel auf einer zweiten Festp
 **Später:** In mAIndory auf das **Zahnrad** oben rechts klicken, die Ordner mit **Ordner wählen …** ändern, **Speichern** und **Jetzt neu starten**. Startet mAIndory nicht, geht es auch von Hand: die Datei `mAIndory.ini` im Installationsordner mit dem Editor öffnen, den Pfad hinter dem `=` ändern und speichern. Die Datei ist immer da, und beide Ordner sind schon eingetragen:
 
 ```ini
-; Hier landen die fertigen Bilder.
+; The finished pictures go here.
 Bilder=C:\mAIndory\Bilder
 
-; Hier liegen die Modelle.
+; The models are here.
 Modelle=C:\mAIndory\ComfyUI\models
 
-; Optional: Adresse eines eigenen SkySend-Servers. Leer heißt aus.
+; Optional: address of your own SkySend server. Empty means off.
 SkySend=
 
-; Woher neue Versionen von mAIndory kommen: main oder dev.
+; Where new versions of mAIndory come from: main or dev.
 Branch=main
 
-; Neue Bilder verschlüsselt speichern: an oder aus.
+; Save new pictures encrypted: an (on) or aus (off).
 Verschlüsselung=aus
 ```
 
@@ -434,7 +434,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 
 | Problem | Lösung |
 |---|---|
-| „ComfyUI konnte nicht entpackt werden“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
+| „ComfyUI could not be unpacked“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
 | Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
 | „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
 | mAIndory stürzt ab und startet neu | Der Grund steht in `absturz.txt` im Installationsordner: Fehlermeldung, Schritt, Speicher und Grafikkarte. Prompts schreibt mAIndory nicht hinein |

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.94.0.0] - 2026-12-31
+### Installation
+- Geändert: Die Installer für Windows und Debian sind jetzt auf Englisch, auch die Hinweise in einer neu angelegten `mAIndory.ini`. Eine vorhandene bleibt, wie sie ist, und alle Schalter heißen wie bisher. Fragen beantwortet man mit `y` oder `n`, `j` geht weiterhin.
+
 ## [0.93.0.0] - 2026-12-31
 ### Sprache
 - Neu: mAIndory gibt es jetzt auch auf Englisch. Steht der Browser auf Deutsch, bleibt alles deutsch, sonst erscheint die Seite auf Englisch. Fest einstellen lässt es sich im Zahnrad unter **Sprache / Language**, für jeden Browser einzeln.

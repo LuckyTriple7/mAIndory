@@ -4,11 +4,10 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 ## Rest auf Englisch
 
-**Stand 31.12.2026:** Die Seite und der Helfer im Browser gibt es auf Englisch, der Rest ist nur deutsch.
+**Stand 31.12.2026:** Die Seite, die Helferseite und die Installer gibt es auf Englisch, der Rest ist nur deutsch.
 
 **Zu tun:**
-- [ ] `Install-mAIndory.ps1` und `install.py`: Fragen und Meldungen.
-- [ ] `app/start.ps1`: Meldungen im Startfenster.
+- [ ] `app/start.ps1` und `app/start.py`: Meldungen im Startfenster.
 - [ ] `app/helfer/tray.ps1`: Menü am Symbol neben der Uhr.
 - [ ] README auf Englisch.
 

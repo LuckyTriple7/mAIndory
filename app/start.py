@@ -16,20 +16,20 @@ HOME = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8188/extensions/mAIndory/index.html"
 BROWSERS = "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser"
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"
-TEMPLATE = """; Ordner von mAIndory. Ändern geht in mAIndory über das Zahnrad oder hier: Pfad hinter dem = ändern, speichern, mAIndory neu starten.
+TEMPLATE = """; Folders of mAIndory. Change them in mAIndory with the cog or here: change the path after the =, save, restart mAIndory.
 
-; Hier landen die fertigen Bilder.
+; The finished pictures go here.
 Bilder=
 
-; Hier liegen die Modelle. Unterordner: background_removal, checkpoints, diffusion_models,
-; loras, text_encoders, upscale_models, vae und vae_approx. LoRAs gehören also in .../loras.
+; The models are here. Subfolders: background_removal, checkpoints, diffusion_models,
+; loras, text_encoders, upscale_models, vae and vae_approx. So LoRAs belong in .../loras.
 Modelle=
 
-; Optional: Adresse eines eigenen SkySend-Servers, um Bilder verschlüsselt per Link zu teilen,
-; zum Beispiel https://share.example.com. Leer heißt aus.
+; Optional: address of your own SkySend server, to share pictures encrypted with a link,
+; for example https://share.example.com. Empty means off.
 SkySend=
 
-; Woher neue Versionen von mAIndory kommen: main (stabil) oder dev (das Neueste, weniger getestet).
+; Where new versions of mAIndory come from: main (stable) or dev (the latest, less tested).
 Branch=main
 """
 
@@ -48,7 +48,7 @@ def entry(home, name):
 def folder(home, name, default):
     path = os.path.expandvars(entry(home, name) or str(default))
     if not re.match("/.", path):
-        raise Problem(f"mAIndory.ini: {name} braucht einen vollständigen Ordner, zum Beispiel /home/ich/mAIndory/{name} (nicht {path})")
+        raise Problem(f"mAIndory.ini: {name} needs a complete folder, for example /home/me/mAIndory/{name} (not {path})")
     return Path(path)
 
 
