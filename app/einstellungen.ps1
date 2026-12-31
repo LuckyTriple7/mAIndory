@@ -16,7 +16,7 @@ function Get-Setting([string]$ini, [string]$name) {
 # The file always exists and always shows the folders in use; own changes and comments stay
 function Set-Setting([string]$ini, [hashtable]$values) {
   $lines = @(if ((Test-Path -LiteralPath $ini) -and (Get-Item -LiteralPath $ini).Length) { Get-Content -LiteralPath $ini -Encoding UTF8 } else {
-    '; Folders of mAIndory. Change them in mAIndory with the cog or here: change the path after the =, save, restart mAIndory.'
+    '; Folders of mAIndory. Change them in mAIndory with the gear at the top right or here: change the path after the =, save, restart mAIndory.'
     ''
     '; The finished pictures go here.'
     'Bilder='
@@ -38,7 +38,7 @@ function Set-Setting([string]$ini, [hashtable]$values) {
     $lines += '', '; Where new versions of mAIndory come from: main (stable) or dev (the latest, less tested).', "Branch=$(if ($values.Branch) { $values.Branch } else { 'main' })"
   }
   if (-not ($lines -match '^\s*Verschlüsselung\s*=')) {
-    $lines += '', '; Save new pictures encrypted: an (on) or aus (off). Please change it with the cog in mAIndory,', '; where you also find the key for a backup.', 'Verschlüsselung=aus'
+    $lines += '', '; Save new pictures encrypted: an (on) or aus (off). Please change it with the gear in mAIndory,', '; where you also find the key for a backup.', 'Verschlüsselung=aus'
   }
   [IO.File]::WriteAllLines($ini, [string[]]$lines, (New-Object Text.UTF8Encoding $true)) # with BOM, so every editor shows the umlauts
 }

@@ -6255,7 +6255,7 @@ def test_dateien():
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8-sig")
     versions = [re.search(pattern, read(name))[1] for name, pattern in [
-        ("Install-mAIndory.ps1", r"(?m)^\$version = '([\d.]+)'"), ("README.md", r"\*\*([\d.]+)\*\*"), ("CHANGELOG.md", r"## \[([\d.]+)\]"),
+        ("Install-mAIndory.ps1", r"(?m)^\$version = '([\d.]+)'"), ("README.md", r"\*\*([\d.]+)\*\*"), ("README.de.md", r"\*\*([\d.]+)\*\*"), ("CHANGELOG.md", r"## \[([\d.]+)\]"),
         ("app/mAIndory/web/index.html", r'id="version">([\d.]+)<')]]
     assert len(set(versions)) == 1, versions
     assert (ROOT / "app/start.ps1").read_bytes().isascii()
@@ -6309,7 +6309,7 @@ def test_englisch():
             missing = page.evaluate("all => all.filter(x => !Object.hasOwn(EN, x))", sorted(texts_of((web / name).read_text(encoding="utf-8"))))
             assert not missing, (name, missing)
         assert page.evaluate("[document.documentElement.lang, t`${1} Bilder ${2}`, t('gibt es nicht')]") == ["en", "2 1 pictures", "gibt es nicht"]
-        assert k.text("#go") == "Create picture"
+        assert k.text("#go") == "Create picture" and [page.get_attribute(x, "href").rsplit("/", 1)[1] for x in ("#missingKrea a", "#helpLinks a")] == ["README.md#models", "README.md"]
         for name in ("settings", "catalog", "maker", "chat", "explorer", "browser", "setup", "groups", "help", "system"):
             page.evaluate("name => document.getElementById(name + 'Open').click()", name)
             page.wait_for_timeout(300)

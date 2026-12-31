@@ -16,7 +16,7 @@ HOME = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8188/extensions/mAIndory/index.html"
 BROWSERS = "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser"
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"
-TEMPLATE = """; Folders of mAIndory. Change them in mAIndory with the cog or here: change the path after the =, save, restart mAIndory.
+TEMPLATE = """; Folders of mAIndory. Change them in mAIndory with the gear at the top right or here: change the path after the =, save, restart mAIndory.
 
 ; The finished pictures go here.
 Bilder=

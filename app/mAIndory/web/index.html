@@ -1411,9 +1411,9 @@ document.getElementById("splash").focus();
     <p id="seriesWayInfo"></p>
     <div id="seriesMissing" role="status" hidden>
       <p>Dafür fehlt noch:</p>
-      <p id="missingModel"><a href="https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main/diffusion_models" target="_blank" rel="noopener noreferrer">FLUX 3 Klein herunterladen</a> (6 GB, mit kostenloser Anmeldung). Die Datei „flux3-image-klein-int8-convrot.safetensors“ kommt in den Ordner „diffusion_models“. Zwei weitere Dateien gehören dazu, sie stehen in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
+      <p id="missingModel"><a href="https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main/diffusion_models" target="_blank" rel="noopener noreferrer">FLUX 3 Klein herunterladen</a> (6 GB, mit kostenloser Anmeldung). Die Datei „flux3-image-klein-int8-convrot.safetensors“ kommt in den Ordner „diffusion_models“. Zwei weitere Dateien gehören dazu, sie stehen in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.de.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
       <p id="missingSkin"><a href="https://civitai.red/models/3044776/flux3-image-klein-natural-facial-skin-texture?modelVersionId=3461312" target="_blank" rel="noopener noreferrer">LoRA „Natural Facial Skin Texture“ herunterladen</a> (0,3 GB). Sie kommt in den Ordner „loras“.</p>
-      <p id="missingKrea">Krea 2 Turbo. Woher es kommt, steht in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
+      <p id="missingKrea">Krea 2 Turbo. Woher es kommt, steht in der <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.de.md#modelle" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
       <p>Danach diese Seite mit Strg + F5 neu laden.</p>
     </div>
     <label for="bodyPick">Bild mit dem ganzen Körper</label>
@@ -1579,7 +1579,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.94.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.94.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1618,7 +1618,7 @@ document.getElementById("splash").focus();
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
   </dl>
-  <p id="helpLinks"><a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
+  <p id="helpLinks"><a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.de.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
   <button type="button" id="helpClose">Schließen</button>
 </dialog>
 <dialog id="system" tabindex="-1" aria-labelledby="systemTitle">
@@ -1652,6 +1652,7 @@ document.getElementById("splash").focus();
 <script src="listen.js"></script>
 <script>
 translatePage(document.body); // before anything reads a text of the page
+if (LANG === "en") for (const x of document.querySelectorAll('a[href*="/README.de.md"]')) x.href = x.href.replace("README.de.md", "README.md").replace("#modelle", "#models");
 const $ = id => document.getElementById(id);
 $("splashVersion").textContent = "Version " + $("version").textContent;
 let locked = false, working = false, hasRebalance = true, hasDuo = false, hasVary = false, hasLocal = false, hasFill = false;

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.94.1.0] - 2026-12-31
+### Anleitung
+- Neu: Die Anleitung gibt es jetzt auch auf Englisch. GitHub zeigt sie zuerst (`README.md`), die deutsche steht in [`README.de.md`](README.de.md).
+- Geändert: Der Link zur Anleitung bei fehlendem Modell öffnet die Fassung in der Sprache der Seite.
+
 ## [0.94.0.0] - 2026-12-31
 ### Installation
 - Geändert: Die Installer für Windows und Debian sind jetzt auf Englisch, auch die Hinweise in einer neu angelegten `mAIndory.ini`. Eine vorhandene bleibt, wie sie ist, und alle Schalter heißen wie bisher. Fragen beantwortet man mit `y` oder `n`, `j` geht weiterhin.
