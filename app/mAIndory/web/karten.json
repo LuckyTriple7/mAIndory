@@ -1,0 +1,508 @@
+{
+  "Anlässe": {
+    "Rund ums Jahr": {
+      "Silvester und Neujahr": {
+        "Schrift": "Gold",
+        "Zeile": "{jahr}",
+        "Texte": ["Frohes neues Jahr", "Guten Rutsch", "Prosit Neujahr"],
+        "Motive": {
+          "Feuerwerk über der Altstadt": "Golden and warm white fireworks burst in a deep blue midnight sky above a snow-covered old town with timber-framed houses and lit windows",
+          "Sektgläser": "Two champagne glasses with fine rising bubbles stand on a snowy balcony railing, golden streamers around them, soft round lights of a festive city far behind",
+          "Glücksschwein mit Klee": "A cute little piglet with a tiny golden party hat sits in the snow and holds a four-leaf clover in its mouth, colorful fireworks far behind"
+        }
+      },
+      "Valentinstag": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Alles Liebe zum Valentinstag", "Für dich", "Sei mein Schatz"],
+        "Motive": {
+          "Rosen": "A lush bouquet of red and pink roses with small dewdrops lies on pale linen, single petals scattered around it, soft window light",
+          "Herzballons": "Red and pink heart-shaped balloons float up into a pastel evening sky with thin clouds",
+          "Zwei Teddys": "Two small teddy bears sit arm in arm on a wooden bench, a red knitted heart between them, warm evening light"
+        }
+      },
+      "Karneval und Fasching": {
+        "Schrift": "Comic",
+        "Texte": ["Helau", "Alaaf", "Narri Narro"],
+        "Motive": {
+          "Konfetti": "A burst of colorful confetti and paper streamers rains down in front of a bright yellow background",
+          "Masken": "Ornate carnival masks with feathers and golden trim lie on dark red velvet between streamers and glitter",
+          "Bunte Clownsschuhe": "A pair of huge colorful clown shoes, a red clown nose and a small striped hat stand on a floor full of confetti"
+        }
+      },
+      "Frauentag": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Alles Gute zum Frauentag", "Für starke Frauen"],
+        "Motive": {
+          "Mimosen": "A full bunch of fluffy yellow mimosa blossoms in a glass vase stands in front of a soft violet wall, spring light",
+          "Tulpen": "Fresh tulips in pink, violet and white lie side by side on a light wooden table, soft morning light"
+        }
+      },
+      "Ostern": {
+        "Schrift": "Blumen",
+        "Texte": ["Frohe Ostern", "Schöne Ostertage", "Viel Spaß beim Eiersuchen"],
+        "Motive": {
+          "Hase im Gras": "A fluffy brown bunny sits in fresh green grass between daisies and painted eggs, warm morning sun behind it",
+          "Bunte Eier": "A woven nest with colorfully painted Easter eggs stands between budding willow twigs and yellow daffodils",
+          "Osterlämmchen": "A small white lamb stands on a spring meadow with primroses, blossoming apple trees behind it"
+        }
+      },
+      "Erster Mai": {
+        "Schrift": "Holz",
+        "Texte": ["Schönen ersten Mai"],
+        "Motive": {
+          "Maibaum": "A tall maypole with a green wreath and colorful fluttering ribbons stands on a village square, blue sky with small clouds",
+          "Maiglöckchen": "White lilies of the valley with dewdrops grow in a bright beech forest, sunbeams between the trunks"
+        }
+      },
+      "Pfingsten": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Frohe Pfingsten"],
+        "Motive": {
+          "Pfingstrosen": "Large pink and white peonies in full bloom fill a garden bed, soft morning sun and small dewdrops",
+          "Birken am See": "Fresh green birches stand at a calm lake, light sparkles on the water, blue early summer sky"
+        }
+      },
+      "Muttertag": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Alles Liebe zum Muttertag", "Danke Mama", "Beste Mama der Welt"],
+        "Motive": {
+          "Blumenstrauß": "A colorful bouquet of peonies, roses and ranunculus stands in a white jug on a sunny kitchen table",
+          "Frühstück im Bett": "A wooden tray with coffee, croissants, strawberries and a small vase of flowers stands on white bed linen, morning sun",
+          "Herz aus Blüten": "A large heart made of fresh pink and white blossoms lies on a pale blue wooden table"
+        }
+      },
+      "Vatertag": {
+        "Schrift": "Holz",
+        "Texte": ["Alles Gute zum Vatertag", "Danke Papa", "Bester Papa der Welt"],
+        "Motive": {
+          "Werkbank": "A tidy old workbench with hand tools, wood shavings and a steaming coffee mug, warm light from a workshop lamp",
+          "Bollerwagen": "A wooden handcart decorated with fresh birch twigs, carrying a picnic basket and bottles, stands on a sunny forest path",
+          "Grill": "A round charcoal grill with glowing coals and juicy steaks stands in a summer garden, light smoke in the evening sun"
+        }
+      },
+      "Oktoberfest": {
+        "Schrift": "Holz",
+        "Texte": ["O’zapft is", "Auf geht’s zur Wiesn"],
+        "Motive": {
+          "Bierkrüge und Brezn": "Two full beer mugs with thick foam and large salted pretzels stand on a rustic wooden table, blue and white diamond bunting behind them",
+          "Lebkuchenherz": "A large gingerbread heart with a colorful icing border and a blue ribbon hangs in front of the blurred lights of a fairground"
+        }
+      },
+      "Erntedank": {
+        "Schrift": "Holz",
+        "Texte": ["Danke für die Ernte", "Frohes Erntedankfest"],
+        "Motive": {
+          "Kürbisse": "Orange, green and white pumpkins lie on straw bales in front of an old barn, golden autumn light",
+          "Erntekorb": "A large woven basket is full of apples, pears, grapes, corn and bread, with ears of wheat and autumn leaves around it"
+        }
+      },
+      "Halloween": {
+        "Schrift": "Grusel",
+        "Texte": ["Happy Halloween", "Süßes oder Saures"],
+        "Motive": {
+          "Leuchtende Kürbisse": "Carved pumpkins with glowing grins sit on the steps of an old porch, purple fog and flying bats in the moonlight",
+          "Spukhaus": "A crooked haunted house with yellow windows stands on a hill in front of a huge full moon, bare trees and bats around it",
+          "Kleine Gespenster": "Three cute little white ghosts float between pumpkins and candies in a dark violet night"
+        }
+      },
+      "Sankt Martin": {
+        "Schrift": "Gold",
+        "Texte": ["Schönen Martinstag", "Laterne, Laterne"],
+        "Motive": {
+          "Laternenumzug": "Many colorful paper lanterns shaped like stars, moons and suns glow in a row along a dark village street with autumn leaves",
+          "Martinsgans": "A white goose with a red scarf stands beside a glowing paper lantern on a leaf-covered path in the blue evening"
+        }
+      },
+      "Advent": {
+        "Schrift": "Gold",
+        "Texte": ["Schönen ersten Advent", "Schönen zweiten Advent", "Schönen dritten Advent", "Schönen vierten Advent", "Besinnliche Adventszeit"],
+        "Motive": {
+          "Adventskranz": "A fir wreath with red candles, pine cones, cinnamon sticks and dried orange slices lies on a dark wooden table, warm candlelight",
+          "Verschneites Fenster": "A snow-covered window with a glowing star and a small lantern on the sill, a warm room behind it, snowflakes in the blue evening"
+        }
+      },
+      "Nikolaus": {
+        "Schrift": "Zuckerguss",
+        "Texte": ["Schönen Nikolaustag", "Stiefel raus"],
+        "Motive": {
+          "Gefüllte Stiefel": "Shiny red boots filled with nuts, tangerines, gingerbread and small presents stand in front of a wooden door in the snow",
+          "Nikolaus im Schnee": "St. Nicholas with a long white beard, a red bishop's robe and a golden staff walks through a snowy forest with a full sack, lantern light"
+        }
+      },
+      "Weihnachten": {
+        "Schrift": "Gold",
+        "Texte": ["Frohe Weihnachten", "Frohes Fest", "Schöne Feiertage"],
+        "Motive": {
+          "Christbaum": "A richly decorated Christmas tree with warm lights and red and golden baubles stands beside a crackling fireplace, wrapped presents below it",
+          "Winterdorf": "A small snow-covered village with lit windows and a church lies in a valley between fir trees under a starry blue night sky",
+          "Rentier": "A friendly reindeer with a red scarf and small lights in its antlers stands in a snowy forest, gently falling snow",
+          "Krippe": "A carved wooden nativity scene with Mary, Joseph and the child in the manger, ox and donkey, a bright star above the stable, warm candlelight"
+        }
+      }
+    },
+    "Feste der Welt": {
+      "Ramadan": {
+        "Schrift": "Gold",
+        "Texte": ["Ramadan Kareem", "Ramadan Mubarak"],
+        "Motive": {
+          "Laternen und Datteln": "Ornate brass lanterns glow beside a bowl of dates and a glass of tea on a patterned cloth, deep blue evening",
+          "Mondsichel": "A slender golden crescent moon and stars shine above the domes and minarets of a mosque in a deep blue night"
+        }
+      },
+      "Zuckerfest und Opferfest": {
+        "Schrift": "Gold",
+        "Texte": ["Eid Mubarak", "Frohes Zuckerfest", "Frohes Opferfest"],
+        "Motive": {
+          "Süßigkeiten": "Baklava, Turkish delight and colorful candies lie on ornate brass trays between small tea glasses and flowers, warm festive light",
+          "Moschee am Abend": "A white mosque with tall minarets stands in the golden evening light, glowing lanterns in the foreground"
+        }
+      },
+      "Chanukka": {
+        "Schrift": "Silber",
+        "Texte": ["Happy Chanukka", "Chag Sameach"],
+        "Motive": {
+          "Leuchter": "A silver Hanukkah menorah with nine branches, all nine candles burning, stands at a window in the blue evening, soft reflections in the glass",
+          "Dreidel": "Wooden dreidels, golden chocolate coins and powdered doughnuts lie on a blue and silver cloth, warm candlelight behind them"
+        }
+      },
+      "Mondneujahr": {
+        "Schrift": "Gold",
+        "Texte": ["Frohes Mondneujahr"],
+        "Motive": {
+          "Rote Laternen": "Rows of red silk lanterns with golden tassels glow above an old street in the evening",
+          "Pflaumenblüten": "Branches with pink plum blossoms and small red envelopes in front of a deep red background with fine golden clouds"
+        }
+      },
+      "Diwali": {
+        "Schrift": "Gold",
+        "Texte": ["Happy Diwali"],
+        "Motive": {
+          "Öllampen": "Many small clay oil lamps burn around a colorful rangoli pattern of powder and marigold petals, dark warm evening"
+        }
+      },
+      "Holi": {
+        "Schrift": "Comic",
+        "Texte": ["Happy Holi"],
+        "Motive": {
+          "Farbpulver": "Clouds of pink, yellow, turquoise and violet color powder burst in front of a bright sky, bowls of powder in the foreground"
+        }
+      },
+      "Nouruz": {
+        "Schrift": "Blumen",
+        "Texte": ["Nouruz Mobarak"],
+        "Motive": {
+          "Gedeckter Frühlingstisch": "A festive Haft-sin table with green sprouts, hyacinths, red apples, garlic, painted eggs, a mirror and candles, bright spring light"
+        }
+      },
+      "St. Patrick’s Day": {
+        "Schrift": "Holz",
+        "Texte": ["Happy St. Patrick’s Day"],
+        "Motive": {
+          "Kleeblätter": "Fresh green shamrocks with dewdrops cover the ground, a pot of gold coins and a rainbow over green hills behind them"
+        }
+      },
+      "Thanksgiving": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Happy Thanksgiving"],
+        "Motive": {
+          "Festtafel": "A festive table with a roast turkey, pumpkin pie, corn, candles and autumn leaves, warm evening light"
+        }
+      }
+    },
+    "Geburtstag": {
+      "Geburtstag": {
+        "Schrift": "Folienballons",
+        "Texte": ["Alles Gute zum Geburtstag", "Happy Birthday", "Hoch sollst du leben"],
+        "Motive": {
+          "Torte": "A large birthday cake with colorful icing, berries and burning candles stands on a table with confetti, warm festive light",
+          "Luftballons": "A big bunch of colorful balloons floats in a bright blue summer sky, confetti and streamers around it",
+          "Dackel mit Partyhut": "A cute dachshund with a colorful party hat sits proudly behind a small cake with a candle, confetti on the floor"
+        }
+      },
+      "Kindergeburtstag": {
+        "Schrift": "Comic",
+        "Texte": ["Hurra, Geburtstag", "Du bist schon 5"],
+        "Motive": {
+          "Dinos": "Friendly little dinosaurs with party hats celebrate around a birthday cake in a green jungle with balloons",
+          "Einhorn": "A white unicorn with a rainbow mane stands on pink clouds between stars, balloons and a small cake",
+          "Weltraum": "A colorful toy rocket flies past smiling planets, stars and a cake-shaped moon in a deep blue universe"
+        }
+      },
+      "Runder Geburtstag": {
+        "Schrift": "Gold",
+        "Texte": ["Endlich 18", "50 und kein bisschen leise", "Alles Gute zum 60."],
+        "Motive": {
+          "Ballons und Schleifen": "Large golden and black balloons with satin ribbons float above a festive table with elegant cakes, soft round lights behind them",
+          "Oldtimer": "A shiny cream-colored vintage convertible decorated with flowers and ribbons stands on a tree-lined road in the evening sun",
+          "Goldkonfetti": "Golden confetti and fine glitter rain down in front of an elegant dark blue background, two champagne glasses at the edge"
+        }
+      },
+      "Nachträglich": {
+        "Schrift": "Comic",
+        "Texte": ["Nachträglich alles Gute", "Besser spät als nie"],
+        "Motive": {
+          "Schnecke mit Geschenk": "A cute snail with a wrapped present on its shell crawls along a garden path between flowers and lost confetti",
+          "Angeschnittene Torte": "A birthday cake with one slice missing stands on a table after the party, empty plates, burned-down candles and a sleepy cat beside it"
+        }
+      }
+    },
+    "Liebe und Hochzeit": {
+      "Liebe": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Ich liebe dich", "Du fehlst mir", "Schön, dass es dich gibt"],
+        "Motive": {
+          "Sternenhimmel": "A clear starry sky with the Milky Way above a calm lake, a small wooden boat with a lantern on the water",
+          "Herz im Sand": "A large heart drawn into wet sand on a beach at sunset, gentle waves with golden light behind it",
+          "Kerzen": "Many small candles and rose petals form a heart on a dark wooden floor, soft warm glow"
+        }
+      },
+      "Verlobung": {
+        "Schrift": "Gold",
+        "Texte": ["Wir haben uns verlobt", "Alles Gute zur Verlobung"],
+        "Motive": {
+          "Ring": "A sparkling diamond ring lies in an open velvet box between white roses, soft daylight",
+          "Strand am Abend": "A quiet beach at sunset with an arch of white flowers and lanterns in the sand, pink evening sky"
+        }
+      },
+      "Hochzeit": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Alles Gute zur Hochzeit", "Just Married", "Save the Date"],
+        "Motive": {
+          "Hochzeitstorte": "A tall white wedding cake with fresh roses and eucalyptus stands in a bright festive hall",
+          "Oldtimer mit Dosen": "A white vintage car with a flower garland and a string of tin cans at the bumper drives along a sunny avenue, seen from behind",
+          "Blumenbogen": "An arch full of white and pale pink flowers stands on a green meadow at golden evening light, petals on the path"
+        }
+      },
+      "Hochzeitstag": {
+        "Schrift": "Gold",
+        "Texte": ["Alles Liebe zum Hochzeitstag", "Silberhochzeit", "Goldene Hochzeit"],
+        "Motive": {
+          "Rosen und Ringe": "Two wedding rings lie on the petals of a cream-colored rose, soft light and fine dewdrops",
+          "Silberkranz": "A festive wreath of silver leaves and white roses lies on pale gray silk, small silver lights around it",
+          "Goldkranz": "A festive wreath of golden leaves and cream-colored roses lies on ivory silk, warm golden light"
+        }
+      }
+    },
+    "Familie": {
+      "Geburt": {
+        "Schrift": "Stickerei",
+        "Texte": ["Willkommen, kleines Wunder", "Hallo Welt", "Hurra, ein Mädchen", "Hurra, ein Junge"],
+        "Motive": {
+          "Storch": "A white stork flies through a pastel sky with soft clouds and carries a small cloth bundle in its beak",
+          "Babyschuhe": "Tiny knitted baby shoes lie on a soft white blanket beside a small wooden rattle and daisies, gentle daylight",
+          "Teddy auf Wolke": "A little teddy bear sleeps on a fluffy cloud between small golden stars and a crescent moon, pastel colors"
+        }
+      },
+      "Taufe": {
+        "Schrift": "Schlicht",
+        "Texte": ["Alles Gute zur Taufe", "Gottes Segen"],
+        "Motive": {
+          "Taube": "A white dove with an olive branch flies through soft beams of light in a pale blue sky",
+          "Taufkerze": "A white baptism candle with a small golden cross burns beside white flowers and a bowl of clear water, soft light"
+        }
+      },
+      "Kommunion": {
+        "Schrift": "Schlicht",
+        "Texte": ["Zur Kommunion alles Gute"],
+        "Motive": {
+          "Kerze und Blumen": "A tall white candle with a green garland stands beside white lilies and a golden chalice, soft daylight",
+          "Kirchenfenster": "Sunlight falls through a colorful stained-glass window onto white flowers in an old stone church"
+        }
+      },
+      "Konfirmation": {
+        "Schrift": "Schlicht",
+        "Texte": ["Zur Konfirmation alles Gute"],
+        "Motive": {
+          "Kreuz und Zweige": "A simple wooden cross with fresh green branches and white blossoms leans against a light stone wall, morning sun",
+          "Weg ins Licht": "A winding path leads through a green spring landscape towards the rising sun, a small church on a hill"
+        }
+      },
+      "Einschulung": {
+        "Schrift": "Kreidetafel",
+        "Texte": ["Hurra, ich bin ein Schulkind", "Alles Gute zum Schulstart"],
+        "Motive": {
+          "Schultüte": "A colorful German school cone filled with candies and pencils stands beside a new school bag, autumn leaves and sunshine",
+          "Tafel mit Stiften": "A dark green school blackboard with a wooden frame, colored pencils, an apple and a small globe in front of it"
+        }
+      }
+    },
+    "Schule und Beruf": {
+      "Prüfung und Abschluss": {
+        "Schrift": "Gold",
+        "Texte": ["Bestanden", "Abi geschafft", "Glückwunsch zum Abschluss"],
+        "Motive": {
+          "Hüte in der Luft": "Black graduation caps with golden tassels fly through a bright blue sky with confetti",
+          "Bücherstapel mit Eule": "A small wise owl with a graduation cap sits on a tall stack of old books, warm library light"
+        }
+      },
+      "Führerschein": {
+        "Schrift": "Neon",
+        "Texte": ["Freie Fahrt", "Führerschein bestanden"],
+        "Motive": {
+          "Kleines Auto": "A small shiny red car with a big ribbon on the hood stands in the sunshine, confetti in the air",
+          "Küstenstraße": "An empty winding coastal road above a blue sea at golden evening light, a small convertible far ahead"
+        }
+      },
+      "Neuer Job": {
+        "Schrift": "Schlicht",
+        "Texte": ["Viel Erfolg im neuen Job"],
+        "Motive": {
+          "Schreibtisch mit Blumen": "A tidy desk with a laptop, a cup of coffee, a notebook and a fresh bouquet at a sunny window",
+          "Rakete": "A small red rocket takes off with a trail of white smoke and golden stars into a blue sky"
+        }
+      },
+      "Jubiläum": {
+        "Schrift": "Gold",
+        "Texte": ["Danke für 25 Jahre"],
+        "Motive": {
+          "Pokal": "A shiny golden trophy with a laurel wreath stands on a dark wooden table, golden confetti around it",
+          "Sekt und Konfetti": "Champagne glasses stand in a row on a festive table, golden streamers and soft lights behind them"
+        }
+      },
+      "Ruhestand": {
+        "Schrift": "Holz",
+        "Texte": ["Endlich Rente", "Schönen Ruhestand"],
+        "Motive": {
+          "Hängematte": "An empty hammock hangs between two trees in a summer garden, a straw hat, a book and a cold drink on a small table beside it",
+          "Angelsteg": "A wooden pier with a folding chair and a fishing rod at a calm mountain lake, early morning mist and sunrise"
+        }
+      }
+    },
+    "Grüße für jeden Tag": {
+      "Danke": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Danke", "Tausend Dank"],
+        "Motive": {
+          "Wiesenblumen": "A loose bouquet of colorful meadow flowers in a jam jar stands on a light wooden table, sunny window behind it",
+          "Igel mit Herz": "A cute little hedgehog holds a small red heart in its paws, green moss and tiny flowers around it"
+        }
+      },
+      "Entschuldigung": {
+        "Schrift": "Schlicht",
+        "Texte": ["Es tut mir leid"],
+        "Motive": {
+          "Hund mit Blume": "A small dog with big pleading eyes holds a single daisy in its mouth, soft daylight in a hallway",
+          "Igel im Regen": "A cute little hedgehog stands under a small red umbrella in gentle rain and holds a tiny heart"
+        }
+      },
+      "Glück und Mut": {
+        "Schrift": "Blumen",
+        "Texte": ["Viel Glück", "Du schaffst das", "Toi, toi, toi"],
+        "Motive": {
+          "Klee": "Fresh green four-leaf clovers with dewdrops in warm morning light, seen from close up",
+          "Marienkäfer": "A red ladybug climbs up a blade of grass with dewdrops, bright green meadow in the sunshine behind it",
+          "Berggipfel": "A mountain peak with a small flag rises above a sea of clouds at sunrise, a narrow path leads up to it"
+        }
+      },
+      "Gute Besserung": {
+        "Schrift": "Comic",
+        "Texte": ["Gute Besserung", "Werd schnell gesund"],
+        "Motive": {
+          "Tee und Decke": "A steaming cup of tea with lemon, a jar of honey and a book lie on a thick knitted blanket, soft window light",
+          "Bär mit Pflaster": "A little teddy bear with a colorful bandage on its head sits in bed between pillows and holds a flower"
+        }
+      },
+      "Guten Morgen": {
+        "Schrift": "Pinselschrift",
+        "Texte": ["Guten Morgen"],
+        "Motive": {
+          "Kaffee": "A steaming cup of coffee with a heart in the milk foam and a croissant stand at a sunny window",
+          "Sonnenaufgang": "The sun rises above misty green hills, birds in the golden sky, dewdrops on the grass in front"
+        }
+      },
+      "Gute Nacht": {
+        "Schrift": "Stickerei",
+        "Texte": ["Gute Nacht"],
+        "Motive": {
+          "Mond über Häusern": "A big full moon shines above the roofs of a sleeping little town, few lit windows, deep blue starry sky",
+          "Schlafende Katze": "A small cat sleeps curled up on a window sill in the moonlight, stars and quiet roofs behind the glass"
+        }
+      },
+      "Wochenende und Feierabend": {
+        "Schrift": "Glühbirnen",
+        "Texte": ["Schönes Wochenende", "Schönen Feierabend"],
+        "Motive": {
+          "See": "A wooden jetty with two deck chairs at a calm lake in golden evening light",
+          "Balkon am Abend": "A cozy balcony with string lights, cushions, plants and two cold drinks, the city in the evening sun behind it"
+        }
+      },
+      "Reise und Urlaub": {
+        "Schrift": "Papier",
+        "Texte": ["Gute Reise", "Schöne Grüße aus dem Urlaub"],
+        "Motive": {
+          "Koffer": "An old leather suitcase with a straw hat, a camera and a map stands on a sunny railway platform",
+          "Strand": "A white beach with palm trees, turquoise water and a striped deck chair, small clouds in the blue sky",
+          "Berge": "A green alpine meadow with flowers and a wooden hut in front of snow-covered peaks, clear blue sky"
+        }
+      },
+      "Einladung": {
+        "Schrift": "Glühbirnen",
+        "Texte": ["Wir feiern", "Grillen bei uns"],
+        "Motive": {
+          "Lichterketten im Garten": "A long table under string lights in a summer garden, colorful lanterns, flowers and glasses, blue evening",
+          "Grillfest": "A large grill with sausages, corn and vegetables beside bowls of salad and cold drinks in a sunny garden, bunting in the trees"
+        }
+      },
+      "Neues Zuhause": {
+        "Schrift": "Holz",
+        "Texte": ["Willkommen im neuen Zuhause"],
+        "Motive": {
+          "Haus mit Schlüssel": "A cozy little house with a red door and flower boxes, a large key with a ribbon hangs in front of it, sunny garden",
+          "Umzugskartons": "Moving boxes, a potted plant and a floor lamp stand in a bright empty room with large windows, a cat looks out of one box"
+        }
+      },
+      "Trauer": {
+        "Schrift": "Schlicht",
+        "Texte": ["In stiller Trauer", "Aufrichtiges Beileid", "In Gedanken bei euch"],
+        "Motive": {
+          "Einzelne Kerze": "A single white candle burns in front of a dark calm background, soft restrained light",
+          "Weiße Lilie": "A single white lily lies on dark gray stone, soft muted daylight, quiet and dignified",
+          "Ruhiger See": "A quiet lake in the morning mist, bare reeds in the foreground, pale gray and blue tones"
+        }
+      }
+    },
+    "Eigenes": {
+      "Eigener Anlass": {
+        "Schrift": "Pinselschrift",
+        "Texte": [],
+        "Motive": {
+          "Blumen": "A rich border of colorful garden flowers and green leaves frames a light, calm background",
+          "Buntes Konfetti": "Colorful confetti and streamers fall in front of a light, calm background",
+          "Herzen": "Many small red and pink hearts float in front of a soft cream-colored background",
+          "Landschaft": "A wide green hilly landscape with single trees under a large calm evening sky"
+        }
+      }
+    }
+  },
+  "Schriften": {
+    "Gold": "large shining golden metallic letters with fine sparkles",
+    "Silber": "large polished silver letters with soft reflections",
+    "Pinselschrift": "large flowing hand-painted brush letters in a color that stands out clearly from the background",
+    "Neon": "large glowing neon tube letters",
+    "Glühbirnen": "large marquee letters lined with warm glowing light bulbs",
+    "Wunderkerzen": "large letters drawn in the air with the bright light of sparklers",
+    "Kreidetafel": "large white hand-drawn chalk letters on a dark slate board",
+    "Holz": "large carved wooden letters with visible grain",
+    "Folienballons": "large shiny foil balloon letters",
+    "Blumen": "large letters made of fresh flowers and green leaves",
+    "Zuckerguss": "large gingerbread letters with white icing borders",
+    "Eis": "large clear ice letters with a light coat of snow",
+    "Papier": "large layered cut-paper letters with soft shadows",
+    "Stickerei": "large embroidered letters of colorful thread on linen fabric",
+    "Comic": "large bold comic letters with a thick outline and bright colors",
+    "Grusel": "large spooky dripping letters with a faint green glow",
+    "Schlicht": "large plain elegant serif letters in a color that stands out clearly from the background"
+  },
+  "Stile": {
+    "Foto": "realistic photo with natural light and fine detail",
+    "Aquarell": "loose watercolor painting on textured paper",
+    "Kinderbuch": "warm hand-drawn children's book illustration",
+    "3D-Trickfilm": "3D animated film look with rounded shapes and soft light",
+    "Knete": "handmade modeling clay scene with visible fingerprints",
+    "Papierschnitt": "layered paper cutout with soft shadows between the layers",
+    "Vintage-Postkarte": "vintage postcard print from the 1950s with slightly faded colors",
+    "Ölgemälde": "classic oil painting with visible brushstrokes",
+    "Pop-Art": "pop art print with bold flat colors and halftone dots",
+    "Flache Grafik": "modern flat vector illustration with clear shapes and few colors"
+  }
+}

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.96.0.0] - 2026-12-31
+### Karten gestalten
+- Neu: Oben in der Leiste steht **Karten** (Alt+9). Damit entstehen Grüße und Einladungen mit Schrift im Bild, zum Beispiel für WhatsApp: 55 Anlässe mit 113 Sprüchen und 126 Motiven, dazu 17 Schriften und 10 Stile. Eigener Spruch, zweite Zeile und eigene Wünsche gehen auch.
+- Voreingestellt sind Hochformat 9:16 und 0,5 Megapixel, unabhängig vom Formular. Karten entstehen ohne LoRAs, damit sie die Schrift nicht verändern.
+
 ## [0.95.0.0] - 2026-12-31
 ### Startfenster
 - Geändert: Das dunkle Textfenster ist jetzt auf Englisch, unter Windows und Debian.

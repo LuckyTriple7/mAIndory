@@ -5590,6 +5590,54 @@ def test_trigger_words():
         assert k.value("#scene") == "film grain, kinolook7 man" and k.jobs[-1]["prompt"]["inputs"]["text"].startswith("film grain, kinolook7 man")
 
 
+def test_karten():
+    """Cards: the words stand in quotation marks, own words stay, and neither LoRAs nor the size of the form count."""
+    with maindory() as k:
+        page = k.page
+        tick(k, "stil.safetensors")
+        page.keyboard.press("Alt+9")
+        page.wait_for_selector("#cards[open]")
+        year = page.evaluate("cardYear()")
+        assert (k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-size"), k.value("#cards-shape"), k.value("#cards-font")) == ("Frohes neues Jahr", year, "0.5", "9:16", "Gold")
+        assert f'letters with fine sparkles spell exactly "Frohes neues Jahr", and right below in the same lettering, smaller, "{year}".' in k.text("#cardsPlain")
+        # Every occasion gives a complete text, and what it brings goes with the next one
+        for text, line, plain in page.evaluate("""[...document.querySelector("#cards-occasion").options].map(o => { const x = document.querySelector("#cards-occasion"); x.value = o.value; x.dispatchEvent(new Event("input", { bubbles: true }));
+                return [document.querySelector("#cards-text").value, document.querySelector("#cards-line").value, document.querySelector("#cardsPlain").textContent]; })""")[1:]:
+            assert line == "" and f'exactly "{text}". The words' in plain and "undefined" not in plain and "{" not in plain, plain
+        assert k.value("#cards-text") == "", "the own occasion has no words"
+        page.click("#cardsGo")
+        assert page.is_visible("#cards") and not k.jobs
+        page.select_option("#cards-occasion", "Geburtstag")
+        page.click("#cardsIdeas button:has-text('Hoch sollst')")
+        assert '"Hoch sollst du leben"' in k.text("#cardsPlain")
+        page.fill("#cards-text", 'Hallo "Max"')
+        page.fill("#cards-line", "Liebe Oma")
+        page.select_option("#cards-occasion", "Weihnachten")
+        assert k.value("#cards-text") == 'Hallo "Max"' and k.value("#cards-line") == "Liebe Oma" and """exactly "Hallo 'Max'", and""" in k.text("#cardsPlain")
+        page.fill("#cards-extra", "viel Schnee")
+        page.select_option("#cards-font", "")
+        first = k.text("#cardsPlain")
+        assert "Also visible: viel Schnee. Across" in first
+        page.click("#cardsGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == 4 == len({g["prompt"]["inputs"]["text"] for g in k.jobs}) and k.jobs[0]["prompt"]["inputs"]["text"] == first
+        assert not any("stil.safetensors" in model_chain(g) for g in k.jobs) and k.value("#size") == "1"
+        size = k.jobs[0]["latent"]["inputs"]
+        assert size["width"] * size["height"] < 0.55 * 2 ** 20 and size["width"] < 0.6 * size["height"], size
+        # Still there after a reload, the text can be taken over
+        k.open()
+        page.click("#cardsOpen")
+        page.wait_for_selector("#cards[open]")
+        assert (k.value("#cards-occasion"), k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-font")) == ("Weihnachten", 'Hallo "Max"', "Liebe Oma", "")
+        text = k.text("#cardsPlain")
+        page.click("#cardsUse")
+        assert (k.value("#scene"), k.value("#format"), k.value("#size")) == (text, "9:16", "0.5") and page.is_hidden("#cards")
+        page.click("#cardsOpen")
+        page.wait_for_selector("#cards[open]")
+        page.click("#cardsReset")
+        assert (k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-extra")) == ("Frohes neues Jahr", year, "")
+
+
 def test_charakter_anpassen():
     with maindory() as k:
         page = k.page
@@ -6310,12 +6358,17 @@ def test_englisch():
             assert not missing, (name, missing)
         assert page.evaluate("[document.documentElement.lang, t`${1} Bilder ${2}`, t('gibt es nicht')]") == ["en", "2 1 pictures", "gibt es nicht"]
         assert k.text("#go") == "Create picture" and [page.get_attribute(x, "href").rsplit("/", 1)[1] for x in ("#missingKrea a", "#helpLinks a")] == ["README.md#models", "README.md"]
-        for name in ("settings", "catalog", "maker", "chat", "explorer", "browser", "setup", "groups", "help", "system"):
+        for name in ("settings", "catalog", "maker", "cards", "chat", "explorer", "browser", "setup", "groups", "help", "system"):
             page.evaluate("name => document.getElementById(name + 'Open').click()", name)
             page.wait_for_timeout(300)
             left = page.evaluate(german)
             assert not left, (name, left)
             page.evaluate("document.querySelectorAll('dialog[open]').forEach(x => x.close())")
+        cards, names = json.loads((web / "karten.json").read_text(encoding="utf-8")), set()
+        for group, all in cards["Anlässe"].items():
+            names |= {group, *all, *(y for x in all.values() for y in (*x["Texte"], *x["Motive"]))}
+        missing = page.evaluate("all => all.filter(x => !Object.hasOwn(EN, x))", sorted(names | set(cards["Schriften"]) | set(cards["Stile"])))
+        assert not missing, missing
         # What is stored stays German, so both languages understand it
         page.click("#makerOpen")
         page.select_option("#maker-sex", label="Woman")

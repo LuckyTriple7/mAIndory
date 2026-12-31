@@ -104,7 +104,7 @@ class Maindory:
             return route.fulfill(path=APP / "web" / "listen.js", content_type="text/javascript; charset=utf-8")
         if path == "/extensions/mAIndory/logo.webp":
             return route.fulfill(path=APP / "web" / "logo.webp", content_type="image/webp")
-        if path in ("/extensions/mAIndory/szenen.json", "/extensions/mAIndory/charaktere.json"):
+        if path in ("/extensions/mAIndory/szenen.json", "/extensions/mAIndory/charaktere.json", "/extensions/mAIndory/karten.json"):
             return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/mAIndory/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
