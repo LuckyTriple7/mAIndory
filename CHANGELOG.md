@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.112.1.0] - 2026-12-31
+### Auslastung und Speicher
+- Geändert: Für die Liste der Programme reicht ein einfacher Klick auf **RAM** oder **CPU**.
+
 ## [0.112.0.0] - 2026-12-31
 ### Auslastung und Speicher
 - Neu: Auslastung, Speicher und Temperatur auch mit einer AMD-Karte unter Windows. Geprüft mit einer Radeon, die im Prozessor sitzt.

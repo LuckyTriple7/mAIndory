@@ -6613,15 +6613,16 @@ def test_systeminfo():
 
 
 def test_programme():
-    """A double click on RAM or CPU lists all programs; every column sorts. On this computer the parts add up to what is in use."""
+    """A click on RAM or CPU lists all programs; every column sorts. On this computer the parts add up to what is in use."""
     with maindory() as k:
         page = k.page
         first = lambda: page.eval_on_selector_all("#programsList tr", "all => all.map(x => x.firstChild.textContent)")
         page.click("#machine summary")
-        page.click("#load [data-by=ram]")
-        assert page.is_hidden("#programs"), "one click is not enough"
-        page.wait_for_timeout(600)
-        page.dblclick("#load [data-by=ram]")
+        # Pressed for longer than the time between two readings
+        page.hover("#load [data-by=ram]")
+        page.mouse.down()
+        page.wait_for_timeout(3500)
+        page.mouse.up()
         k.wait_text("#programsInfo", "RAM 10,0 von 20,0 GB · CPU 31,8 %")
         assert first() == ["browser.exe (12)", "mAIndory", "Gemeinsam genutzt und Sonstiges", "Grafikspeicher im RAM", "Zip.exe"], first()
         assert page.locator("#programsList tr").first.locator("td").all_inner_texts() == ["browser.exe (12)", "5,0 GB", "25,0", "0,3"]

@@ -1818,7 +1818,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.112.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.112.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2221,7 +2221,7 @@ $("systemOpen").onclick = async () => {
 };
 $("systemClose").onclick = () => $("system").close();
 
-// Every program with its share of the RAM and the CPU, and the memory that belongs to none
+// Every program with its share of the RAM and the CPU, opened by a click on one of the two, and the memory that belongs to none
 const OTHERS = { graphics: t("Grafikspeicher im RAM"), kernel: t("Windows-Kern und Treiber"), rest: t("Gemeinsam genutzt und Sonstiges") };
 let usage, sortedBy, upwards, usageRound = 0;
 function showPrograms() {
@@ -6406,6 +6406,7 @@ async function showLoad() {
   if (!document.hidden) {
     try {
       const x = await api("/api/mAIndory/load");
+      while ($("load").matches(":active")) await new Promise(done => setTimeout(done, 100)); // a click on a button that is replaced meanwhile gets lost
       const rows = [["CPU", x.cpu, x.cpu_temp], ["GPU", x.gpu, x.gpu_temp], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
       const focused = $("load").contains(document.activeElement) && document.activeElement.dataset.by;
       $("load").replaceChildren(...rows.map(([name, value, heat]) => {
@@ -6416,14 +6417,14 @@ async function showLoad() {
         warmth.textContent = heat ? ` · ${Math.round(heat)} °C` : "";
         label.append(`${name} ${memory ? t`${inGb(value[0])} von ${inGb(value[1])} GB` : Math.round(value) + " %"}`, warmth, meter);
         if (by) {
-          Object.assign(label, { type: "button", title: t("Doppelklick: alle Programme") }).dataset.by = by;
+          Object.assign(label, { type: "button", title: t("Alle Programme zeigen") }).dataset.by = by;
         }
         const warn = (place, amount, high, alarm, title) => {
           if (!(amount > high)) return; // also without a value
           place.className = amount > alarm ? "high alarm" : "high";
           label.title = title;
         };
-        if (name === "RAM") warn(label, value[0] / value[1] * 100, 90, 95, t("Der Arbeitsspeicher ist fast voll. Wird der Rechner träge, schließ andere Programme. Ein Doppelklick auf RAM zeigt, welche viel brauchen."));
+        if (name === "RAM") warn(label, value[0] / value[1] * 100, 90, 95, t("Der Arbeitsspeicher ist fast voll. Wird der Rechner träge, schließ andere Programme. Ein Klick auf RAM zeigt, welche viel brauchen."));
         if (name === "GPU") warn(warmth, Math.round(heat), 80, 84, t("Die Grafikkarte ist sehr warm."));
         if (heat && name === "CPU") label.title += "\n" + t("Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.");
         meter.ariaLabel = name;
@@ -6438,10 +6439,9 @@ async function showLoad() {
   setTimeout(showLoad, 3000);
 }
 showLoad();
-// On the box, as the row under the pointer may be a new one at the second click. Fingers and the keyboard have no double click
-$("load").ondblclick = $("load").onclick = e => {
+$("load").onclick = e => {
   const by = e.target.closest("button")?.dataset.by;
-  if (by && !$("programs").open && (e.type === "dblclick" || !e.detail || e.pointerType === "touch")) openPrograms(by);
+  if (by) openPrograms(by);
 };
 $("machine").open = !!localStorage.machine;
 $("machine").firstElementChild.onclick = () => { localStorage.machine = $("machine").open ? "" : "1"; }; // before it opens or closes
