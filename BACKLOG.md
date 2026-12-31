@@ -33,9 +33,20 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 **Getestet am 31.12.2026:** Feld für Feld weichzeichnen und neu messen taugt mit dem eingebauten Modell nicht. In 6 echten Fotos mit eingesetztem KI-Stück lag das heißeste Feld nie im Stück, und nur 2 von 6 wurden überhaupt als KI erkannt.
 
 **Zu tun:**
-- [ ] Heatmap: [TruFor](https://github.com/grip-unina/TruFor) mit denselben Mischbildern prüfen, es ist für veränderte Stellen gebaut. Lizenz nur für nicht kommerzielle Zwecke, also höchstens als eigener Download. Einbauen nur, wenn es die Stellen deutlich öfter trifft als Raten. Bei ganz erzeugten Bildern gibt es keine Stelle zu zeigen.
+**TruFor, getestet am 31.12.2026** (öffentliche Fotos, auf dem Prozessor). „Getroffen“ heißt: Der stärkste Punkt der Karte liegt in der geänderten Stelle.
+
+| Bilder | Getroffen (JPG 95) | Wert über 50 % |
+| --- | --- | --- |
+| 8 Fotos mit eingesetztem FLUX-Quadrat, 800×600 | 7 von 8, bei 6 fast deckungsgleich | 8 von 8 |
+| 10 Fotos, runder Bereich durch den VAE von Krea 2 oder FLUX.2 gerechnet, 800×608 | 9 von 10 (JPG 80: 8 von 10) | 4 von 10 |
+| 20 echte Fotos, 800×600 | – | 0 von 20 |
+| 16 echte Fotos, 1200×900 | – | 3 von 16 |
+
+Die Karte taugt, der Wert für das ganze Bild nicht. Rund 10 bis 20 Sekunden pro Bild auf dem Prozessor, bei Handyfotos mit 12 Megapixeln entsprechend viel mehr.
+
+- [ ] TruFor als Karte zu „KI-Bild erkennen“: Lizenz nur für nicht kommerzielle Zwecke, also nicht mitliefern, höchstens als eigener Download mit Hinweis. Vorher mit echten Bildern aus **Bereich ändern** und mit großen Fotos prüfen.
 - [ ] Text: Gemma 4 nach sichtbaren Auffälligkeiten fragen (Hände, Schrift, Schatten), als eigener Knopf und getrennt von der Prozentzahl, denn es kennt deren Grund nicht. Vorher mit echten Fotos prüfen, wie oft es Fehler erfindet. Braucht die Grafikkarte.
-- [ ] Prozentzahl mit Bildern aus Krea 2 und mit eigenen Handyfotos prüfen.
+- [ ] Prozentzahl mit Bildern aus Krea 2 prüfen. Drei Handyfotos des Nutzers lagen bei 1 bis 2 %.
 
 ## Kurze Videos (Wan 2.2 5B)
 
