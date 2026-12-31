@@ -2160,7 +2160,7 @@ def test_video():
 
         # Own words are translated like a prompt; the large one may save steps
         page.evaluate("translate = async text => text && text + ' (en)'")
-        page.evaluate("document.querySelector('#english').checked = true")
+        assert not page.is_checked("#english")  # videos do not ask for it
         g = film(filmMotion="", filmOwn="Sie dreht sich um", filmLength="full")
         assert g["prompt"]["inputs"]["text"].startswith("Sie dreht sich um (en).") and model_chain(g) == ["ForecastCache", "ModelSamplingSD3"]
         assert g["latent"]["inputs"]["length"] == 121 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (704, 1248), g["latent"]
@@ -2185,9 +2185,8 @@ def test_video():
         assert g["prompt"]["inputs"]["text"] == f"Ein Schiff im Sturm (en). Style: {style}. The camera is fixed and does not move. Natural, smooth movement.", g["prompt"]
         g = told(filmShape="16:9", filmMotion="", filmOwn="Es kippt", filmLength="full")
         assert (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (1280, 704) and ". Es kippt (en). The camera is" in g["prompt"]["inputs"]["text"], g["prompt"]
-        page.evaluate("document.querySelector('#english').checked = false")
         g = told(filmMotion="Gentle waves roll in and flow back again.")
-        assert g["prompt"]["inputs"]["text"].startswith("Ein Schiff im Sturm. Style: ") and "Gentle waves" in g["prompt"]["inputs"]["text"]
+        assert g["prompt"]["inputs"]["text"].startswith("Ein Schiff im Sturm (en). Style: ") and "Gentle waves" in g["prompt"]["inputs"]["text"]
         k.gallery()
         page.click(f'#thumbs > div[data-name="{[x for x in k.pictures if x.endswith(".mp4")][-1]}"] .open')
         k.wait_text("#facts", "Ein Schiff im Sturm")

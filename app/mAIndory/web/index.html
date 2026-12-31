@@ -1653,7 +1653,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.101.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.101.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -7934,7 +7934,7 @@ function openFilmer(from) {
   const fromText = "scene" in from;
   filmed = from;
   $("filmTitle").textContent = fromText ? t("Video aus Text") : t("Video daraus machen");
-  $("filmHelp").textContent = fromText ? t("Aus dem Text im Formular wird ein kurzes Video ohne Ton. Auch der Stil gilt. Modell, LoRAs, Szenen und Fotos aus dem Formular gelten hier nicht.")
+  $("filmHelp").textContent = fromText ? t("Aus dem Text im Formular wird ein kurzes Video ohne Ton. Er wird dafür immer ins Englische übersetzt. Auch der Stil gilt. Modell, LoRAs, Szenen und Fotos aus dem Formular gelten hier nicht.")
     : t("Aus dem Bild wird ein kurzes Video ohne Ton. Am besten gelingen ruhige Bewegungen. Gesten mit den Händen gehen oft schief.");
   $("filmInfo").textContent = fromText ? t("Die Zeiten sind mit einem Bild als Vorlage gemessen, auf einer RTX 5070 Laptop mit 8 GB. Für Videos nur aus Text sind sie ein Anhaltspunkt.")
     : t("Die Zeiten sind auf einer RTX 5070 Laptop mit 8 GB gemessen, auf deinem PC kann es anders sein.");
@@ -7979,7 +7979,7 @@ $("filmForm").onsubmit = e => {
   $("filmer").close();
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
   const [width, height] = $("filmShape").value.split(":").map(Number); // the makers name these two shapes for videos from text
-  enqueue(newOrder("video", { width, height, ...filmed, text: motion === "text" ? "" : motion || own, ready: !!motion, label: filmed.scene ?? (motion ? $("filmMotion").selectedOptions[0].text : own), english: (!motion || !!filmed.scene) && $("english").checked, camera: $("filmCamera").value, kind, fast: kind === "full" && $("filmFast").checked, seed: String(Math.floor(Math.random() * 2 ** 48)) }));
+  enqueue(newOrder("video", { width, height, ...filmed, text: motion === "text" ? "" : motion || own, ready: !!motion, label: filmed.scene ?? (motion ? $("filmMotion").selectedOptions[0].text : own), camera: $("filmCamera").value, kind, fast: kind === "full" && $("filmFast").checked, seed: String(Math.floor(Math.random() * 2 ** 48)) }));
 };
 // The shape of the picture; the model wants steps of 32
 function filmSize({ width, height }, area) {
@@ -8006,8 +8006,9 @@ function filmGraph({ name, scene, style, text, camera, kind, fast, seed, ...shap
   };
 }
 function videoOrder(data) {
+  const own = [data.ready ? "" : data.text, data.scene ?? ""];
   return {
-    label: "Video: " + data.label, count: 1, film: true, reseed: true, german: data.english ? [data.ready ? "" : data.text, data.scene ?? ""] : null,
+    label: "Video: " + data.label, count: 1, film: true, reseed: true, german: own.some(Boolean) ? own : null, // always translated: Wan hardly follows German
     async picture(i, job, texts, seed = data.seed) {
       if (data.name && !await inventedPicture(data.name)) throw new Error(t("Das Original ist nicht mehr da oder nicht aus Text entstanden."));
       const text = texts?.[0] || data.text, scene = texts?.[1] || data.scene;

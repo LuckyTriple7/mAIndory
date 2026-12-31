@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.101.0.1] - 2026-12-31
+### Videos
+- Behoben: Videos aus deutschen Texten passten nicht zum Prompt. Text und eigene Bewegung werden für Videos jetzt immer ins Englische übersetzt, auch ohne den Haken im Formular.
+
 ## [0.101.0.0] - 2026-12-31
 ### Videos
 - Neu: **Video** neben **Bild erstellen** macht ein Video direkt aus dem Text im Formular, ohne Bild als Vorlage. Zur Wahl stehen Quer- und Hochformat, dazu Bewegung, Kamera und Stufe wie bei **Video daraus machen**. Der Stil aus dem Formular gilt mit.

@@ -2813,7 +2813,7 @@ const EN = {
   "Die Zeiten sind mit einem Bild als Vorlage gemessen, auf einer RTX 5070 Laptop mit 8 GB. Für Videos nur aus Text sind sie ein Anhaltspunkt.": "The times were measured with a picture as template, on an RTX 5070 Laptop with 8 GB. For videos from text alone they are a rough guide.",
   "Video aus Text": "Video from text",
   "Steht schon im Text": "Already in the text",
-  "Aus dem Text im Formular wird ein kurzes Video ohne Ton. Auch der Stil gilt. Modell, LoRAs, Szenen und Fotos aus dem Formular gelten hier nicht.": "The text in the form becomes a short video without sound. The style applies too. Model, LoRAs, scenes and photos of the form do not apply here.",
+  "Aus dem Text im Formular wird ein kurzes Video ohne Ton. Er wird dafür immer ins Englische übersetzt. Auch der Stil gilt. Modell, LoRAs, Szenen und Fotos aus dem Formular gelten hier nicht.": "The text in the form becomes a short video without sound. It is always translated into English for this. The style applies too. Model, LoRAs, scenes and photos of the form do not apply here.",
   "Schreib zuerst oben, was zu sehen sein soll.": "First write above what should be seen.",
   "Text {} von {} wird übersetzt, danach entsteht das Video": "Translating text {} of {}, then the video is made",
   "film clip wan bewegung": "film movie clip wan motion",
