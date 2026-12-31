@@ -57,7 +57,7 @@ class Maindory:
         self.deleted, self.posts = [], []
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
-        self.answer = ""  # what the language model says
+        self.spoken = ""  # what the language model says
         self.failure = None  # what the next job reports instead of a picture
         self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": "", "Turbo": "", "GemmaTurbo": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
@@ -285,7 +285,7 @@ class Maindory:
         graph = self.jobs[int(number)]
         save = graph["save"]
         if save["class_type"] == "PreviewAny":
-            return {number: {"outputs": {"save": {"text": [self.answer]}}}}
+            return {number: {"outputs": {"save": {"text": [self.spoken]}}}}
         if save["class_type"] == "PreviewImage":
             return {number: {"outputs": {"save": {"images": [{"filename": f"probe{number}.png", "subfolder": "", "type": "temp"}]}}}}
         name = f"{save['inputs']['filename_prefix']}_{int(number):05}_.png"

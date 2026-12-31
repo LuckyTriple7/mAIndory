@@ -435,6 +435,9 @@ dialog::backdrop { background: #0009; }
 .cover[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card > div:not(.tags) { display: flex; gap: 4px; align-items: start; margin-top: 8px; }
 .card .name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+/* A LoRA card is too narrow for the name and five symbols in one line */
+#browserLoras .card > div:not(.tags) { flex-wrap: wrap; }
+#browserLoras .card .name { flex-basis: 100%; }
 .card .name ~ * { flex: none; min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 .card .name ~ :hover { color: var(--text); }
 .card .tags { margin: 4px 0 0; }
@@ -706,6 +709,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 .facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) {
+  #browserModels .card > div:not(.tags) { flex-wrap: wrap; }
+  #browserModels .card .name { flex-basis: 100%; }
   .paneBody { grid-template: minmax(80px, 1fr) 2fr / minmax(0, 1fr); }
   #browserPanes { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); }
   body { padding: 4px 16px 48px; }
@@ -1569,7 +1574,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.91.0.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.91.0.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>

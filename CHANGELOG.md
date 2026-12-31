@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.91.0.2] - 2026-12-31
+### Modelle und LoRAs
+- Behoben: In **Modelle und LoRAs ansehen** war neben den Symbolen kaum Platz für den Namen, er brach mitten im Wort um. Die Symbole stehen bei LoRAs jetzt unter dem Namen, in schmalen Fenstern auch bei Modellen.
+
 ## [0.91.0.1] - 2026-12-31
 ### Einstellungen
 - Geändert: Bei den neuen Versionen und den beiden Turbo-Schaltern stehen nur noch kurze Auswahltexte.
