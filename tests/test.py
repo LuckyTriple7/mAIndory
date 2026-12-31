@@ -1830,10 +1830,8 @@ def test_private_ordner():
         # The large view, the form, the tools and the last result go along
         page.click(f'#thumbs > div[data-name="{one}"] .open')
         page.wait_for_selector("#reuseBox:not([hidden])")
-        page.click("#toTune")
+        page.click("#toTools")
         page.wait_for_selector("#toolShown .picked")
-        page.wait_for_selector("#tuneView")
-        assert page.is_hidden("#toolKeep"), "the result goes back there anyway"
         page.click(f'#thumbs > div[data-name="{one}"] .open')
         page.wait_for_selector("#reuseBox:not([hidden])")
         page.click("#toEdit") if page.is_visible("#toEdit") else page.evaluate("handOver('photo').then(() => $('photo').onchange())")
@@ -2255,7 +2253,7 @@ def test_video():
         k.wait_text("#facts", "2 Sekunden")
         k.wait_text("#facts", "64 × 96")
         assert "The person walks" in k.text("#facts") and name in k.text("#facts") and "色" not in k.text("#facts")
-        assert page.is_visible("#film") and all(page.is_hidden(x) for x in ("#shown", "#reuseBox", "#toJpg", "#toTools", "#toTune")) and page.is_visible("#send")
+        assert page.is_visible("#film") and all(page.is_hidden(x) for x in ("#shown", "#reuseBox", "#toJpg", "#toTools")) and page.is_visible("#send")
         while not page.is_disabled("#older"):
             page.click("#older")
         page.wait_for_function("document.querySelector('#shown').naturalWidth > 64")

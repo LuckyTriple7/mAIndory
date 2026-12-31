@@ -338,7 +338,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 html:not(.archive) .toArchive { display: none; }
 /* ComfyUI only finds what lies in the folder of the pictures */
 /* What only works with a picture */
-#viewer.film :is(#toJpg, #toTools, #toTune, #share), #selection.film :is(#jpgSelected, #toolsSelected, #shareSelected, #duoSelected, #pairSelected, #trainSelected) { display: none; }
+#viewer.film :is(#toJpg, #toTools, #share), #selection.film :is(#jpgSelected, #toolsSelected, #shareSelected, #duoSelected, #pairSelected, #trainSelected) { display: none; }
 #viewer.stored :is(#toVideo, #repaint, #widen, #cutOut, #cutFace, #describe), #viewer:not(.stored) #storedHint { display: none; }
 #thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
 #thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
@@ -1243,7 +1243,7 @@ document.getElementById("splash").focus();
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="toTune" title="Helligkeit, Farbe, Schärfe, Filmkorn und mehr mit Reglern ändern, ohne KI">Bild anpassen</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="archiveShown" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="archiveShown" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""><video id="film" aria-label="Video" loop muted playsinline hidden></video></a>
   <p id="storedHint">Dieses Bild liegt im Archiv. Um es zu erweitern, etwas freizustellen oder einen Bereich zu ändern, hole es zuerst zurück.</p>
@@ -1686,7 +1686,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.105.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.105.3.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10669,9 +10669,8 @@ $("toolsSelected").onclick = async () => {
     $("deleteInfo").hidden = false;
   }
 };
-for (const id of ["toTools", "toTune"]) $(id).onclick = async () => {
+$("toTools").onclick = async () => {
   if (!await handOver("toolFiles")) return;
-  if (id === "toTune") showTool("tune");
   chooseFiles(true);
   jumpTo("toolsTitle");
 };
