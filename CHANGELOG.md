@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.105.2.0] - 2026-12-31
+### Meine Bilder
+- Neu: Der Knopf **Bild anpassen** am geöffneten Bild öffnet es direkt bei den Reglern unter Tools.
+
 ## [0.105.1.0] - 2026-12-31
 ### Tools
 - Neu: **Bild anpassen** hat neben **Speichern** den Knopf **In „Meine Bilder“ ablegen**. Bei Bildern aus „Meine Bilder“ fehlt er, dort landet das Ergebnis ohnehin.
