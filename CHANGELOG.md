@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.92.0.0] - 2026-12-31
+### Bild erstellen
+- Neu: Während ein Bild entsteht, zeigt der Knopf, wie viele Bilder noch warten, zum Beispiel **Bild einreihen (7)**. Das Bild, das gerade entsteht, zählt nicht mit.
+
 ## [0.91.0.2] - 2026-12-31
 ### Modelle und LoRAs
 - Behoben: In **Modelle und LoRAs ansehen** war neben den Symbolen kaum Platz für den Namen, er brach mitten im Wort um. Die Symbole stehen bei LoRAs jetzt unter dem Namen, in schmalen Fenstern auch bei Modellen.

@@ -1574,7 +1574,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.91.0.2</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.92.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2598,7 +2598,7 @@ async function known(id) {
   return history[id]?.outputs?.save || [...queue.queue_running, ...queue.queue_pending].some(x => x[1] === id) ? id : "";
 }
 // For the helper: ComfyUI only gets one picture at a time, the others wait in this page
-const picturesLeft = () => Math.max(1, [running, ...waiting.filter(x => !x.failed)].reduce((sum, x) => sum + (x ? x.count - (x.saved.done ?? 0) : 0), 0));
+const picturesLeft = () => Math.max(1, [running, ...waiting.filter(x => !x.failed)].reduce((sum, x) => sum + (!x ? 0 : x === running && $("stop").disabled ? 1 : x.count - (x.saved.done ?? 0)), 0));
 async function run(prompt, job = {}) {
   await connect();
   if (job.cancelled) throw new Error("Abgebrochen.");
@@ -4732,8 +4732,9 @@ function showCount() {
   const scenes = sceneList().length;
   $("scenesUsed").textContent = scenes ? ` · ${scenes} eingetragen${sceneParts().some(x => x.shape) ? ", mit eigenem Bildformat" : ""}` : "";
   showTraits();
-  const total = Math.max(1, scenes) * perScene(), verb = working ? "einreihen" : "erstellen";
-  $("go").textContent = total > 1 ? `${total} Bilder ${verb}` : `Bild ${verb}`;
+  const total = Math.max(1, scenes) * perScene(), verb = working ? "einreihen" : "erstellen", queued = working ? picturesLeft() - 1 : 0; // without the one being made
+  $("go").textContent = (total > 1 ? `${total} Bilder ${verb}` : `Bild ${verb}`) + (queued ? `\u00a0(${queued})` : "");
+  $("go").title = (queued ? `${queued > 1 ? `${queued} Bilder warten` : "1 Bild wartet"} · ` : "") + "Strg+Enter";
 }
 $("scenes").oninput = $("count").onchange = showCount;
 addEventListener("pageshow", showCount); // the browser may have restored the fields
@@ -10290,6 +10291,7 @@ function markWaiting(button, on) {
   if (button.ariaPressed === "true") $("again").disabled = on;
 }
 function showWaiting() {
+  showCount();
   $("waiting").hidden = !waiting.length;
   $("resume").hidden = working || !waiting.length;
   $("waiting").replaceChildren(...waiting.map(order => {
@@ -10351,7 +10353,6 @@ async function work() {
     if (error.offline) break;
   }
   working = $("refine").disabled = false;
-  showCount();
   showWaiting();
   $("trainMade").hidden = strangers || $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
   $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (problem.shut ? " Oder klick auf „Weitermachen“." : problem.offline ? " Läuft das Programm wieder, klick auf „Weitermachen“." : " Was nicht fertig wurde, bleibt in der Liste. „Weitermachen“ versucht es noch einmal.")
@@ -10377,6 +10378,7 @@ async function makePictures(order) {
   $("variants").hidden = $("variants").children.length + count < 2;
   $("stop").hidden = count === 1 || !!german && !english;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
+  showCount();
   onPreview = blob => {
     if (!["sample", "layout"].includes(progress[job.id]?.node)) return;
     URL.revokeObjectURL($("live").src);
@@ -10412,13 +10414,13 @@ async function makePictures(order) {
     while (done < count && !$("stop").disabled) {
       job = { earlier: saved.job, report(id) { saved.job = id; keep(order); } };
       hold(replaces && picked); // each new picture is shown while it is made
-      $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
+      $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; showCount(); cancel(job); };
       const made = { ...await picture(done, job, english), at: done };
       await addResult({ ...made, replaces, again: again(made) }, after);
       if (old) await trashPictures([old], true);
       times.push(Date.now());
       Object.assign(saved, { done: ++done, job: "", made: [...saved.made ?? [], made] });
-      if (done < count) keep(order);
+      if (done < count) { keep(order); showCount(); }
       // Not while the next order is being typed
       if (done === from + 1 && !old && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -10446,7 +10448,7 @@ function notify(text) {
   if (!text || !$("notify").checked || document.hasFocus()) return;
   try { new Notification("mAIndory", { body: text }).onclick = () => window.focus(); } catch { /* not possible here, the page shows it anyway */ }
 }
-$("stop").onclick = () => { $("stop").disabled = true; };
+$("stop").onclick = () => { $("stop").disabled = true; showCount(); };
 
 // One picked by hand stays until the next picture is started or the preview is wanted back
 let picked = false;

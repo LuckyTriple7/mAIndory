@@ -5836,6 +5836,33 @@ def test_fehler():
         assert k.text("#status").startswith("Fertig")
 
 
+def test_wartende_bilder():
+    """The button counts the pictures that wait, without the one being made."""
+    with maindory() as k:
+        page = k.page
+        shows = lambda text: page.wait_for_function("text => document.querySelector('#go').textContent === text", arg=text)
+        k.running = True
+        page.fill("#scene", "Ein Baum")
+        page.click("#go")
+        shows("Bild einreihen")
+        page.click("#go")
+        shows("Bild einreihen\u00a0(1)")
+        page.select_option("#count", "4")
+        shows("4 Bilder einreihen\u00a0(1)")
+        page.click("#go")
+        shows("4 Bilder einreihen\u00a0(5)")
+        page.locator("#waiting button").first.click()
+        shows("4 Bilder einreihen\u00a0(4)")
+        assert page.get_attribute("#go", "title") == "4 Bilder warten · Strg+Enter"
+        page.click("#cancel")
+        shows("4 Bilder einreihen\u00a0(3)")  # the first of the four has begun
+        page.wait_for_selector("#stop:enabled")
+        page.click("#stop")
+        shows("4 Bilder einreihen")
+        k.running = False
+        shows("4 Bilder erstellen")
+
+
 def test_fehlende_modelle():
     with maindory() as k:
         k.page.evaluate("document.querySelector('#toolsFold').open = true")
