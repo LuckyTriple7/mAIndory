@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.108.0.0] - 2026-12-31
+### Formular
+- Geändert: **Anzahl Bilder** wird mit − und + eingestellt oder eingetippt, von 1 bis 10.
+
+### Modelle und LoRAs
+- Neu: Das Videomodell **Wan 2.2** steht links unter „Video“ und lässt sich dort auslagern und löschen. Ein Klick darauf öffnet **Video aus Text**.
+
 ## [0.107.1.0] - 2026-12-31
 ### Formular
 - Geändert: **Prompt verfeinern** hält eine feste Reihenfolge ein: zuerst das Bild im Ganzen, dann das Wichtigste, danach Nebensachen und Hintergrund, zuletzt Licht und Gesamteindruck. Bei Szenen, bei `{Szene}` im Text und beim Bearbeiten eines Fotos bleibt es wie bisher.

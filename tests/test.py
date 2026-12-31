@@ -335,6 +335,14 @@ def test_uebersicht():
         page.evaluate("house => { details.get(house).model = 'sd_xl_base_1.0.safetensors'; showBrowser(); }", house)
         assert card("alt.safetensors", "img").count() and not card("stil.safetensors", "img").count()
         page.fill("#browserLoraText", "")
+        # The video model leads to the video window, without a prompt back to its field
+        film = card("wan2.2_ti2v_5B_fp16.safetensors")
+        assert "Wan 2.2 5B" in film.text_content() and not film.locator(".edit, .mark").count()
+        before = k.value("#model")
+        film.locator(".cover").click()
+        assert page.is_visible("#filmer") and not page.is_visible("#browser") and k.value("#model") == before
+        page.keyboard.press("Escape")
+        page.click("#browserOpen")
         # A model that is not the chosen one
         card(REBUILT, ".edit").click()
         assert page.input_value("#nameNew") == "" and "umbau_krea" in k.text("#tagLora")
@@ -414,6 +422,12 @@ def test_datei_loeschen():
         assert k.posts[-1] == ("delete-file", {"name": KREA, "model": True})
         chosen = k.value("#model")
         assert chosen and chosen != KREA and not page.locator(f'#model option[value="{KREA}"]').count()
+        # The video model is no choice in the form
+        film = "wan2.2_ti2v_5B_fp16.safetensors"
+        bin_of(film).click()
+        k.wait_text("#browserInfo", "„Wan 2.2 5B“ liegt jetzt im Papierkorb")
+        assert k.posts[-1] == ("delete-file", {"name": film, "model": True}) and k.value("#model") == chosen
+        assert not bin_of(film).count() and page.locator("#filmText").evaluate("x => x.hidden"), "no video without its model"
         # With a single model left there is nothing to delete
         page.evaluate("[...document.querySelector('#model').options].slice(1).forEach(o => o.remove()); showBrowser()")
         assert page.locator("#browserModels .card .bin").is_disabled()
@@ -494,14 +508,14 @@ def test_mehrere():
         k.page.click("#scenesFold summary")
         k.page.fill("#scenes", "am Strand\nim Wald")
         assert "2 eingetragen" in k.text("#scenesFold summary")
-        k.page.select_option("#count", "2")
+        k.page.fill("#count", "2")
         assert k.text("#go") == "4 Bilder erstellen"
         made = k.create("Eine Frau, {Szene}, Foto", jobs=4)
         assert [g["prompt"]["inputs"]["text"] for g in made] == ["Eine Frau, am Strand, Foto"] * 2 + ["Eine Frau, im Wald, Foto"] * 2
         seeds = [g["sample"]["inputs"]["seed"] for g in made]
         assert seeds[:2] == seeds[2:] and seeds[1] == seeds[0] + 1, seeds
         k.page.fill("#scenes", "")
-        k.page.select_option("#count", "1")
+        k.page.fill("#count", "1")
         tick(k, "stil.safetensors")
         k.page.select_option("#compare", "stil.safetensors")
         k.page.fill("#strengths", "0,5 1")
@@ -517,7 +531,7 @@ def test_zufall():
         k.wait_text("#randomFold summary", "1 eingetragen")
         assert k.value("#random").startswith("Haare: blond") and k.page.is_disabled("#traits button:text-is('Haare')")
         k.page.fill("#random", "Haare: blond, rot\nHut, Mütze")
-        k.page.select_option("#count", "4")
+        k.page.fill("#count", "4")
         texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
         assert all(re.fullmatch(r"Eine Frau\W+Haare: (blond|rot), (Hut|Mütze)", x) for x in texts), texts
         assert sum("blond" in x for x in texts) == 2 and sum("Hut" in x for x in texts) == 2, texts
@@ -558,11 +572,11 @@ def test_wildcards():
         page.select_option("#wildList", "Welt/pack/orte")
         page.click("#wildAdd")
         assert k.value("#random") == "Hut: __Hüte alt__\n__Welt/pack/orte__"
-        page.select_option("#count", "4")
+        page.fill("#count", "4")
         texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
         assert all(re.fullmatch(r"Eine Frau, Hut: (Zylinder|Mütze), (im (tiefen|dunklen) Wald|am Strand), mit (Regen|Nebel)", x) for x in texts), texts
         assert sum("Mütze" in x for x in texts) == 2 and sum("Strand" in x for x in texts) == 2, texts
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         page.fill("#random", "__kreis__")
         assert "__" not in k.create("Eine Frau")[0]["prompt"]["inputs"]["text"]
         page.fill("#random", "__fehlt__")
@@ -2124,7 +2138,7 @@ def test_texte_vorab():
         page = k.page
         page.evaluate("for (const x of ['#scenesFold', '#exact']) document.querySelector(x).open = true")
         page.fill("#scenes", "am Strand\nim Wald\nam See")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         k.create("Ein Hund", jobs=6)  # a program without the option forgets them, so nothing is read ahead
 
         k.options = ["--cache-ram", "3", "6"]
@@ -2144,7 +2158,7 @@ def test_texte_vorab():
         page.fill("#negative", "unscharf")
         k.create("Eine Katze", jobs=2)
         page.fill("#scenes", "am Strand\nim Wald")
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         first, *made = k.create("Eine Katze", jobs=3)
         assert sum(x["class_type"] == "CLIPTextEncode" for x in first.values()) == 3 and all(g["prompt"] in first.values() for g in made), first
 
@@ -2551,12 +2565,12 @@ def test_ganzer_koerper():
         # Every scene with its own seed is ticked for training pictures; without it all start from the same one
         seeds = lambda made: [g["sample"]["inputs"]["seed"] for g in made]
         assert page.is_checked("#ownSeeds")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         assert len(set(seeds(k.create(jobs=4)))) == 4 and k.left[-4:] == [4, 3, 2, 1], "the helper shows how many are left"
         page.uncheck("#ownSeeds")
         a, b, c, d = seeds(k.create(jobs=4))
         assert (a, b) == (c, d) and a != b
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         # Portraits need no body: with it the camera moved back and the figure was sometimes there twice. A stored one with both loses it when it is made again
         portrait = "close-up portrait, laughing"
         page.fill("#scenes", portrait + "\n" + lines[0])
@@ -2805,6 +2819,23 @@ def loaded(k, model, face, whole, middle, lines, right):
     page.select_option("#byRun", "")
 
 
+def test_anzahl():
+    """The number of pictures: minus, plus or typed, from 1 to 10."""
+    with maindory() as k:
+        page = k.page
+        page.dispatch_event("#countLess", "click")
+        assert k.value("#count") == "1" and page.get_attribute("#countLess", "aria-disabled") == "true"
+        for _ in range(11):
+            page.dispatch_event("#countMore", "click")
+        assert k.value("#count") == "10" and k.text("#go").startswith("10 Bilder") and page.get_attribute("#countMore", "aria-disabled") == "true"
+        for typed, kept in (("25", "10"), ("0", "1"), ("", "1"), ("5", "5")):
+            page.fill("#count", typed)
+            page.locator("#count").blur()
+            assert k.value("#count") == kept, typed
+        page.fill("#scene", "Ein Baum")
+        k.create(jobs=5)
+
+
 def test_hinweise():
     """The shape and number come first, the settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
     with maindory() as k:
@@ -2851,7 +2882,7 @@ def test_warteliste():
         k.running = True
         before = len(k.jobs)
         page.fill("#scene", "Am Strand")
-        page.select_option("#count", "3")
+        page.fill("#count", "3")
         page.evaluate("document.querySelector('#keep').checked = true, document.querySelector('#seed').value = '18446744073709551615'")
         page.click("#go")
         page.wait_for_function("running?.saved.job")
@@ -2876,7 +2907,7 @@ def test_warteliste():
         # Finished pictures of the order come back too
         page.evaluate("""() => { const real = create; let count = 0; create = async (...x) => { if (count++) { await new Promise(() => {}); } return real(...x); }; }""")
         page.fill("#scene", "Ein Haus")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         page.click("#go")
         page.wait_for_function("running?.saved.done === 1")
         page.evaluate("keepQueue")
@@ -2888,7 +2919,7 @@ def test_warteliste():
         k.vault.update(on=True, ready=True)
         k.running = True
         page.fill("#scene", "Ein Geheimnis")
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         page.click("#go")
         page.wait_for_function("running?.saved.job")
         page.click("#go")
@@ -2931,7 +2962,7 @@ def test_absturz():
     with maindory() as k:
         k.failure = "gone"
         k.page.fill("#scene", "Ein Baum")
-        k.page.select_option("#count", "2")
+        k.page.fill("#count", "2")
         k.page.click("#go")
         k.page.wait_for_selector("#resume", state="visible", timeout=20000)
         assert "2 Bilder, Ein Baum" in k.text("#waiting") and "Weitermachen" in k.text("#status")
@@ -2956,7 +2987,7 @@ def test_absturz():
         assert len(k.jobs) == 4 and k.page.is_hidden("#waiting") and k.page.is_hidden("#reveal")
         assert k.page.locator("#variants button").count() == 2
         # One that went wrong stays too, but does not hold up the next one
-        k.page.select_option("#count", "1")
+        k.page.fill("#count", "1")
         k.failure = "Etwas ging schief"
         k.create("Ein Haus")
         assert "Nicht fertig: Ein Haus" in k.text("#waiting") and k.page.is_visible("#resume")
@@ -2997,7 +3028,7 @@ def test_speicher_vor_auftrag():
         assert k.stored["/userdata/page-settings.json"] == {"freeFirst": True}
         k.open()
         assert page.is_checked("#freeFirst")
-        page.select_option("#count", "3")
+        page.fill("#count", "3")
         k.create("Ein Baum", jobs=3)
         assert freed() == 1
         page.click("#again")
@@ -3010,7 +3041,7 @@ def test_speicher_vor_auftrag():
         page.uncheck("#freeFirst")
         page.wait_for_function("!pageSettings.all.freeFirst")
         page.click("#settingsClose")
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         k.create("Ein Baum")
         assert freed() == 1
 
@@ -3040,7 +3071,7 @@ def test_werte_vergleichen():
         page.fill("#trialList", "8")
         assert not page.evaluate("document.querySelector('#trialList').checkValidity()")
         page.fill("#trialList", "8 20")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         assert [x["sample"]["inputs"]["steps"] for x in k.create("Ein Baum", jobs=4)] == [8, 20, 8, 20]
         assert "20 Schritte" in k.text("#caption")
         # Only one comparison at a time, and another model brings its own names
@@ -6277,7 +6308,7 @@ def test_wartende_bilder():
         shows("Bild einreihen")
         page.click("#go")
         shows("Bild einreihen\u00a0(1)")
-        page.select_option("#count", "4")
+        page.fill("#count", "4")
         shows("4 Bilder einreihen\u00a0(1)")
         page.click("#go")
         shows("4 Bilder einreihen\u00a0(5)")

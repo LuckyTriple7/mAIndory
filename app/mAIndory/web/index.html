@@ -110,6 +110,11 @@ button:disabled { opacity: .5; cursor: default; }
 #actions #clear:not(:hover) { background: none; color: var(--second); }
 #shape { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 #formatbox { grid-column: 1 / -1; }
+.stepper { display: flex; gap: 4px; }
+.stepper input { flex: 1; min-width: 0; text-align: center; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+.stepper button { flex: none; width: 40px; padding: 0; font-size: 20px; line-height: 1; }
+.stepper button[aria-disabled=true] { opacity: .5; cursor: default; }
 #view { position: sticky; top: 64px; display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; }
 figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 16px; background: var(--stage); border-radius: 12px; }
 #link { flex: 1; min-height: 0; }
@@ -918,7 +923,7 @@ document.getElementById("splash").focus();
     </div>
     <div>
       <label for="count">Anzahl Bilder</label>
-      <select id="count" title="Bei mehreren Szenen gilt die Zahl für jede Szene"><option value="1">1 Bild</option><option value="2">2 Bilder</option><option value="3">3 Bilder</option><option value="4">4 Bilder</option><option value="6">6 Bilder</option><option value="8">8 Bilder</option></select>
+      <div class="stepper"><button type="button" id="countLess" aria-label="Ein Bild weniger">−</button><input type="number" id="count" value="1" min="1" max="10" required autocomplete="off" title="Bei mehreren Szenen gilt die Zahl für jede Szene"><button type="button" id="countMore" aria-label="Ein Bild mehr">+</button></div>
     </div>
   </div>
   <div id="photobox">
@@ -1773,7 +1778,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.107.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.108.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3068,7 +3073,7 @@ const loraAbouts = loraStore("lora-abouts.json"), modelAbouts = loraStore("model
 const modelMarks = loraStore("model-marks.json"), loraMarks = loraStore("lora-marks.json"); // "★", "?" or "✕"
 const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
-const shownName = lora => isOut("loras", lora) ? "Private LoRA" : loraNames.all[lora] || plainName(lora), shownModel = model => isOut("models", model) ? t("Privates Modell") : modelNames.all[model] || plainName(model);
+const shownName = lora => isOut("loras", lora) ? "Private LoRA" : loraNames.all[lora] || plainName(lora), shownModel = model => isOut("models", model) ? t("Privates Modell") : modelNames.all[model] || (model === FILM_MODEL ? "Wan 2.2 5B" : plainName(model));
 // The complete address, or "" if it is not a web address; anything else, like javascript:, must not become a link
 function webAddress(text) {
   try {
@@ -3620,11 +3625,14 @@ function groupOf(file, family) {
   const said = fileBases.all[file], text = said && said !== "?" ? said : file;
   return Object.keys(BUILT_ON_SDXL).find(x => BUILT_ON_SDXL[x].test(text)) ?? "SDXL";
 }
+// The video model is no choice in the form, but can be moved and deleted like the others
+let hasFilm = false;
 const loraRow = name => loraRows().find(row => row.dataset.name === name);
 const browserFiles = () => [
   ...[...$("model").options].map(o => ({ file: o.value, isModel: true, label: o.text.replace(t(" (umgebautes Modell)"), ""), tags: tagsOf(o.value, modelTags), family: familyOf(o.value), note: MODELS[o.value] ? t("✓ Offiziell") : t("Umgebautes Modell") })),
+  ...hasFilm ? [{ file: FILM_MODEL, isModel: true, label: shownModel(FILM_MODEL), tags: [], family: "Wan", note: t("Macht Videos, keine Bilder") }] : [],
   ...loraRows().map(row => ({ file: row.dataset.name, isModel: false, label: shownName(row.dataset.name), tags: tagsOf(row.dataset.name), family: row.dataset.family, note: row.dataset.family.startsWith(t("ganzes Modell")) ? row.dataset.family : "" })),
-].map(x => ({ ...x, group: groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
+].map(x => ({ ...x, group: x.file === FILM_MODEL ? "Video" : groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
 const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
 // Older pictures can name a LoRA made for another model: it did nothing there. Unknown and deleted files count as fitting
 const worked = (lora, model) => !familyOf(model) || ["unbekannt", "unlesbar", kindOf(familyOf(model)), undefined].includes(loraRow(lora)?.dataset.family);
@@ -3698,12 +3706,16 @@ function showBrowser() {
 }
 const browserCards = () => $("browserPanes").querySelectorAll(".card");
 function fileCard({ file, isModel, label, tags, note }) {
-  const card = document.createElement("div"), cover = document.createElement("button"), line = document.createElement("div"), signs = document.createElement("div");
+  const film = file === FILM_MODEL, card = document.createElement("div"), cover = document.createElement("button"), line = document.createElement("div"), signs = document.createElement("div");
   card.className = "card";
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
-  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + t(" verwenden"), textContent: isModel ? "" : t("Noch kein Bild"), onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), markButton(file, isModel, label), editButton(file, isModel, label), ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + t(" verwenden"), textContent: isModel ? "" : t("Noch kein Bild"), onclick: () => {
+    if (!film) return useFile(file, isModel);
+    $("browser").close();
+    $("filmText").click();
+  } });
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: (isModel ? modelAbouts.all[file] ?? file : loraAbouts.all[file]) ?? "" }), ...film ? [] : [markButton(file, isModel, label), editButton(file, isModel, label)], ...moveButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...lockSign(isModel ? "models" : "loras", file), ...tagSigns(tags));
   card.append(cover, line);
@@ -3743,7 +3755,7 @@ async function moveFile(file, isModel) {
   info.textContent = said;
 }
 function binButton(file, isModel, label) {
-  const last = isModel && $("model").options.length === 1, title = last ? t("Das letzte Modell muss bleiben") : t("In den Papierkorb");
+  const last = isModel && file !== FILM_MODEL && $("model").options.length === 1, title = last ? t("Das letzte Modell muss bleiben") : t("In den Papierkorb");
   const bin = Object.assign(document.createElement("button"), { type: "button", className: "bin", title, ariaLabel: `${label}: ${title}`, disabled: last, onclick: () => removeFile(file, isModel, label) });
   bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
   return bin;
@@ -3760,7 +3772,10 @@ async function removeFile(file, isModel, label) {
     info.textContent = t("Nicht gelöscht. ") + (status === 404 || status === 405 ? RESTART_FIRST : status ? t("Die Datei ließ sich nicht verschieben, vielleicht ist sie noch geladen. Klick auf „Speicher freigeben“ und versuche es noch einmal.") : t("Läuft das Programm noch?"));
     return;
   }
-  if (isModel) {
+  if (file === FILM_MODEL) {
+    hasFilm = false;
+    $("toVideo").hidden = $("filmText").hidden = true;
+  } else if (isModel) {
     const option = modelOption(file), chosen = option.selected;
     const next = [...$("model").options].find(o => o !== option && !o.disabled) ?? [...$("model").options].find(o => o !== option);
     if (option.defaultSelected) next.defaultSelected = true;
@@ -3795,7 +3810,7 @@ function showChosen() {
   for (const card of browserCards()) {
     const file = card.dataset.name, cover = card.querySelector(".cover"), row = card.dataset.model ? null : loraRow(file);
     cover.ariaPressed = String(row ? row.querySelector("[type=checkbox]").checked : $("model").value === file);
-    cover.disabled = row ? $("loras").disabled || !modelFor(row) : modelOption(file).disabled;
+    cover.disabled = row ? $("loras").disabled || !modelFor(row) : modelOption(file)?.disabled ?? $("filmText").hidden;
   }
   const loras = chosenLoras().map(x => shownName(x.name));
   $("browserInfo").textContent = t`Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? t(" Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt.") : "");
@@ -5012,11 +5027,21 @@ function showCount() {
   const scenes = sceneList().length;
   $("scenesUsed").textContent = scenes ? t` · ${scenes} eingetragen${sceneParts().some(x => x.shape) ? t(", mit eigenem Bildformat") : ""}` : "";
   showTraits();
+  // Not disabled: the focus would be lost at the end
+  $("countLess").ariaDisabled = String($("count").value <= 1);
+  $("countMore").ariaDisabled = String($("count").value >= 10);
   const total = Math.max(1, scenes) * perScene(), verb = working ? t("einreihen") : t("erstellen"), queued = working ? picturesLeft() - 1 : 0; // without the one being made
   $("go").textContent = (total > 1 ? t`${total} Bilder ${verb}` : t`Bild ${verb}`) + (queued ? `\u00a0(${queued})` : "");
   $("go").title = (queued ? `${queued > 1 ? t`${queued} Bilder warten` : t("1 Bild wartet")} · ` : "") + t("Strg+Enter");
 }
-$("scenes").oninput = $("count").onchange = showCount;
+$("scenes").oninput = $("count").oninput = showCount;
+$("count").onchange = () => { // a typed number stays within the limits
+  const f = $("count");
+  f.value = Math.min(f.max, Math.max(f.min, Math.round(f.value)));
+  showCount();
+};
+$("countLess").onclick = () => { $("count").stepDown(); showCount(); };
+$("countMore").onclick = () => { $("count").stepUp(); showCount(); };
 addEventListener("pageshow", showCount); // the browser may have restored the fields
 // The hints belong to the text before
 $("scene").oninput = () => { $("notes").hidden = true; };
@@ -8156,7 +8181,8 @@ $("filmMotion").append(...Object.entries(MOTIONS).map(([label, all]) => {
   return group;
 }), new Option(t("Eigene Bewegung …"), ""));
 Promise.all([installed("UNETLoader", "unet_name"), installed("CLIPLoader", "clip_name"), installed("VAELoader", "vae_name")]).then(([models, texts, vaes]) => {
-  $("toVideo").hidden = $("filmText").hidden = !models.includes(FILM_MODEL) || !texts.includes(FILM_TEXT) || !vaes.includes(FILM_VAE);
+  hasFilm = models.includes(FILM_MODEL);
+  $("toVideo").hidden = $("filmText").hidden = !hasFilm || !texts.includes(FILM_TEXT) || !vaes.includes(FILM_VAE);
 });
 let filmed = null; // the picture: its name and size. From text alone: the scene
 const filmInText = new Option(t("Steht schon im Text"), "text"); // only offered without a picture
