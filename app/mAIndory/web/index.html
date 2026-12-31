@@ -20,20 +20,20 @@ if (["light", "dark"].includes(localStorage.theme)) document.documentElement.sty
   --accent: light-dark(#6d3bc7, #b794f4); --tight: light-dark(#8a5a00, #ffcf66); --on: light-dark(#fff, #1d1030); --ease: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
-html { scroll-padding: 24px 0 88px; }
+html { --head: 52px; scroll-padding: calc(var(--head) + 12px) 0 88px; }
 body { margin: 0 auto; max-width: 1720px; padding: 12px 32px 64px; font: 14px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif; background: var(--page); color: var(--text); }
 /* Always in view, so everything that sticks or is jumped to stays below it */
-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 24px; height: 52px; margin: 0 0 12px; background: var(--page); }
-html { scroll-padding-top: 64px; }
+header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 24px; height: var(--head); margin: 0 0 12px; background: var(--page); }
 #jump { display: flex; flex: 1; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 #jump button { flex: none; min-height: 36px; padding: 8px; background: none; color: var(--second); }
-#jump button:hover { color: var(--text); }
+#jump button:hover, #jump [aria-current] { color: var(--text); }
+#jump [aria-current] { text-decoration: underline 2px var(--accent); text-underline-offset: 6px; }
 #jump button:focus-visible { outline-offset: -2px; }
 #jump span { flex: none; width: 1px; margin: 8px; background: var(--edge); }
 #restartHint { flex: none; min-height: 36px; padding: 8px 12px; }
 @media (max-width: 600px) { header:has(#restartHint:not([hidden])) h1 { display: none; } }
 /* Room to jump there before the pictures are loaded */
-section:has(> #gallery[open]) { min-height: calc(100vh - 64px); }
+section:has(> #gallery[open]) { min-height: calc(100vh - var(--head) - 12px); }
 /* Violet as in the logo, pink while private things are out of sight */
 h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; color: var(--accent); }
 .discreet h1 { color: light-dark(#cf1f78, #ff8ac0); }
@@ -46,7 +46,7 @@ p { margin: 8px 0; }
 body > section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); }
 
 label { display: block; font-weight: 500; margin: 20px 0 8px; }
-form > label:first-child { margin-top: 0; }
+form > label:first-child, form > .starred:first-child { margin-top: 0; }
 input, textarea, select { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
 textarea { display: block; min-height: 128px; resize: vertical; }
 #scenes, #random { min-height: 88px; }
@@ -104,6 +104,9 @@ button:disabled { opacity: .5; cursor: default; }
 #actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 12px 0; background: var(--page); }
 #go { flex: 1; }
 #actions button { padding-inline: 12px; }
+#actions #clear:not(:hover) { background: none; color: var(--second); }
+#shape { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+#formatbox { grid-column: 1 / -1; }
 #view { position: sticky; top: 64px; display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; }
 figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 16px; background: var(--stage); border-radius: 12px; }
 #link { flex: 1; min-height: 0; }
@@ -166,7 +169,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #help, #system, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 #hints::backdrop { background: #0009; }
 #hints { width: min(600px, calc(100% - 32px)); }
-#hints p { margin: 0 0 16px; font-size: 13px; color: var(--second); }
+#hints p { white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 16px; font-size: 13px; color: var(--second); }
 #hints #hintsTitle { margin-bottom: 4px; font-size: inherit; font-weight: 500; color: inherit; }
 #hints table { width: 100%; margin-bottom: 16px; border-collapse: collapse; font-size: 13px; }
 #hints th, #hints td { padding: 8px 0; border-top: 1px solid var(--hair); text-align: left; vertical-align: top; font-weight: 400; }
@@ -196,6 +199,10 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .starred button { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 .starred button:hover { color: var(--text); }
 .starred .star[aria-pressed=true] { color: var(--accent); }
+/* Explains a word without taking room below the field */
+.explain { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
+.explain:hover { color: var(--text); }
+summary .explain { margin: -4px 0 -4px 4px; }
 #modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
 #modelHead label { margin: 0 4px 0 0; }
 #modelLink { display: flex; }
@@ -272,14 +279,19 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #cropFrame { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px #0009; }
 #cropFrame:focus-visible { outline-offset: -4px; }
 #cropZoom { accent-color: var(--accent); }
-#tuneView { display: block; max-width: 100%; max-height: 44vh; margin-top: 16px; }
-#tuneReset { margin-top: 8px; }
+.tool > #tuneBox { flex: 0 1 auto; max-width: calc(100% - 316px); margin-top: 16px; }
+#tuneView { display: block; max-width: 100%; max-height: 70vh; border-radius: 8px; }
+.tool > #tuneSide { flex: 0 1 300px; margin-top: 8px; }
+#tuneSide > div { display: grid; grid-template-columns: 1fr auto; }
+#tuneSide output { align-self: center; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
+#tuneSide input { grid-column: 1 / -1; min-height: 28px; padding: 0; accent-color: var(--accent); }
+#tuneReset { margin-top: 12px; }
 #cropInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
 .tool > .wide { flex: 1 0 100%; }
 .tool .wide h3 { margin: 8px 0; }
 .tool .wide > h3:only-child { margin: 24px 0 0; }
 .tool .wide .choices { margin: 0 0 8px; }
-.tool:is([data-tool=face], [data-tool=tune]) > div:not(.wide) { flex-basis: 200px; }
+.tool[data-tool=face] > div:not(.wide) { flex-basis: 200px; }
 .tool[data-tool=face] > div:has(#faceModel) { flex-basis: 320px; }
 #faceLooks button:last-child { --raised: light-dark(#f4d0cb, #57302b); } /* resets instead of choosing */
 #faceSwitches button:nth-child(2) { --raised: light-dark(#cbdff6, #26425f); } /* has a LoRA of its own */
@@ -318,12 +330,17 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #folderColorBox { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 12px; font-size: 13px; font-weight: 400; background: var(--raised); border-radius: 8px; cursor: pointer; }
 #folderColorBox[hidden] { display: none; }
 #folderColor { width: 28px; height: 20px; min-height: 0; padding: 0; background: none; border: 0; cursor: pointer; }
-#pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
-#pictureFilter .check { align-self: end; min-height: 40px; margin-bottom: 0; } /* on one line with the fields */
+#filterBar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+#filterBar > div { flex: 0 1 360px; }
+#filterBar .check { min-height: 40px; margin: 0 8px 0 0; } /* on one line with the field */
+#filterBox { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
 #thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
 /* Stays in view while scrolled down to the picture */
-#deleteInfo { position: sticky; top: 60px; z-index: 2; }
-#deleteInfo, #viewerInfo { padding: 12px 16px; font-weight: 600; background: var(--raised); border-left: 4px solid var(--accent); border-radius: 8px; }
+#deleteInfo { position: sticky; top: calc(var(--head) + 8px); z-index: 2; }
+#deleteInfo, #viewerInfo { padding: 12px 16px; font-weight: 600; background: var(--raised); border: 1px solid var(--accent); border-radius: 8px; }
+/* Over the page, so no picture moves away under the mouse */
+#undoInfo { position: fixed; bottom: 88px; left: 50%; z-index: 4; display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 8px 8px 16px; translate: -50%; background: var(--text); color: var(--page); border-radius: 8px; box-shadow: 0 4px 16px #0005; }
+#undoInfo button { min-height: 36px; background: var(--page); color: var(--text); }
 #thumbs > div { position: relative; }
 #thumbs .open { display: block; width: 100%; padding: 0; background: var(--stage); }
 #thumbs .delete { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; color: #fff; background: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
@@ -338,7 +355,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 html:not(.archive) .toArchive { display: none; }
 /* ComfyUI only finds what lies in the folder of the pictures */
 /* What only works with a picture */
-#viewer.film :is(#toJpg, #toTools, #share), #selection.film :is(#jpgSelected, #toolsSelected, #shareSelected, #duoSelected, #pairSelected, #trainSelected) { display: none; }
+#viewer.film :is(#toJpg, #share), #selection.film :is(#jpgSelected, #toolsSelected, #shareSelected, #duoSelected, #pairSelected, #trainSelected) { display: none; }
 #viewer.stored :is(#toVideo, #repaint, #widen, #cutOut, #cutFace, #describe), #viewer:not(.stored) #storedHint { display: none; }
 #thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
 #thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
@@ -363,6 +380,8 @@ html:not(.archive) .toArchive { display: none; }
 
 dialog { padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 dialog::backdrop { background: #0009; }
+/* Title and way out stay in view, however long the window is */
+.windowHead { position: sticky; top: -24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -24px -24px 16px; padding: 16px 24px; background: var(--page); border-bottom: 1px solid var(--hair); }
 #explorer { width: min(1800px, 98vw); max-width: none; height: 94vh; padding: 16px 20px; }
 #explorer[open] { display: flex; flex-direction: column; gap: 8px; }
 #explorerHead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
@@ -688,6 +707,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+#viewerSteps, #viewerMore { display: contents; }
+#close { order: 1; }
 #send { margin-left: auto; }
 #moveShown, #moveSelected { width: auto; max-width: 220px; }
 #viewerInfo { grid-column: 1 / -1; margin: 0; }
@@ -695,15 +716,18 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #shown, #film { max-height: calc(96vh - 160px); margin: 0 auto; }
 #film:not([hidden]) { display: block; max-width: 100%; }
 #reuseBox, #facts { grid-column: 2; }
-#reuseBox { grid-row: 3; display: grid; gap: 8px; }
-#enlarge { display: flex; gap: 8px; }
+#reuseBox { grid-row: 3; display: grid; gap: 16px; align-content: start; }
+#reuseBox .group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#reuseBox h3 { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 20px; color: var(--second); }
+#reuseBox .group button { padding: 8px; }
+#toTools, #toSeries { grid-column: 1 / -1; }
+#enlarge { display: contents; }
+#commentBox label { margin-top: 0; }
 #comment { min-height: 72px; }
 #commentInfo { margin: 4px 0 0; font-size: 13px; color: var(--second); }
-#enlarge button { flex: 1; padding: 8px; }
 #facts { grid-row: 4; }
 #settings { width: min(560px, calc(100% - 32px)); outline: none; }
 #settings h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
-#settings h2 + form label:first-child { margin-top: 16px; }
 #settings .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pathRow { display: flex; gap: 8px; }
 .pathRow input { flex: 1; min-width: 0; }
@@ -716,7 +740,6 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #codeBox button:not(.primary) { background: var(--field); }
 #confirmForm label { margin-top: 20px; }
 #vaultJob { margin-top: 20px; }
-#settingsClose { margin-top: 32px; }
 #keyHint, #dataHint { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 16px; padding: 12px; background: var(--raised); border-radius: 8px; }
 #keyHint button { background: var(--field); }
 #help, #system { outline: none; } /* get the focus themselves, so they open at the top */
@@ -724,7 +747,6 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #help p, #system p { margin: 4px 0 0; color: var(--second); }
 #help h3, #system h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
 #help a { margin-right: 16px; color: var(--text); }
-#helpClose, #systemClose { margin-top: 24px; }
 #updateCheck, #systemOpen { margin: 12px 8px 0 0; }
 #keys, #system dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 #keys dt, #system dt { font-weight: 500; }
@@ -745,20 +767,52 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   header { gap: 12px; }
   #bench, #viewer[open] { grid-template-columns: minmax(0, 1fr); }
   #viewer[open] { grid-template-rows: none; }
+  #viewer > *, #viewerMore { order: 2; }
   #bigView, #reuseBox, #facts { grid-area: auto; }
+  /* The picture comes first, what can be done with it below */
+  #viewer nav { display: contents; }
+  #viewer #viewerSteps { position: sticky; top: -24px; z-index: 2; order: 0; display: flex; gap: 8px; margin: -24px -24px 0; padding: 12px 24px; background: var(--page); }
+  #close { margin-left: auto; }
+  #viewer :is(#viewerInfo, #bigView) { order: 1; }
+  #viewerMore { display: flex; flex-wrap: wrap; gap: 8px; }
+  #send { margin-left: 0; }
+  #shown, #film { max-height: 60vh; }
   #view { position: static; height: 80vh; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
-  .tool:is([data-tool=face], [data-tool=tune]) > div:not(.wide) { flex-basis: 150px; }
+  .tool[data-tool=face] > div:not(.wide) { flex-basis: 150px; }
+  /* Stays in view while a slider is moved */
+  .tool > #tuneBox { position: sticky; top: var(--head); z-index: 1; flex-basis: 100%; max-width: none; padding: 8px 0; background: var(--page); box-shadow: 8px 0 var(--page), -8px 0 var(--page); }
+  #tuneView { max-height: 40vh; margin: 0 auto; }
+  .tool > #tuneSide { flex: 1 1 100%; }
   #toolGo, #toolKeep { width: 100%; }
 }
 @media (max-width: 640px) {
+  html { --head: 96px; }
+  header { flex-wrap: wrap; align-content: center; gap: 4px 12px; }
+  #tools { margin-left: auto; }
+  #actions { gap: 8px 6px; }
+  #actions button { padding-inline: 8px; }
+  #actions #clear { padding-inline: 4px; }
+  /* A row of its own, first what lies far down the page; it fades out where more follows */
+  #jump { order: 1; flex: 1 0 100%; padding-right: 32px; scroll-padding: 0 40px 0 8px; mask-image: linear-gradient(to left, transparent, #000 40px); }
+  #jump :is([data-to=toolsTitle], [data-to=galleryTitle], [data-to=galleryTitle] + span) { order: -1; }
   .takeRow { grid-template-columns: minmax(0, 1fr); }
   .takeRow p { grid-column: 1; }
   #browserHead { flex-wrap: wrap; }
   #browserInfo { flex-basis: 100%; order: 1; }
   #browserPanes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); gap: 16px; }
   #browserPanes > section:nth-child(n) { padding: 0; border: 0; }
+}
+/* Fingers need more room than a mouse */
+@media (hover: none) {
+  :is(#jump, #tools, .choices, #setupList, #viewer) button, .choices select, summary, .lora .check, label.check { min-height: 40px; }
+  #tools { gap: 0; }
+  #tools button { min-width: 40px; }
+  summary { align-content: center; }
+  .starred button, .explain, #modelHead button { min-width: 36px; min-height: 36px; }
+  #thumbs :is(.delete, .enlarge, .star) { min-width: 40px; min-height: 40px; }
+  #thumbs.trash .enlarge { right: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } #load .alarm { animation: none; } }
 /* Must win over every display rule above */
@@ -794,11 +848,12 @@ document.getElementById("splash").focus();
   <button type="button" data-to="modelHead" title="Alt+2">Modell</button>
   <button type="button" data-to="formatbox" title="Alt+3">Bildformat</button>
   <button type="button" data-to="loraFold" title="Alt+4">LoRAs</button>
+  <span></span>
   <button type="button" data-to="toolsTitle" title="Alt+T">Tools</button>
   <button type="button" data-to="galleryTitle" title="Alt+M">Meine Bilder</button>
-  <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+E)">Explorer</button>
   <span></span>
-  <button type="button" id="catalogOpen" title="Szenenkatalog: fertige Szenen ankreuzen, jede mit passendem Bildformat (Alt+7)">Szenen</button>
+  <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+E)">Explorer</button>
+  <button type="button" id="catalogOpen" title="Fertige Szenen ankreuzen, jede mit passendem Bildformat (Alt+7)">Szenenkatalog</button>
   <button type="button" id="makerOpen" title="Charakter erschaffen: neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur (Alt+8)">Charaktere</button>
   <button type="button" id="cardsOpen" title="Karten gestalten: Grüße und Einladungen mit Schrift im Bild, für jeden Anlass (Alt+9)">Karten</button>
   <button type="button" id="chatOpen" title="Fragen stellen, Texte übersetzen, über Bilder reden, alles auf diesem Rechner (Alt+C)">Chat</button>
@@ -824,7 +879,7 @@ document.getElementById("splash").focus();
   <summary>Zufällig abwechseln (optional)<span id="randomUsed"></span></summary>
   <div id="traits" class="choices" role="group" aria-label="Merkmal hinzufügen"></div>
   <textarea id="random" rows="3" aria-label="Zufällig abwechseln" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
-  <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Varianten.</p>
+  <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Bildern.</p>
   <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildRename" hidden>Umbenennen</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden></div>
   <div id="wildBox" hidden>
     <div id="wildLines" role="group" aria-label="Zeilen dieser Liste"></div>
@@ -839,11 +894,25 @@ document.getElementById("splash").focus();
     <p id="hintsTitle"></p>
     <p id="hintsWhat"></p>
     <div id="hintsTable"></div>
-    <p>Zum Vergleichen „Startwert behalten“ ankreuzen und nur diesen Wert ändern.</p>
+    <p id="hintsTip">Zum Vergleichen „Startwert behalten“ ankreuzen und nur diesen Wert ändern.</p>
     <button type="button" popovertarget="hints" popovertargetaction="hide">Schließen</button>
   </div>
   <label for="style">Stil</label>
   <select id="style" autocomplete="off"><option value="">Kein Stil, nur der Text oben</option><option value="realistic photo, natural light, lifelike skin and materials, fine detail">Foto, realistisch</option><option value="black and white photo, rich contrast, subtle film grain, no color">Schwarz-Weiß-Foto</option><option value="vintage analog film photo, slightly faded colors, soft film grain">Analoges Foto, wie früher</option><option value="cinematic film still, dramatic light, shallow depth of field">Kinofilm</option><option value="oil painting on canvas, visible brush strokes, rich colors">Ölgemälde</option><option value="watercolor painting, soft washes of color, visible paper texture">Aquarell</option><option value="detailed graphite pencil drawing on white paper, fine hatching, no color">Bleistiftzeichnung</option><option value="anime style, clean line art, cel shading, vivid colors">Anime</option><option value="comic book style, bold ink outlines, flat colors, halftone dots">Comic</option><option value="3D animated film style, soft light, rounded shapes, polished render">3D-Animationsfilm</option><option value="pixel art, limited color palette, crisp square pixels">Pixelgrafik</option></select>
+  <div id="shape">
+    <div id="formatbox">
+      <label for="format">Bildformat</label>
+      <select id="format"><option value="">Automatisch: quadratisch</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
+    </div>
+    <div>
+      <label for="size">Bildgröße</label>
+      <select id="size"><option value="0.5">Klein (0,5 Megapixel)</option><option value="1" selected>Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
+    </div>
+    <div>
+      <label for="count">Anzahl Bilder</label>
+      <select id="count" title="Bei mehreren Szenen gilt die Zahl für jede Szene"><option value="1">1 Bild</option><option value="2">2 Bilder</option><option value="3">3 Bilder</option><option value="4">4 Bilder</option><option value="6">6 Bilder</option><option value="8">8 Bilder</option></select>
+    </div>
+  </div>
   <div id="photobox">
     <label for="photo">Foto oder Bild bearbeiten (optional)</label>
     <div class="source"><button type="button" id="photoPick">Aus „Meine Bilder“</button><input type="file" id="photo" accept="image/*"></div>
@@ -914,7 +983,7 @@ document.getElementById("splash").focus();
   </div>
   <div id="modebox">
     <div id="variant">
-    <label for="mode">Variante</label>
+    <label for="mode">Rechenweg</label>
     <select id="mode"><option value="normal">Standard</option><option value="rebalance">Rebalance (dein Workflow)</option></select>
     </div>
     <fieldset id="balance" hidden disabled>
@@ -926,14 +995,6 @@ document.getElementById("splash").focus();
       <input type="number" id="multiplier" value="1" min="0" max="100" step="any" required>
     </fieldset>
   </div>
-  <div id="formatbox">
-    <label for="format">Bildformat</label>
-    <select id="format"><option value="">Automatisch: quadratisch</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
-  </div>
-  <label for="size">Bildgröße</label>
-  <select id="size"><option value="0.5">Klein (0,5 Megapixel)</option><option value="1" selected>Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
-  <label for="count">Anzahl Varianten (bei Szenen: je Szene)</label>
-  <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <div id="lorabox">
     <details id="loraFold" open>
     <summary>LoRAs (mehrere möglich)<span id="loraCount"></span><button type="button" id="loraNone" title="Alle LoRAs abwählen" aria-label="Alle LoRAs abwählen" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></summary>
@@ -1020,9 +1081,9 @@ document.getElementById("splash").focus();
   <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
   <p id="empty">Hier erscheint dein Bild</p>
   <figcaption id="caption"></figcaption>
-  <div id="resultActions"><button type="button" id="again">Nochmal erstellen</button><button type="button" id="keepValue" hidden></button><button type="button" id="discard">In den Papierkorb</button></div>
+  <div id="resultActions"><button type="button" id="openResult" title="Zeigt das Bild groß in „Meine Bilder“. Dort lässt es sich vergrößern, ändern und weitergeben">Öffnen und bearbeiten</button><button type="button" id="again">Nochmal erstellen</button><button type="button" id="keepValue" hidden></button><button type="button" id="discard">In den Papierkorb</button></div>
 </figure>
-<div id="variants" role="group" aria-label="Varianten" hidden></div>
+<div id="variants" role="group" aria-label="Fertige Bilder" hidden></div>
 <button type="button" id="watch" hidden>Zurück zur Vorschau</button>
 <button type="button" id="trainMade" class="primary" hidden>Prüfen und als Trainingsbilder speichern</button>
 <p id="translated" lang="en" hidden></p>
@@ -1090,24 +1151,26 @@ document.getElementById("splash").focus();
     <p id="cropInfo"></p>
   </div>
   <div class="tool" data-tool="tune">
-    <div id="tuneBox" class="wide" hidden><canvas id="tuneView" role="img" aria-label="Vorschau"></canvas></div>
-    <div><label for="tuneLight">Helligkeit</label>
-    <input type="range" id="tuneLight" data-tune="light" min="-100" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneContrast">Kontrast</label>
-    <input type="range" id="tuneContrast" data-tune="contrast" min="-100" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneColor">Sättigung</label>
-    <input type="range" id="tuneColor" data-tune="color" min="-100" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneWarmth">Farbwärme</label>
-    <input type="range" id="tuneWarmth" data-tune="warmth" min="-100" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneSharp">Schärfen</label>
-    <input type="range" id="tuneSharp" data-tune="sharp" min="0" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneSmooth">Glätten</label>
-    <input type="range" id="tuneSmooth" data-tune="smooth" min="0" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneGrain">Filmkorn</label>
-    <input type="range" id="tuneGrain" data-tune="grain" min="0" max="100" value="0" autocomplete="off"></div>
-    <div><label for="tuneEdge">Dunkle Ränder</label>
-    <input type="range" id="tuneEdge" data-tune="edge" min="0" max="100" value="0" autocomplete="off"></div>
-    <div class="wide"><button type="button" id="tuneReset">Zurücksetzen</button></div>
+    <div id="tuneBox" hidden><canvas id="tuneView" role="img" aria-label="Vorschau"></canvas></div>
+    <div id="tuneSide">
+      <div><label for="tuneLight">Helligkeit</label>
+      <input type="range" id="tuneLight" data-tune="light" min="-100" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneContrast">Kontrast</label>
+      <input type="range" id="tuneContrast" data-tune="contrast" min="-100" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneColor">Sättigung</label>
+      <input type="range" id="tuneColor" data-tune="color" min="-100" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneWarmth">Farbwärme</label>
+      <input type="range" id="tuneWarmth" data-tune="warmth" min="-100" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneSharp">Schärfen</label>
+      <input type="range" id="tuneSharp" data-tune="sharp" min="0" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneSmooth">Glätten</label>
+      <input type="range" id="tuneSmooth" data-tune="smooth" min="0" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneGrain">Filmkorn</label>
+      <input type="range" id="tuneGrain" data-tune="grain" min="0" max="100" value="0" autocomplete="off"></div>
+      <div><label for="tuneEdge">Dunkle Ränder</label>
+      <input type="range" id="tuneEdge" data-tune="edge" min="0" max="100" value="0" autocomplete="off"></div>
+      <button type="button" id="tuneReset">Zurücksetzen</button>
+    </div>
   </div>
   <div class="tool" data-tool="convert">
     <div><label for="convertTo">Umwandeln in</label>
@@ -1147,22 +1210,28 @@ document.getElementById("splash").focus();
     <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><label id="folderColorBox" title="Farbe dieses Ordners wählen" hidden>Farbe <input type="color" id="folderColor" list="folderColors" autocomplete="off"></label><datalist id="folderColors"><option value="#e5484d"></option><option value="#f28c28"></option><option value="#e6b800"></option><option value="#3fa34d"></option><option value="#1aa6a6"></option><option value="#3b82f6"></option><option value="#8b5cf6"></option><option value="#e84d9a"></option><option value="#8d6e63"></option></datalist><button type="button" id="folderPlain" hidden>Ohne Farbe</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
-    <div><label for="byModel">Modell</label><select id="byModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
-    <div><label for="byLora">LoRA</label><select id="byLora" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
-    <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
-    <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
-    <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt, in den Angaben und in deinen Kommentaren"></div>
-    <div><label for="byRun">Trainingsbilder</label><select id="byRun" autocomplete="off"><option value="">Egal</option></select></div>
-    <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
+    <div id="filterBar">
+      <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt, in den Angaben und in deinen Kommentaren"></div>
+      <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
+      <button type="button" id="filterMore" aria-expanded="false" aria-controls="filterBox">Filter</button><button type="button" id="filterClear" hidden>Alles zeigen</button>
+    </div>
+    <div id="filterBox" hidden>
+      <div><label for="byModel">Modell</label><select id="byModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
+      <div><label for="byLora">LoRA</label><select id="byLora" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button><option value="">Alle</option></select></div>
+      <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
+      <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
+      <div><label for="byRun">Trainingsbilder</label><select id="byRun" autocomplete="off"><option value="">Egal</option></select></div>
+    </div>
   </div>
   <p id="importInfo" role="status"></p>
   <p id="galleryInfo" role="status"></p>
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="archiveSelected" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="archiveSelected" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
 </details>
 </section>
+<p id="undoInfo" role="status" hidden><span></span><button type="button" id="undoGo" title="Strg+Z">Rückgängig</button></p>
 <dialog id="browser" aria-labelledby="browserTitle">
   <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><p id="browserInfo" role="status"></p><button type="button" id="browserClose">Schließen</button></div>
   <div id="browserPanes">
@@ -1243,11 +1312,16 @@ document.getElementById("splash").focus();
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="archiveShown" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><div id="viewerSteps"><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="close">Schließen</button></div><div id="viewerMore"><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="archiveShown" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashShown"></button><button type="button" id="delete">Datei löschen</button></div></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""><video id="film" aria-label="Video" loop muted playsinline hidden></video></a>
   <p id="storedHint">Dieses Bild liegt im Archiv. Um es zu erweitern, etwas freizustellen oder einen Bereich zu ändern, hole es zuerst zurück.</p>
-  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toVideo" data-key="V" title="Bringt Bewegung in das Bild, 2 oder 5 Sekunden lang" hidden>Video daraus machen</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><button type="button" id="describe" title="Schreibt auf, was auf dem Bild zu sehen ist, zum Beispiel als neuer Prompt">Bild beschreiben</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button>
+    <div class="group" role="group" aria-label="Nachbearbeiten"><h3>Nachbearbeiten</h3><button type="button" id="toTools" data-key="T" title="Dieses Bild unter „Tools“ öffnen">Tools: Helligkeit, Zuschneiden und mehr</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer</button><button type="button" data-factor="4" data-key="4">4× größer</button></div><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button></div>
+    <div class="group" role="group" aria-label="Mit KI ändern"><h3>Mit KI ändern</h3><button type="button" id="editWhole" data-key="B">Ganzes Bild ändern</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="widen" data-key="W" title="An einer oder mehreren Seiten etwas dazumalen lassen">Bild erweitern</button><button type="button" id="toVideo" data-key="V" title="Bringt Bewegung in das Bild, 2 oder 5 Sekunden lang" hidden>Video daraus machen</button></div>
+    <div class="group" role="group" aria-label="Als Vorlage nehmen"><h3>Als Vorlage nehmen</h3><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><button type="button" id="describe" title="Schreibt auf, was auf dem Bild zu sehen ist, zum Beispiel als neuer Prompt">Bild beschreiben</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button></div>
+    <div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div>
+  </div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder vergleichen">
@@ -1386,7 +1460,7 @@ document.getElementById("splash").focus();
   </form>
 </dialog>
 <dialog id="settings" tabindex="-1" aria-labelledby="settingsTitle">
-  <h2 id="settingsTitle">Einstellungen</h2>
+  <div class="windowHead"><h2 id="settingsTitle">Einstellungen</h2><button type="button" id="settingsClose">Schließen</button></div>
   <form id="iniForm">
     <label for="iniBilder">Ordner für fertige Bilder</label>
     <div class="pathRow"><input id="iniBilder" required autocomplete="off" spellcheck="false"><button type="button" class="folderPick" data-field="iniBilder" hidden>Ordner wählen …</button></div>
@@ -1478,7 +1552,6 @@ document.getElementById("splash").focus();
     <div class="buttons"><button class="primary" id="passwordSave">Passwort festlegen</button><button type="button" id="passwordRemove">Passwort entfernen</button></div>
     <p id="passwordInfo" role="status"></p>
   </form>
-  <button type="button" id="settingsClose">Schließen</button>
 </dialog>
 <dialog id="series" aria-labelledby="seriesTitle">
   <h2 id="seriesTitle">Trainingsbilder für LoRA machen</h2>
@@ -1684,9 +1757,9 @@ document.getElementById("splash").focus();
   <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="put toArchive" title="Taste I">Ins Archiv</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button><button type="button" class="versus" title="Zwei markierte Bilder übereinander, mit Schieberegler: links das ältere, rechts das neuere. Sie können auch in verschiedenen Spalten markiert sein (Taste V)">Vergleichen</button></div>
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
-  <h2 id="helpTitle">Hilfe</h2>
+  <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.105.4.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.106.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1711,7 +1784,7 @@ document.getElementById("splash").focus();
     <dt>I</dt><dd>Geöffnetes Bild oder angehakte Bilder ins Archiv verschieben, wenn in den Einstellungen ein Archivordner steht. Geht auch im Explorer</dd>
     <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
     <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
-    <dt>F, E, B, A, W, V, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern, Video daraus machen, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
+    <dt>F, E, B, A, W, V, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, ganzes Bild ändern, Bereich ändern, Bild erweitern, Video daraus machen, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
     <dt>F2, F6, F7, V</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner, zwei markierte Bilder vergleichen. Entf, Strg+A und Strg+Z gehen dort auch, Entf und Strg+Z sogar in der Großansicht</dd>
@@ -1727,10 +1800,9 @@ document.getElementById("splash").focus();
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
   </dl>
   <p id="helpLinks"><a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/README.de.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/mAIndory/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
-  <button type="button" id="helpClose">Schließen</button>
 </dialog>
 <dialog id="system" tabindex="-1" aria-labelledby="systemTitle">
-  <h2 id="systemTitle">Systeminfo</h2>
+  <div class="windowHead"><h2 id="systemTitle">Systeminfo</h2><button type="button" id="systemClose">Schließen</button></div>
   <h3>Computer</h3>
   <dl id="systemList"></dl>
   <h3>Speicherplatz</h3>
@@ -1738,7 +1810,6 @@ document.getElementById("splash").focus();
   <p id="spaceInfo" role="status"></p>
   <h3>Laufwerke</h3>
   <dl id="driveList"></dl>
-  <button type="button" id="systemClose">Schließen</button>
 </dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
   <h2 id="trainTitle">Als Trainingsbilder speichern</h2>
@@ -1817,6 +1888,9 @@ async function attempt(info, action) {
   try { await action(); } catch (err) { $(info).textContent = err.message; } finally { buttons.forEach(x => { x.disabled = false; }); }
 }
 const INI = ["Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo", "GemmaTurbo"];
+let iniBefore = "";
+const iniNow = () => INI.map(name => $("ini" + name).value.trim()).join("\n");
+const leaveSettings = () => iniNow() === iniBefore || confirm(t("Die geänderten Einstellungen sind noch nicht gespeichert. Verwerfen?"));
 let vault = null, vaultWatch = false;
 function showVault() {
   const { available = true, on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
@@ -1875,6 +1949,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   findChatModels().then(listChatModels, () => {});
   showClosing();
   $("privateBox").hidden = !privacy.all.hidden;
+  iniBefore = iniNow();
   $("settings").showModal();
   $("settings").focus();
   $("settings").scrollTop = 0;
@@ -1883,6 +1958,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     for (const name of INI) $("ini" + name).value = values[name] ?? "";
     $("iniBranch").value ||= "main"; // empty means the same
     for (const id of ["iniTurbo", "iniGemmaTurbo"]) $(id).value ||= "aus";
+    iniBefore = iniNow();
     for (const button of document.querySelectorAll(".folderPick")) button.hidden = !values.choose;
     showRestart(values.restart);
     shelf = values.Archiv;
@@ -1901,12 +1977,14 @@ for (const id in CLOSING) $(id).onchange = async () => {
   } catch { $("closeInfo").textContent = t("Das konnte nicht gespeichert werden. Läuft das Programm noch?"); }
   showClosing();
 };
-$("settingsClose").onclick = () => $("settings").close();
+$("settingsClose").onclick = () => { if (leaveSettings()) $("settings").close(); };
+$("settings").oncancel = e => { if (e.target === $("settings") && !leaveSettings()) e.preventDefault(); };
 $("settings").onclose = hideCode;
 $("iniForm").onsubmit = e => {
   e.preventDefault();
   attempt("iniInfo", async () => {
     const values = Object.fromEntries(INI.map(name => [name, $("ini" + name).value.trim()])), { restart = true } = await ask("settings", values); // an older program does not say it
+    iniBefore = Object.values(values).join("\n");
     $("iniInfo").textContent = restart ? t("Gespeichert. Gilt erst nach einem Neustart von mAIndory.") : t("Gespeichert, gilt ab sofort.");
     showRestart(restart);
     if (values.Archiv !== shelf) {
@@ -2503,12 +2581,20 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
   return g;
 }
 
+// What people cannot read stands behind a small symbol, the sentence says what to do
+const rawErrors = new Map();
+function plainError(raw) {
+  if (Object.hasOwn(EN, raw) || told(raw) !== t(raw)) return told(raw);
+  const text = t("Das ging nicht. Versuche es noch einmal und starte mAIndory neu, wenn es wieder passiert.");
+  if (raw) rawErrors.set(text, raw.slice(0, 2000));
+  return text;
+}
 async function api(path, options) {
   let r;
   try { r = await fetch(path, options); } catch { throw Object.assign(new Error(t("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu.")), { offline: true }); }
   // 423: started again after a crash and waits for the start password, so nothing is wrong with what was asked
   if (r.status === 423) throw Object.assign(new Error(told(await r.text())), { offline: true, shut: true });
-  if (!r.ok) throw new Error(t("Fehlermeldung: ") + told(await r.text()).slice(0, 400));
+  if (!r.ok) throw new Error(plainError(await r.text()));
   return r.json();
 }
 
@@ -2770,7 +2856,7 @@ async function run(prompt, job = {}) {
     }
     const err = result.status?.messages?.find(m => m[0] === "execution_error");
     const reason = err?.[1]?.exception_message ?? "", full = /out of memory|allocation on device/i.test(reason) || /OutOfMemory/.test(err?.[1]?.exception_type);
-    throw new Error((prompt.write || prompt.answer ? t("Der Text konnte nicht geschrieben werden. ") : prompt.video ? t("Das Video konnte nicht erstellt werden. ") : t("Das Bild konnte nicht erstellt werden. ")) + (full ? prompt.video ? t("Der Speicher der Grafikkarte reicht nicht. Nimm die Stufe „Vorschau“, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : t("Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : reason));
+    throw new Error((prompt.write || prompt.answer ? t("Der Text konnte nicht geschrieben werden. ") : prompt.video ? t("Das Video konnte nicht erstellt werden. ") : t("Das Bild konnte nicht erstellt werden. ")) + (full ? prompt.video ? t("Der Speicher der Grafikkarte reicht nicht. Nimm die Stufe „Vorschau“, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : t("Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : plainError(reason)));
   }
 }
 
@@ -3103,7 +3189,7 @@ const showEditorTitle = () => {
   $("tagLora").textContent = editsModel ? modelOption(taggedLora).text : shownName(taggedLora);
   $("wordHelp").textContent = t`Schreib im Prompt einfach „${shownName(taggedLora)}“. Ist die LoRA angekreuzt, setzt mAIndory dafür den Rufnamen ein.`;
   const word = fileWords.get(taggedLora);
-  $("triggerHelp").textContent = t`${word ? t`In der Datei steht schon „${word}“. ` : ""}Alle stehen danach zum Anklicken bereit: hier beim „i“ und in „Charaktere“ und „Szenen“.`;
+  $("triggerHelp").textContent = t`${word ? t`In der Datei steht schon „${word}“. ` : ""}Alle stehen danach zum Anklicken bereit: hier beim „i“ und in „Charaktere“ und „Szenenkatalog“.`;
 };
 // The same window for LoRAs and models
 let editsModel = false;
@@ -5510,7 +5596,7 @@ $("toMaker").onclick = async () => {
   sizeLike(width, height);
   showDefaults();
   await openMaker({ ...person, count: 1 }, String(x.sample.seed));
-  $("makerInfo").textContent = [t("Ändere, was anders werden soll, zum Beispiel die Frisur. Die Person wird ähnlich, aber nicht genau gleich. Für genau dasselbe Gesicht nimm in „Meine Bilder“ den Knopf „Bild bearbeiten“."), ...notes].join(" ");
+  $("makerInfo").textContent = [t("Ändere, was anders werden soll, zum Beispiel die Frisur. Die Person wird ähnlich, aber nicht genau gleich. Für genau dasselbe Gesicht nimm in „Meine Bilder“ den Knopf „Ganzes Bild ändern“."), ...notes].join(" ");
 };
 $("makerForm").oninput = e => {
   if (e.target === $("makerSame")) return;
@@ -5831,6 +5917,7 @@ const schedulerHints = family => family === "SDXL" ? [
   [t("Besser nicht"), [["karras exponential", t("Bilder oft matschig")], ["kl_optimal", t("Aufbau gerät leichter schief")], ["ddim_uniform", t("nur für ältere Modelle")], ["linear_quadratic", t("nur für Videomodelle")]]],
 ];
 function showHints(id) {
+  document.body.append($("hints")); // back from a window, see explain
   const family = familyOf($("model").value), done = new Set(), table = document.createElement("table");
   for (const [title, rows] of id === "sampler" ? samplerHints(family) : schedulerHints(family)) {
     const body = document.createElement("tbody");
@@ -5850,7 +5937,45 @@ function showHints(id) {
   $("hintsTitle").textContent = t`${id === "sampler" ? t("Rechenverfahren (Sampler)") : "Scheduler"} für ${$("model").selectedOptions[0].textContent.replace(/ \(.*/, "")}${id === "sampler" && rebalanced() ? t(" mit Rebalance") : ""}`;
   $("hintsWhat").textContent = id === "sampler" ? t("So entsteht das Bild Schritt für Schritt.") : t("So verteilen sich die Schritte auf Aufbau und Details.");
   $("hintsTable").replaceChildren(table);
+  $("hintsTip").hidden = false;
 }
+// Shown on pointing at it, and after a click where there is no mouse
+function explain(title, text, label = t`Was bedeutet das: ${title}`) {
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "explain", title: text, ariaLabel: label, innerHTML: INFO, popoverTargetElement: $("hints") });
+  button.onclick = () => { // runs before the browser opens the popover
+    (button.closest("dialog") ?? document.body).append($("hints")); // from outside an open window nothing can be clicked
+    $("hintsTitle").textContent = title;
+    $("hintsWhat").textContent = text;
+    $("hintsTable").replaceChildren();
+    $("hintsTip").hidden = true;
+  };
+  return button;
+}
+for (const [id, title, text] of [
+  ["setup", "Preset", t("Ein Preset merkt sich Prompt, Modell, LoRAs, Stil und alle Werte unter einem Namen. So holst du alles später auf einmal zurück.")],
+  ["model", t("Modell"), t("Das Modell ist die KI, die das Bild malt. Dieselbe KI gibt es oft in mehreren Dateien, zum Beispiel nvfp4, INT8 oder FP8: Die kleinere braucht weniger Speicher und ist meist schneller, die größere arbeitet genauer.")],
+  ["mode", t("Rechenweg"), t("Rebalance ist eine Erweiterung für Krea 2. Sie ändert, wie stark die einzelnen Schichten des Sprachmodells wirken, das deinen Prompt liest. Standard lässt alles, wie Krea es vorgibt.")],
+  ["seed", t("Startwert (Seed)"), t("Jedes Bild beginnt als zufälliges Rauschen, und diese Zahl legt das Rauschen fest. Dieselbe Zahl mit denselben Einstellungen ergibt wieder dasselbe Bild.")],
+  ["steps", t("Schritte (Steps)"), t("In so vielen Schritten wird aus dem Rauschen ein Bild. Mehr Schritte dauern länger und bringen nur bis zu einem Punkt mehr Details. Voreingestellt ist, was zum Modell passt.")],
+  ["cfg", "CFG", t("So streng hält sich das Bild an den Prompt. Zu hohe Werte machen es hart und übersättigt.")],
+  ["triggerNew", "Trigger Words", t("Wörter, mit denen eine LoRA trainiert wurde. Stehen sie im Prompt, wirkt sie so, wie sie gedacht ist. Welche es sind, steht meist auf der Seite, von der die LoRA kommt.")],
+  ["iniBranch", "main / dev", t("Neue Funktionen kommen zuerst in dev und dürfen dort noch Fehler haben. In main kommen sie, wenn sie erprobt sind.")],
+]) {
+  const label = document.querySelector(`label[for=${id}]`), button = explain(title, text);
+  if (label.parentElement.matches(".starred, #modelHead")) { label.after(button); continue; }
+  const head = Object.assign(document.createElement("div"), { className: "starred" });
+  label.replaceWith(head);
+  head.append(label, button);
+}
+$("loraCount").after(explain("LoRA", t("Eine LoRA ist eine kleine Zusatzdatei für ein Modell. Sie bringt ihm zum Beispiel eine Person, einen Stil oder einen Gegenstand bei. Die Zahl daneben ist ihre Stärke, 1 ist normal.")));
+// The symbol goes with the message, as soon as something else is written there
+const errorLines = new MutationObserver(changes => {
+  for (const line of new Set(changes.map(x => x.target))) {
+    const raw = !line.querySelector(".explain") && [...rawErrors].find(([text]) => line.textContent.includes(text))?.[1];
+    if (raw) line.append(" ", explain(t("Genaue Meldung"), raw, t("Genaue Meldung zeigen")));
+  }
+});
+for (const line of document.querySelectorAll("[role=status], [role=alert], #loraInfo")) errorLines.observe(line, { childList: true });
 for (const id of ["sampler", "scheduler"]) {
   const button = Object.assign(document.createElement("button"), { type: "button", id: id + "Hint", title: t("Was passt zu diesem Modell?"), ariaLabel: t`${id === "sampler" ? t("Rechenverfahren") : "Scheduler"}: Was passt zu diesem Modell?`, innerHTML: INFO, popoverTargetElement: $("hints") });
   button.onclick = () => showHints(id); // runs before the browser opens the popover
@@ -6072,7 +6197,9 @@ $("restore").onclick = () => {
 };
 
 // Clears everything and reads the LoRA folder again, so no page reload is needed
+const isFilled = () => ["scene", "scenes", "random", "negative"].some(id => $(id).value.trim()) || ["photo", "second", "pose"].some(id => $(id).files.length);
 $("clear").onclick = () => {
+  if (isFilled() && !confirm(t("Alles zurücksetzen? Texte, Bilder und Werte im Formular gehen dabei verloren."))) return;
   $("form").reset();
   putAside = null;
   away.chosen = away.instead = "";
@@ -6298,7 +6425,7 @@ async function reuse(x, parts) {
   }
   if (["seed", "steps", "cfg", "sampler", "scheduler", "size"].some(takes)) $("exact").open = true;
   showDefaults();
-  showNotes(t("Einstellungen übernommen.") + (takes("seed") ? t(" Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.") : ""), ...notes);
+  showNotes(t("Einstellungen übernommen.") + (takes("seed") ? t(" Für ein neues Bild den Haken bei „Startwert behalten“ entfernen.") : ""), ...notes);
 }
 
 const whyNoLora = name => `${isOut("loras", name) ? t("Ausgeblendet") : loraRow(name) ? t("Passt nicht zum Modell") : t("Nicht installiert")}: ${shownName(name)}`;
@@ -6371,7 +6498,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   if (x.unsure) add("unsure", "LoRAs", [], undefined, t("Sie sind nur in den Zusatzdaten genannt, ohne Stärke. Kreuze sie bitte im Formular an."));
   else if (!loras.length && chosenLoras().length && !locked) add("loras", "LoRAs", [said(t("Keine. Die LoRAs im Formular werden abgewählt."))]);
   if (!toEdit && (x.duo || own && pairOf())) add("duo", t("Zwei Figuren"), [said(x.duo ? x.duo.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}`).join(", ") : t("Keine. Die Auswahl im Formular wird geleert."))]);
-  if (x.balance || rebalanced()) add("balance", t("Variante"), [said(x.balance ? t`Rebalance, Gesamtregler ${x.balance.multiplier}` : t("Standard, ohne Rebalance"))], undefined, x.balance && locks);
+  if (x.balance || rebalanced()) add("balance", t("Rechenweg"), [said(x.balance ? t`Rebalance, Gesamtregler ${x.balance.multiplier}` : t("Standard, ohne Rebalance"))], undefined, x.balance && locks);
   if (own && !toEdit && (x.vary || $("vary").checked)) add("vary", t("Mehr Abwechslung"), [said(x.vary ? t("An") : t("Aus"))]);
   if (own && x.photo && !x.part && !x.two) add("like", t("Ähnlichkeit zum Bild"), [said(likeName(likeOf(x.strong)) + (x.local ? t(", nur der geänderte Teil") : ""))]);
   if (x.negative) add("negative", t("Nicht zu sehen"), [copy("negative", x.negative)], (y, [text]) => { y.negative = text; });
@@ -6605,7 +6732,7 @@ function editSetup(name) {
     part(t("Zwei Figuren in einem Bild"), figures.length > 0, ...pair.flatMap((y, i) => [row(t`${i ? t("Zweite") : t("Erste")} Figur`, y.file, y.strength), row(t("Kleidung und Aussehen"), y.text)]), row(t("Anordnung"), stand), row(t("Haltung der Puppen"), hold), row(t("So entsteht das Bild"), way)),
     part(t("Bildformat und Anzahl"), true, row(t("Bildformat"), values.format), row(t("Bildgröße"), values.size), row(t("Anzahl"), values.count)),
     part(t("Genaue Werte"), false, row(t("Startwert, leer = Zufall"), seed), row(t("Schritte"), steps), cfgRows[1], row(t("Rechenverfahren"), sampler), row("Scheduler", scheduler), row(t("Breite und Höhe"), Object.assign(values.width, { ariaLabel: t("Breite") }), Object.assign(values.height, { ariaLabel: t("Höhe") })),
-      row(t("Mehr Abwechslung"), vary), cfgRows[0], row(t("Variante"), balance)));
+      row(t("Mehr Abwechslung"), vary), cfgRows[0], row(t("Rechenweg"), balance)));
   fit();
   $("setupPick").replaceChildren(...[...$("setup").options].slice(1).map(o => option(o.text, o.value)));
   $("setupPick").value = $("setupName").value = name;
@@ -6841,7 +6968,7 @@ async function showPicture(i) {
   $("bigView").href = url;
   showEither($("shown"), $("film"), url);
   $("viewer").classList.toggle("film", video);
-  $("shown").alt = name;
+  $("shown").alt = spoken(name);
   $("facts").replaceChildren();
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
@@ -7322,7 +7449,25 @@ async function bringBack(names) {
   const back = !stored.length || (await archivePictures(stored, false)).length > 0;
   return (!thrown.length || await trashPictures(thrown, false, !stored.length)) && back;
 }
+// Above everything, so it is seen in the large view too
+let undoTimer = 0;
+function offerUndo(names, place) {
+  clearTimeout(undoTimer);
+  ($("viewer").open ? $("viewer") : document.body).append($("undoInfo"));
+  $("undoInfo").firstElementChild.textContent = `${plural(names.length, t("Bild"), t("Bilder"))} ${place === "archive" ? t("im Archiv") : t("im Papierkorb")}`;
+  $("undoInfo").hidden = false;
+  const leave = () => { if ($("undoInfo").matches(":hover, :focus-within")) undoTimer = setTimeout(leave, 3000); else $("undoInfo").hidden = true; };
+  undoTimer = setTimeout(leave, 10000);
+}
+const undoable = action => async names => {
+  const done = await action(names), gone = names.filter(awayOf);
+  if (done && gone.length) offerUndo(gone, awayOf(gone[0]));
+  return done;
+};
+const binHere = undoable(putAway), archiveHere = undoable(putInArchive);
+$("undoGo").onclick = () => takeBack();
 async function takeBack() {
+  $("undoInfo").hidden = true;
   let names = [];
   while (binned.length && !names.length) names = binned.pop().filter(x => awayOf(x) && pictures.includes(x));
   if (!names.length) return;
@@ -7341,8 +7486,8 @@ function showBin(bin, remove, away) {
   remove.title = t`In den Papierkorb des PCs (Taste ${away ? t("Entf") : t("Umschalt+Entf")})`;
 }
 const tickedNames = () => ticked().map(x => x.closest("div").dataset.name);
-$("trashSelected").onclick = () => (awayView() ? bringBack : putAway)(tickedNames());
-$("archiveSelected").onclick = () => putInArchive(tickedNames());
+$("trashSelected").onclick = () => (awayView() ? bringBack : binHere)(tickedNames());
+$("archiveSelected").onclick = () => archiveHere(tickedNames());
 // The next one is chosen before, as a picture in the archive has another place in the list
 async function putShown(action) {
   const name = pictures[current], older = neighbour(current, 1), next = pictures[older < 0 ? neighbour(current, -1) : older];
@@ -7351,10 +7496,13 @@ async function putShown(action) {
   $("trashShown").disabled = $("archiveShown").disabled = false;
   if (!done || !$("viewer").open || pictures[current] !== name) return;
   if (pictures.includes(next)) showPicture(pictures.indexOf(next));
-  else $("viewer").close();
+  else {
+    $("viewer").close();
+    document.body.append($("undoInfo"));
+  }
 }
-$("trashShown").onclick = () => putShown(awayOf(pictures[current]) ? bringBack : putAway);
-$("archiveShown").onclick = () => putShown(putInArchive);
+$("trashShown").onclick = () => putShown(awayOf(pictures[current]) ? bringBack : binHere);
+$("archiveShown").onclick = () => putShown(archiveHere);
 $("trashEmpty").onclick = () => removePictures(pictures.filter(x => awayOf(x) === "trash"));
 
 // The large view leaves a picture that is gone: to the next older one, else to a newer one
@@ -8548,7 +8696,20 @@ function jumpTo(to) {
   const target = to === "galleryTitle" ? $("gallery").querySelector("summary") : to === "toolsTitle" ? $("toolsFold").querySelector("summary") : place.id === "loraFold" ? place.querySelector("summary") : $(focusAt[place.id] ?? place.id);
   target.focus({ preventScroll: true });
 }
-for (const button of $("jump").querySelectorAll("[data-to]")) button.onclick = () => jumpTo(button.dataset.to);
+const placeButtons = [...$("jump").querySelectorAll("[data-to]")];
+for (const button of placeButtons) button.onclick = () => jumpTo(button.dataset.to);
+// Marks where one is: the lowest place that has reached the upper third of the window
+function markPlace() {
+  let here = placeButtons[0], lowest = -Infinity;
+  for (const button of placeButtons) {
+    const place = $(button.dataset.to), { top } = place.getBoundingClientRect();
+    if (place.getClientRects().length && top <= innerHeight / 3 && top > lowest) [here, lowest] = [button, top];
+  }
+  for (const button of placeButtons) button.ariaCurrent = button === here ? "true" : null;
+}
+let markFrame = 0;
+addEventListener("scroll", () => { cancelAnimationFrame(markFrame); markFrame = requestAnimationFrame(markPlace); }, { passive: true });
+markPlace();
 // Quick search: title, where it is, what else people call it, id, shortcut. It leads to a place or opens a window, but never starts any work
 const GOALS = [
   ["Prompt", "Formular", t("text beschreibung eingabe"), "scene", "Alt+1"],
@@ -8585,9 +8746,9 @@ const GOALS = [
   [t("Jede Szene mit eigenem Startwert"), "Formular", t("seed unterschiedlich trainingsbilder haltung"), "ownSeeds"],
   [t("Mehr Abwechslung"), "Formular", t("unterschiedlich varianten"), "vary"],
   [t("Was soll nicht zu sehen sein?"), "Formular", t("negativer prompt negative"), "negative"],
-  [t("Variante"), "Formular", "rebalance standard", "mode"],
+  [t("Rechenweg"), "Formular", t("rebalance standard variante"), "mode"],
   [t("Bildgröße"), "Formular", t("megapixel auflösung klein groß"), "size"],
-  [t("Anzahl Varianten"), "Formular", t("mehrere bilder"), "count"],
+  [t("Anzahl Bilder"), "Formular", t("mehrere varianten"), "count"],
   [t("LoRA-Stärken vergleichen"), "Formular", t("testen"), "compare"],
   [t("Zwei Figuren in einem Bild"), "Formular", t("puppen bühne anordnung paar"), "pairFold"],
   [t("Größer machen"), "Tools", t("upscale hochskalieren vergrößern schärfen unscharf"), "big"],
@@ -9360,14 +9521,28 @@ function filterPictures() {
   for (const box of $("thumbs").children) {
     box.hidden = !passes(box.dataset.name);
     nameBin(box.querySelector(".bin"), box.dataset.name);
+    nameBox(box, box.dataset.name);
     // Nothing invisible may be deleted or sent
     const tick = box.querySelector(":checked");
     if (box.hidden && tick) tick.checked = false;
   }
   if (!$("selection").hidden) showSelection();
   countPictures();
+  const active = ["byModel", "byLora", "byFrom", "byTo", "byRun"].filter(id => $(id).value).length;
+  $("filterMore").textContent = active ? `Filter (${active})` : "Filter";
+  $("filterClear").hidden = !filtering();
   if ($("viewer").open) showSteps();
 }
+$("filterMore").onclick = () => {
+  $("filterBox").hidden = !$("filterBox").hidden;
+  $("filterMore").ariaExpanded = String(!$("filterBox").hidden);
+};
+$("filterClear").onclick = () => {
+  for (const id of ["byModel", "byLora", "byFrom", "byTo", "byRun", "byText"]) $(id).value = "";
+  $("byStar").checked = false;
+  filterPictures();
+  $("byText").focus();
+};
 // The list names the runs of all folders, so the pictures are looked for in all of them
 $("byRun").onchange = () => {
   if ($("byRun").value && !awayView()) folder = "all";
@@ -9375,13 +9550,24 @@ $("byRun").onchange = () => {
 };
 $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { const all = pictures.filter(name => awayOf(name) === awayView()).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || !!awayView() || !pictures.some(passes); $("galleryInfo").textContent = folder === "archive" && !(all && filtering()) ? all ? t`${plural(all, t("Bild"), t("Bilder"))} im Archivordner, verschlüsselt. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig.` : emptyArchive() : pictures.length && !filtering() && folder !== "all" ?
-  folder === "trash" ? all ? t("Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig.") : t("Der Papierkorb ist leer.") : pictures.some(passes) ? t("Neueste zuerst.") : folder === "none" ? t("Alle Bilder liegen in Ordnern.") : folder.startsWith("n:") ? t("Alle Bilder liegen in Unterordnern.") : t("Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“.")
+const countPictures = () => { const all = pictures.filter(name => awayOf(name) === awayView()).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || !!awayView() || !pictures.some(passes); $("galleryInfo").textContent = folder === "archive" && !(all && filtering()) ? all ? t`${plural(all, t("Bild"), t("Bilder"))} im Archivordner, verschlüsselt. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht die Datei.` : emptyArchive() : pictures.length && !filtering() && folder !== "all" ?
+  folder === "trash" ? all ? t("Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht die Datei.") : t("Der Papierkorb ist leer.") : pictures.some(passes) ? t("Neueste zuerst.") : folder === "none" ? t("Alle Bilder liegen in Ordnern.") : folder.startsWith("n:") ? t("Alle Bilder liegen in Unterordnern.") : t("Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“.")
   : pictures.length && filtering() ? t`${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? t`${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? t`Alle Bilder liegen im Papierkorb${archived.size ? t(" oder im Archiv") : ""}.` : t("Noch keine Bilder."); };
 // Newest first; each entry ends with " [output]"
 const listPictures = async () => { await knowPrivate(); return (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp|mp4)$/i.test(x) && !isHidden(x)); };
 // In the bin and the archive the same symbol really deletes, after a question
-const nameBin = (bin, name) => { bin.title = awayView() ? t("Endgültig löschen") : t("In den Papierkorb"); bin.ariaLabel = `${name}: ${bin.title}`; };
+const nameBin = (bin, name) => { bin.title = awayView() ? t("Datei löschen") : t("In den Papierkorb"); bin.ariaLabel = `${spoken(name)}: ${bin.title}`; };
+// The beginning of the prompt and the time say more than the name of the file; known once the file has been read
+function spoken(name) {
+  const x = details.get(name), words = x?.prompt.trim().split(/\s+/) ?? [];
+  return words[0] ? words.slice(0, 8).join(" ") + (words.length > 8 ? " …" : "") + (x.when ? `, ${x.when[1]}` : "") : name;
+}
+function nameBox(box, name) {
+  const text = spoken(name), img = box.querySelector(".open img");
+  if (img.alt === text) return;
+  img.alt = text;
+  for (const [part, what] of [[".restore", t(" wiederherstellen")], [".star", t(" als Favorit")], [".enlarge", t(" groß ansehen")], ["[type=checkbox]", t(" auswählen")]]) box.querySelector(part).ariaLabel = text + what;
+}
 function pictureBox(name) {
   const box = document.createElement("div"), button = document.createElement("button"), img = document.createElement("img"), bin = document.createElement("button"), back = document.createElement("button");
   box.dataset.name = name;
@@ -9389,28 +9575,28 @@ function pictureBox(name) {
   button.className = "open";
   // Once something is ticked, a click anywhere on a picture ticks it too
   button.onclick = () => ticked().length ? tick.click() : showPicture(pictures.indexOf(name));
-  Object.assign(bin, { className: "delete bin", onclick: () => awayView() ? removePictures([name]) : putAway([name]) });
+  Object.assign(bin, { className: "delete bin", onclick: () => awayView() ? removePictures([name]) : binHere([name]) });
   nameBin(bin, name);
   box.hidden = !passes(name); // before the details are read, so nothing from the bin shows up meanwhile
-  Object.assign(back, { className: "delete restore", title: t("Wiederherstellen"), ariaLabel: name + t(" wiederherstellen"), onclick: () => bringBack([name]) });
+  Object.assign(back, { className: "delete restore", title: t("Wiederherstellen"), onclick: () => bringBack([name]) });
   back.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
   bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
-  const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: t("Favorit"), ariaLabel: name + t(" als Favorit"), ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
+  const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: t("Favorit"), ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
   star.innerHTML = STAR;
   // Also while others are ticked, when a click on the picture only ticks it
-  const large = Object.assign(document.createElement("button"), { type: "button", className: "enlarge", title: t("Groß ansehen"), ariaLabel: name + t(" groß ansehen"), onclick: () => openZoom(pictureUrl(name), way => {
+  const large = Object.assign(document.createElement("button"), { type: "button", className: "enlarge", title: t("Groß ansehen"), onclick: () => openZoom(pictureUrl(name), way => {
     const all = [...$("thumbs").children].filter(x => !x.hidden).map(x => pictureUrl(x.dataset.name));
     return all[all.indexOf($("zoomed").getAttribute("src")) + way];
   }) });
   large.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
   // lazy must be set before src
   img.loading = "lazy";
-  img.alt = name;
   img.src = smallUrl(name);
   button.append(img);
-  const label = document.createElement("label"), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", ariaLabel: name + t(" auswählen"), onchange: showSelection });
+  const label = document.createElement("label"), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", onchange: showSelection });
   label.append(tick);
   box.append(button, label, bin, back, star, large);
+  nameBox(box, name);
   return box;
 }
 
@@ -9983,14 +10169,30 @@ async function exportAll() {
   $("exportGo").textContent = t("Alle exportieren …");
 }
 $("exportGo").onclick = () => { if (exporting) exporting.stopped = true; else exportAll(); };
-$("explorerOpen").onclick = async () => {
-  const opened = !$("gallery").open;
-  $("explorerOpen").disabled = true;
-  if (opened) await new Promise(done => {
+// Returns whether the pictures could be read
+async function openGallery() {
+  if (!$("gallery").open) await new Promise(done => {
     $("gallery").addEventListener("toggle", done, { once: true });
     $("gallery").open = true;
   });
-  const loaded = await galleryLoaded;
+  return galleryLoaded;
+}
+$("openResult").onclick = async () => {
+  const name = new URL($("link").href).searchParams.get("filename");
+  $("openResult").disabled = true;
+  if (await openGallery() && !pictures.includes(name)) {
+    seen.add(name); // finished, so it need not be seen twice
+    addNewPictures().catch(() => {}); // goes on reading for a while
+    for (let i = 0; i < 50 && !pictures.includes(name); i++) await sleep(100);
+  }
+  $("openResult").disabled = false;
+  if (pictures.includes(name)) showPicture(pictures.indexOf(name));
+  else $("status").textContent = t("Das Bild ist gerade nicht in „Meine Bilder“ zu finden.");
+};
+$("explorerOpen").onclick = async () => {
+  const opened = !$("gallery").open;
+  $("explorerOpen").disabled = true;
+  const loaded = await openGallery();
   $("explorerOpen").disabled = false;
   if (!loaded) return jumpTo("galleryTitle"); // the reason is there
   closeGallery = opened;
@@ -10381,12 +10583,20 @@ async function showTune() {
   $("tuneBox").hidden = false;
 }
 function drawTune() {
+  for (const x of tuneSliders) x.previousElementSibling.value = x.value;
   cancelAnimationFrame(tuneFrame);
   tuneFrame = requestAnimationFrame(() => {
     if (tuneBase) $("tuneView").getContext("2d").putImageData(tuneImage(new ImageData(tuneBase.data.slice(), tuneBase.width, tuneBase.height), tuneValues()), 0, 0);
   });
 }
-for (const x of tuneSliders) x.oninput = drawTune;
+for (const x of tuneSliders) {
+  x.before(document.createElement("output"));
+  x.title = t("Doppelklick stellt den Regler zurück");
+  x.oninput = drawTune;
+  x.ondblclick = () => { x.value = 0; drawTune(); };
+}
+drawTune();
+$("toolForm").addEventListener("reset", () => setTimeout(drawTune)); // the values change after the event
 $("tuneReset").onclick = () => {
   for (const x of tuneSliders) x.value = 0;
   drawTune();
@@ -10683,8 +10893,10 @@ $("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo
 const readSettings = () => [Number($("like").value), $("mode").value, Number($("size").value),
   { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
 const readValues = () => ({ negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value });
+const narrow = matchMedia("(max-width: 1000px)"); // the result lies below the form
 $("form").onsubmit = async e => {
   e.preventDefault();
+  if (narrow.matches) showView(); // progress and every message are there
   const pasted = await importPrompt();
   if (pasted) {
     $("status").textContent = t`${pasted === "taken" ? t("Einstellungen übernommen.") : t("Im Prompt standen noch Werte oder LoRA-Tags, sie sind jetzt entfernt.")} Schau kurz drüber und klick dann noch einmal.`;
@@ -10948,7 +11160,8 @@ async function work() {
   showWaiting();
   $("trainMade").hidden = strangers || $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
   $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (problem.shut ? t(" Oder klick auf „Weitermachen“.") : problem.offline ? t(" Läuft das Programm wieder, klick auf „Weitermachen“.") : t(" Was nicht fertig wurde, bleibt in der Liste. „Weitermachen“ versucht es noch einmal."))
-    : last || film && planned === 1 && t("Fertig. Klick auf das Video für die große Ansicht.") || t`${planned > 1 ? t`Fertig, ${made} von ${planned} Bildern.` : t("Fertig.")} Klick auf das Bild für die volle Größe.`;
+    : last || film && planned === 1 && t("Fertig. Klick auf das Video für die große Ansicht.") || t`${planned > 1 ? t`Fertig, ${made} von ${planned} Bildern.` : t("Fertig.")} ${$("openResult").hidden ? "" : planned > 1 ? t("Die Bilder liegen in „Meine Bilder“. ") : t("Das Bild liegt in „Meine Bilder“. ")}Klick auf das Bild für die volle Größe.`;
+  if (problems.length && narrow.matches && !document.activeElement.matches("input, textarea, select")) showView();
   notify(problems.length ? t("Es gab ein Problem. Schau bitte in mAIndory nach.") : made ? t`${made > 1 ? t`${made} Bilder sind` : film ? t("Das Video ist") : t("Das Bild ist")} fertig.` : "");
   if (problem?.shut) askStart(goOn);
 }
@@ -11126,7 +11339,7 @@ async function showResult(button, { url, seed, note, english, again, replaces, v
     if (done && $("model").value === value.model && slotOf(value.id) === value.slot) { preset(value.id); showDefaults(); }
     if (button.ariaPressed === "true") $("keepValue").textContent = done ? t`Gemerkt: ${value.shown}` : t("Nicht gespeichert. Läuft das Programm noch?");
   };
-  $("discard").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
+  $("discard").hidden = $("openResult").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
 }
 // Puts the picture behind a link into the own bin; returns whether that worked
 async function discard(button, link, status) {

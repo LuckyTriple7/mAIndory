@@ -325,6 +325,7 @@ class Maindory:
         self.page.evaluate("lorasReady")
         self.page.evaluate("samplersReady")
         self.page.wait_for_selector("#splash", state="hidden")
+        self.page.evaluate("$('filterMore').click()")  # folded for people, open for the tests
 
     def clear(self):
         self.page.click("#clear")

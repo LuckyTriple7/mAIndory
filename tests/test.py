@@ -2399,10 +2399,10 @@ def test_tasten():
         one, two, three, four = k.pictures
 
         def shown():
-            return page.evaluate("document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null")
+            return page.evaluate("document.querySelector('#viewer').open ? pictures[current] : null")
 
         def shows(name):
-            page.wait_for_function("name => (document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null) === name", arg=name)
+            page.wait_for_function("name => (document.querySelector('#viewer').open ? pictures[current] : null) === name", arg=name)
 
         def bin_is(*names):
             page.wait_for_function("names => Object.keys(trash.all).sort().join() === names", arg=",".join(sorted(names)))
@@ -2806,10 +2806,10 @@ def loaded(k, model, face, whole, middle, lines, right):
 
 
 def test_hinweise():
-    """The settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
+    """The shape and number come first, the settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
     with maindory() as k:
         page = k.page
-        order = ["model", "exact", "keep", "mode", "format", "size", "count", "loraFold", "pairFold", "actions"]
+        order = ["format", "size", "count", "model", "exact", "keep", "mode", "loraFold", "pairFold", "actions"]
         assert page.evaluate("ids => [...document.querySelectorAll(ids.map(x => '#' + x).join())].map(x => x.id)", order) == order
         page.keyboard.press("Alt+Digit3")
         assert page.evaluate("document.activeElement.id") == "format"
@@ -3621,7 +3621,7 @@ def test_nochmal():
         page.click("#bigView")
         for key, at in (("ArrowRight", 0), ("ArrowRight", 0), ("ArrowLeft", 1), ("ArrowLeft", 2)):
             page.keyboard.press(key)
-            assert large() == names[at] and page.get_attribute("#shown", "alt") == names[at], (key, large())
+            assert large() == names[at] and page.evaluate("pictures[current]") == names[at], (key, large())
         page.click("#zoomClose")
         page.click("#close")
         page.click("#variants button >> nth=2")
@@ -4995,7 +4995,7 @@ def test_schnellsuche():
         assert len(k.jobs) == jobs
         assert not k.page.evaluate("GOALS.filter(x => !(x[1] === 'Tools' && x[3] in TOOLS || document.getElementById(x[3]))).map(x => x[0])")
         assert is_locked(k, png())
-        assert not {"LoRAs", "Variante", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
+        assert not {"LoRAs", "Rechenweg", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
 
 
 def test_aehnlichkeit():
@@ -5512,16 +5512,93 @@ def test_baukasten():
         assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
 
 
+def test_bedienung():
+    """The way from the finished picture on, nothing gets lost unasked, and errors people can read."""
+    with maindory() as k:
+        page = k.page
+        assert page.get_attribute("#jump [aria-current]", "data-to") == "scene"
+        # Reset asks as soon as something would be lost
+        page.fill("#scene", "Ein Baum am See")
+        page.evaluate("() => { window.asked = 0; window.confirm = () => { asked++; return false; }; }")
+        page.click("#clear")
+        assert k.value("#scene") == "Ein Baum am See" and page.evaluate("asked") == 1
+        # A preview is not kept, a picture opens in "Meine Bilder"
+        page.click("#tryout")
+        k.wait_text("#status", "Fertig")
+        assert page.is_hidden("#openResult") and "Meine Bilder" not in k.text("#status")
+        k.create()
+        assert "liegt in „Meine Bilder“" in k.text("#status")
+        page.click("#openResult")
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.evaluate("pictures[current]") == list(k.pictures)[-1] and page.evaluate("$('gallery').open")
+        page.click("#close")
+        # With "Meine Bilder" already open the new one is there at once too
+        k.create("Ein Haus im Wald")
+        page.click("#openResult")
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.evaluate("pictures[current]") == list(k.pictures)[-1] and len(k.pictures) == 2
+        # Into the bin and back
+        page.click("#trashShown")
+        page.wait_for_selector("#viewer #undoInfo:not([hidden])")
+        page.click("#undoGo")
+        page.wait_for_function("!Object.keys(trash.all).length && $('undoInfo').hidden")
+        page.click("#close")
+        page.wait_for_function("$('thumbs').querySelector('img').alt.startsWith('Ein Haus im Wald, ')")
+        page.click("#thumbs .bin >> nth=0")
+        page.wait_for_selector("body > #undoInfo:not([hidden])")
+        page.keyboard.press("Control+z")
+        page.wait_for_function("!Object.keys(trash.all).length && $('undoInfo').hidden")
+        # Filters are folded, but say that they are on
+        page.select_option("#byModel", index=1)
+        page.click("#filterMore")
+        assert page.is_hidden("#byModel") and k.text("#filterMore") == "Filter (1)"
+        page.click("#filterClear")
+        assert k.value("#byModel") == "" and page.is_hidden("#filterClear")
+        # Settings that were changed are not dropped unasked, neither by the button nor by Esc
+        page.click("#settingsOpen")
+        page.wait_for_function("$('iniBilder').value && iniBefore === iniNow()")
+        page.fill("#iniArchiv", "X:\\Neu")
+        page.click("#settingsClose")
+        page.keyboard.press("Escape")
+        assert page.is_visible("#settings") and page.evaluate("asked") == 3
+        page.evaluate("window.confirm = () => true")
+        page.click("#settingsClose")
+        assert page.is_hidden("#settings")
+        # A word explained inside a window, then again on the page
+        page.click("#settingsOpen")
+        page.click("label[for=iniBranch] + .explain")
+        assert page.is_visible("#settings #hints") and "dev" in k.text("#hintsWhat")
+        page.click("#hints button")
+        page.click("#settingsClose")
+        page.evaluate("$('exact').open = true")
+        page.click("#samplerHint")
+        assert page.is_visible("#hints") and page.is_visible("#hintsTip")
+        page.click("#hints button")
+        # What nobody can read only stands behind the symbol, what the program says itself stays
+        assert page.evaluate("plainError('Das Passwort stimmt nicht.')") == "Das Passwort stimmt nicht."
+        page.evaluate("$('status').textContent = plainError('TypeError: xyz')")
+        page.click("#status .explain")
+        assert "TypeError" not in k.text("#status") and k.text("#hintsWhat") == "TypeError: xyz"
+        page.click("#hints button")
+        # On a phone the progress comes into view
+        page.set_viewport_size({"width": 390, "height": 800})
+        page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+        page.click("#go")
+        page.wait_for_function("() => { const r = $('status').getBoundingClientRect(); return r.top > 90 && r.bottom < innerHeight; }")
+        page.wait_for_function("!working")
+        assert not k.errors, k.errors
+
+
 def test_kopfleiste():
     with maindory() as k:
         page = k.page
-        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-5:] == ["Meine Bilder", "Explorer", "Szenen", "Charaktere", "Chat"]
+        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-7:] == ["Tools", "Meine Bilder", "Explorer", "Szenenkatalog", "Charaktere", "Karten", "Chat"]
         for key, window in (("Digit7", "catalog"), ("Digit8", "maker"), ("e", "explorer")):
             page.keyboard.press(f"Alt+{key}")
             page.wait_for_selector(f"#{window}[open]")
             page.click(f"#{window}Close")
         page.wait_for_function("!document.querySelector('#gallery').open")  # the explorer closes it a moment later
-        for key in ("Digit6", "Digit9"):
+        for key in ("Digit6",):
             page.keyboard.press(f"Alt+{key}")
         assert not page.evaluate("document.querySelector('#gallery').open || document.querySelector('#explorer').open"), "letters instead"
         page.keyboard.press("Alt+m")

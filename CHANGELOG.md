@@ -2,6 +2,32 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.106.0.0] - 2026-12-31
+### Fertiges Bild
+- Neu: **Öffnen und bearbeiten** unter dem fertigen Bild zeigt es gleich groß in „Meine Bilder“. Die Meldung sagt jetzt auch, dass es dort liegt.
+- Geändert: Im geöffneten Bild sind die Knöpfe geordnet: **Nachbearbeiten**, **Mit KI ändern** und **Als Vorlage nehmen**. **Tools** steht jetzt dort.
+- Geändert: „Bild bearbeiten“ heißt dort **Ganzes Bild ändern**, passend zu **Bereich ändern**.
+
+### Formular
+- Geändert: Bildformat, Bildgröße und Anzahl stehen zusammen gleich unter dem Stil. „Variante“ heißt **Rechenweg**, „Anzahl Varianten“ heißt **Anzahl Bilder**.
+- Neu: Ein kleines „i“ erklärt Preset, Modell, LoRA, Rechenweg, Startwert, Schritte, CFG, Trigger Words sowie main und dev, beim Zeigen mit der Maus oder beim Anklicken.
+- Geändert: **Zurücksetzen** fragt nach, wenn Texte oder Bilder verloren gingen, und ist weniger auffällig.
+
+### Meine Bilder
+- Neu: Nach „In den Papierkorb“ und „Ins Archiv“ erscheint zehn Sekunden lang **Rückgängig**.
+- Geändert: Suche und Favoriten sind immer zu sehen, alles andere öffnet der Knopf **Filter**. **Alles zeigen** hebt die Filter auf.
+- Geändert: „Löschen“ im geöffneten Bild heißt **Datei löschen** und ist damit nicht mehr mit dem Papierkorb zu verwechseln.
+- Geändert: Vorleseprogramme nennen den Anfang des Prompts und das Datum statt des Dateinamens.
+
+### Tools
+- Geändert: Bei **Bild anpassen** steht das Bild links und die Regler rechts daneben, jeder mit seinem Wert. Ein Doppelklick stellt einen Regler zurück.
+
+### Oberfläche
+- Geändert: Die Leiste oben trennt Formular, Tools und Bilder sowie Fenster und zeigt, wo man gerade ist. „Szenen“ heißt dort **Szenenkatalog**.
+- Geändert: In Einstellungen, Hilfe und Systeminfo bleibt **Schließen** immer sichtbar. Geänderte Einstellungen gehen beim Schließen nicht mehr ohne Nachfrage verloren.
+- Geändert: Bei unbekannten Fehlern steht ein verständlicher Satz da, die genaue Meldung zeigt das „i“ daneben.
+- Geändert: Am Handy springt die Seite beim Erstellen zum Fortschritt, die Leiste hat eine eigene Zeile, das geöffnete Bild steht vor den Knöpfen, und alles lässt sich leichter antippen.
+
 ## [0.105.4.0] - 2026-12-31
 ### Tools
 - Neu: **Alt+T** springt zu den Tools, Alt+5 geht weiterhin.
