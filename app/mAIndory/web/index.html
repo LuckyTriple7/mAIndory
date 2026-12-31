@@ -150,6 +150,8 @@ meter::-webkit-meter-bar { display: block; height: 4px; background: var(--raised
 meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 2px; }
 meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 #load { margin-top: 12px; }
+#load button { min-height: 0; padding: 0; font: inherit; color: inherit; text-align: left; background: none; border-radius: 0; }
+#load button:not(.high):hover { color: var(--text); }
 #machine[open] #machineWarn { display: none; }
 #machineWarn span { margin-left: 12px; }
 :is(#load, #machineWarn) .high { --accent: var(--bad); color: var(--accent); font-weight: 600; }
@@ -181,7 +183,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
-#help, #system, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+#help, #system, #programs, #hints { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 #hints::backdrop { background: #0009; }
 #hints { width: min(600px, calc(100% - 32px)); }
 #hints p { white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 16px; font-size: 13px; color: var(--second); }
@@ -758,9 +760,9 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #vaultJob { margin-top: 20px; }
 #keyHint, #dataHint { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 16px; padding: 12px; background: var(--raised); border-radius: 8px; }
 #keyHint button { background: var(--field); }
-#help, #system { outline: none; } /* get the focus themselves, so they open at the top */
+#help, #system, #programs { outline: none; } /* get the focus themselves, so they open at the top */
 #logo { display: block; width: 100%; height: auto; margin: 16px 0; padding: 16px; border-radius: 12px; background: #fff; } /* white in both themes, the dark letters need it */
-#help p, #system p { margin: 4px 0 0; color: var(--second); }
+#help p, #system p, #programs p { margin: 4px 0 0; color: var(--second); }
 #help h3, #system h3 { margin: 24px 0 8px; }
 #help a { margin-right: 16px; color: var(--text); }
 #updateCheck, #systemOpen { margin: 12px 8px 0 0; }
@@ -769,6 +771,16 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #keys dd, #system dd { margin: 0; color: var(--second); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 #system #spaceList { grid-template-columns: minmax(0, 1fr) max-content max-content; }
 #spaceList dd { text-align: right; }
+#programs { width: min(640px, calc(100% - 32px)); font-variant-numeric: tabular-nums; }
+#programs table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+#programs :is(th, td) { padding: 6px 0 6px 16px; text-align: right; white-space: nowrap; }
+#programs :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#programs th { padding-block: 0; border-bottom: 1px solid var(--hair); }
+#programs th button { min-height: 32px; padding: 4px 0; font-size: 13px; color: var(--second); background: none; }
+#programs th[aria-sort] button, #programs th button:hover { color: var(--text); }
+#programs th[aria-sort=descending] button::after { content: " ↓"; }
+#programs th[aria-sort=ascending] button::after { content: " ↑"; }
+#programs .other { color: var(--second); }
 .facts { margin: 0; }
 .facts dd button { display: block; min-height: 32px; margin-top: 8px; padding: 4px 12px; font-size: 13px; }
 .facts dt { font-size: 13px; color: var(--second); }
@@ -1806,7 +1818,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.110.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.111.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1857,6 +1869,14 @@ document.getElementById("splash").focus();
   <p id="spaceInfo" role="status"></p>
   <h3>Laufwerke</h3>
   <dl id="driveList"></dl>
+</dialog>
+<dialog id="programs" tabindex="-1" aria-labelledby="programsTitle">
+  <div class="windowHead"><h2 id="programsTitle">Programme</h2><button type="button" id="programsClose">Schließen</button></div>
+  <p id="programsInfo"></p>
+  <table>
+    <thead><tr><th><button type="button" data-by="name">Programm</button></th><th><button type="button" data-by="ram">RAM</button></th><th><button type="button" data-by="share">RAM %</button></th><th><button type="button" data-by="cpu">CPU %</button></th></tr></thead>
+    <tbody id="programsList"></tbody>
+  </table>
 </dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
   <h2 id="trainTitle">Als Trainingsbilder speichern</h2>
@@ -2174,10 +2194,11 @@ $("updateCheck").onclick = async () => {
 };
 $("helpClose").onclick = () => $("help").close();
 const inGb = bytes => (bytes / 2 ** 30).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); // counted as Windows does
+const inSize = bytes => bytes < 2 ** 30 ? `${Math.ceil(bytes / 2 ** 20)} MB` : `${inGb(bytes)} GB`;
 const SPACE = { pictures: t("Meine Bilder, auch im Papierkorb"), archive: t("Archiv"), training: t("Trainingsbilder"), models: t("Modelle"), loras: "LoRAs", encoders: t("Textencoder und VAE"), others: t("Weitere Modelle"), uploads: t("Hochgeladenes und Zwischenbilder"), program: t("Programm (ComfyUI, Python)") };
 $("systemOpen").onclick = async () => {
   const fill = (id, rows) => $(id).replaceChildren(...rows.filter(([, value]) => value).flatMap(row => row.map((text, i) => Object.assign(document.createElement(i ? "dd" : "dt"), { textContent: text }))));
-  const size = bytes => bytes < 2 ** 30 ? `${Math.ceil(bytes / 2 ** 20)} MB` : `${inGb(bytes)} GB`, files = n => `${n.toLocaleString(LOCALE)} ${n === 1 ? t("Datei") : t("Dateien")}`;
+  const size = inSize, files = n => `${n.toLocaleString(LOCALE)} ${n === 1 ? t("Datei") : t("Dateien")}`;
   for (const id of ["systemList", "spaceList", "driveList"]) $(id).replaceChildren();
   $("spaceInfo").textContent = t("Wird gezählt …");
   $("system").showModal();
@@ -2199,6 +2220,55 @@ $("systemOpen").onclick = async () => {
   }
 };
 $("systemClose").onclick = () => $("system").close();
+
+// Every program with its share of the RAM and the CPU, and the memory that belongs to none
+const OTHERS = { graphics: t("Grafikspeicher im RAM"), kernel: t("Windows-Kern und Treiber"), rest: t("Gemeinsam genutzt und Sonstiges") };
+let usage, sortedBy, upwards, usageRound = 0;
+function showPrograms() {
+  for (const x of $("programs").querySelectorAll("th")) {
+    if (x.firstChild.dataset.by === sortedBy) x.ariaSort = upwards ? "ascending" : "descending";
+    else x.removeAttribute("aria-sort");
+  }
+  if (!usage) return;
+  const percent = x => x.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const rows = [...usage.programs.map(([name, count, ram, cpu]) => ({ name: count > 1 ? `${name} (${count})` : name, ram, cpu })),
+    ...Object.entries(usage.others).map(([id, ram]) => ({ name: OTHERS[id], ram, cpu: -1, other: true }))];
+  const by = sortedBy === "share" ? "ram" : sortedBy;
+  rows.sort((a, b) => (by === "name" ? a.name.localeCompare(b.name, LOCALE) : a[by] - b[by] || a.ram - b.ram) * (upwards ? 1 : -1));
+  $("programsInfo").textContent = `RAM ${t`${inGb(usage.used)} von ${inGb(usage.total)} GB`} · CPU ${percent(usage.programs.reduce((all, x) => all + x[3], 0))} %`;
+  const at = $("programs").scrollTop;
+  $("programsList").replaceChildren(...rows.map(({ name, ram, cpu, other }) => {
+    const row = document.createElement("tr");
+    if (other) row.className = "other";
+    row.append(...[name, inSize(ram), percent(ram / usage.total * 100), other ? "" : percent(cpu)].map(text => Object.assign(document.createElement("td"), { textContent: text })));
+    return row;
+  }));
+  $("programs").scrollTop = at;
+}
+async function openPrograms(by) {
+  [sortedBy, upwards, usage] = [by, false, null];
+  $("programsList").replaceChildren();
+  $("programsInfo").textContent = t("Wird gezählt …");
+  showPrograms();
+  $("programs").showModal();
+  $("programs").focus();
+  for (const round = ++usageRound; $("programs").open && round === usageRound; await new Promise(done => setTimeout(done, 1500))) {
+    if (document.hidden) continue;
+    try {
+      const found = await api("/api/mAIndory/programs"); // measures for a second
+      if (round !== usageRound) return;
+      usage = found;
+      showPrograms();
+    } catch { $("programsInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken."); }
+  }
+}
+$("programs").querySelector("thead").onclick = e => {
+  const by = e.target.dataset.by;
+  if (!by) return;
+  [upwards, sortedBy] = [by === sortedBy ? !upwards : by === "name", by]; // names from A, numbers from the largest
+  showPrograms();
+};
+$("programsClose").onclick = () => $("programs").close();
 showTheme();
 
 // Scales a shape to the chosen megapixels, with sides divisible by 16.
@@ -6337,24 +6407,29 @@ async function showLoad() {
     try {
       const x = await api("/api/mAIndory/load");
       const rows = [["CPU", x.cpu, x.cpu_temp], ["GPU", x.gpu, x.gpu_temp], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
+      const focused = $("load").contains(document.activeElement) && document.activeElement.dataset.by;
       $("load").replaceChildren(...rows.map(([name, value, heat]) => {
-        const label = document.createElement("span"), meter = document.createElement("meter"), memory = Array.isArray(value);
+        const by = { CPU: "cpu", RAM: "ram" }[name], label = document.createElement(by ? "button" : "span"), meter = document.createElement("meter"), memory = Array.isArray(value);
         meter.max = memory ? value[1] : 100;
         meter.value = memory ? value[0] : value;
         const warmth = document.createElement("span");
         warmth.textContent = heat ? ` · ${Math.round(heat)} °C` : "";
         label.append(`${name} ${memory ? t`${inGb(value[0])} von ${inGb(value[1])} GB` : Math.round(value) + " %"}`, warmth, meter);
+        if (by) {
+          Object.assign(label, { type: "button", title: t("Doppelklick: alle Programme") }).dataset.by = by;
+        }
         const warn = (place, amount, high, alarm, title) => {
           if (!(amount > high)) return; // also without a value
           place.className = amount > alarm ? "high alarm" : "high";
           label.title = title;
         };
-        if (name === "RAM") warn(label, value[0] / value[1] * 100, 90, 95, t("Der Arbeitsspeicher ist fast voll. Wird der Rechner träge, schließ andere Programme."));
+        if (name === "RAM") warn(label, value[0] / value[1] * 100, 90, 95, t("Der Arbeitsspeicher ist fast voll. Wird der Rechner träge, schließ andere Programme. Ein Doppelklick auf RAM zeigt, welche viel brauchen."));
         if (name === "GPU") warn(warmth, Math.round(heat), 80, 84, t("Die Grafikkarte ist sehr warm."));
-        if (heat && name === "CPU") label.title = t("Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.");
+        if (heat && name === "CPU") label.title += "\n" + t("Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.");
         meter.ariaLabel = name;
         return label;
       }));
+      if (focused) $("load").querySelector(`[data-by=${focused}]`)?.focus({ preventScroll: true });
       $("load").hidden = false;
       // What is wrong is also seen while the rest is folded
       $("machineWarn").replaceChildren(...[...$("load").querySelectorAll(".high")].map(x => Object.assign(document.createElement("span"), { className: x.className, title: x.title || x.parentElement.title, textContent: (x.matches("span span") ? "GPU" : "") + x.textContent })));
@@ -6363,6 +6438,11 @@ async function showLoad() {
   setTimeout(showLoad, 3000);
 }
 showLoad();
+// On the box, as the row under the pointer may be a new one at the second click. Fingers and the keyboard have no double click
+$("load").ondblclick = $("load").onclick = e => {
+  const by = e.target.closest("button")?.dataset.by;
+  if (by && !$("programs").open && (e.type === "dblclick" || !e.detail || e.pointerType === "touch")) openPrograms(by);
+};
 $("machine").open = !!localStorage.machine;
 $("machine").firstElementChild.onclick = () => { localStorage.machine = $("machine").open ? "" : "1"; }; // before it opens or closes
 

@@ -6612,6 +6612,39 @@ def test_systeminfo():
         k.errors.clear()  # the browser itself reports the 404
 
 
+def test_programme():
+    """A double click on RAM or CPU lists all programs; every column sorts. On this computer the parts add up to what is in use."""
+    with maindory() as k:
+        page = k.page
+        first = lambda: page.eval_on_selector_all("#programsList tr", "all => all.map(x => x.firstChild.textContent)")
+        page.click("#machine summary")
+        page.click("#load [data-by=ram]")
+        assert page.is_hidden("#programs"), "one click is not enough"
+        page.wait_for_timeout(600)
+        page.dblclick("#load [data-by=ram]")
+        k.wait_text("#programsInfo", "RAM 10,0 von 20,0 GB · CPU 31,8 %")
+        assert first() == ["browser.exe (12)", "mAIndory", "Gemeinsam genutzt und Sonstiges", "Grafikspeicher im RAM", "Zip.exe"], first()
+        assert page.locator("#programsList tr").first.locator("td").all_inner_texts() == ["browser.exe (12)", "5,0 GB", "25,0", "0,3"]
+        page.click("#programs [data-by=cpu]")
+        assert first()[:3] == ["Zip.exe", "mAIndory", "browser.exe (12)"] and page.get_attribute("#programs th:last-child", "aria-sort") == "descending"
+        page.click("#programs [data-by=cpu]")
+        assert first()[-1] == "Zip.exe" and page.get_attribute("#programs th:last-child", "aria-sort") == "ascending"
+        page.click("#programs [data-by=name]")
+        assert first()[0] == "browser.exe (12)" and first()[-1] == "Zip.exe" and page.locator("#programs [aria-sort]").count() == 1
+        k.programs["programs"].append(["Neu.exe", 1, 2**30, 0])
+        page.wait_for_function("document.querySelector('#programsList').textContent.includes('Neu.exe')")
+        page.click("#programsClose")
+        page.focus("#load [data-by=cpu]")
+        page.wait_for_timeout(3500)  # the rows are built anew meanwhile
+        page.keyboard.press("Enter")
+        page.wait_for_function("document.querySelector('#programsList').firstChild?.textContent.startsWith('Zip.exe')")
+    sys.path.insert(0, str(APP))
+    import prozesse
+    found = prozesse.usage(.2)
+    parts = sum(x[2] for x in found["programs"]) + sum(found["others"].values())
+    assert abs(parts - found["used"]) < 2**20 and len(found["programs"]) > 20 and any(x[0] == "mAIndory" for x in found["programs"]), found
+
+
 def test_tresor():
     from tresor_test import check
     check()
@@ -6797,8 +6830,8 @@ def test_englisch():
             assert not missing, (name, missing)
         assert page.evaluate("[document.documentElement.lang, t`${1} Bilder ${2}`, t('gibt es nicht')]") == ["en", "2 1 pictures", "gibt es nicht"]
         assert k.text("#go") == "Create picture" and [page.get_attribute(x, "href").rsplit("/", 1)[1] for x in ("#missingKrea a", "#helpLinks a")] == ["README.md#models", "README.md"]
-        for name in ("settings", "catalog", "maker", "cards", "chat", "explorer", "browser", "setup", "groups", "help", "system"):
-            page.evaluate("name => document.getElementById(name + 'Open').click()", name)
+        for name in ("settings", "catalog", "maker", "cards", "chat", "explorer", "browser", "setup", "groups", "help", "system", "programs"):
+            page.evaluate("name => name === 'programs' ? void openPrograms('ram') : document.getElementById(name + 'Open').click()", name)
             page.wait_for_timeout(300)
             left = page.evaluate(german)
             assert not left, (name, left)

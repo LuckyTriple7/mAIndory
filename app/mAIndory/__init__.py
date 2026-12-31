@@ -15,7 +15,6 @@ import sys
 import tempfile
 import threading
 import zlib
-from ctypes import wintypes
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
@@ -27,7 +26,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz, erkennung, schutz, stellen
+from . import absturz, erkennung, prozesse, schutz, stellen
 from .family import detect_file
 from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
@@ -98,22 +97,7 @@ async def get_families(request):
     return web.json_response(await asyncio.to_thread(families))
 
 
-class CounterValue(ctypes.Structure):
-    """PDH_FMT_COUNTERVALUE of the Windows API, read as a double."""
-    _fields_ = [("status", wintypes.DWORD), ("value", ctypes.c_double)]
-
-
-class CounterItem(ctypes.Structure):
-    """PDH_FMT_COUNTERVALUE_ITEM_W of the Windows API."""
-    _fields_ = [("name", wintypes.LPWSTR), ("counter", CounterValue)]
-
-
-sensors, sensor_query = wintypes.HANDLE(), wintypes.HANDLE()
-try:
-    ctypes.windll.pdh.PdhOpenQueryW(None, None, ctypes.byref(sensor_query))
-    ctypes.windll.pdh.PdhAddEnglishCounterW(sensor_query, r"\Thermal Zone Information(*)\High Precision Temperature", None, ctypes.byref(sensors))
-except (AttributeError, OSError):
-    pass  # the page leaves the temperature out
+sensors = prozesse.Counters(r"\Thermal Zone Information(*)\High Precision Temperature")
 
 
 def board_temperature():
@@ -122,16 +106,7 @@ def board_temperature():
         known = psutil.sensors_temperatures()
         name = next((x for x in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if known.get(x)), None)
         return max(x.current for x in known[name]) if name else None
-    if not sensors:
-        return None
-    pdh, size, count = ctypes.windll.pdh, wintypes.DWORD(0), wintypes.DWORD(0)
-    pdh.PdhCollectQueryData(sensor_query)
-    pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), None)
-    data = ctypes.create_string_buffer(size.value)
-    if not size.value or pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), data):
-        return None
-    items = ctypes.cast(data, ctypes.POINTER(CounterItem))
-    found = [items[i].counter.value / 10 - 273.15 for i in range(count.value) if not items[i].counter.status]
+    found = [x / 10 - 273.15 for x in sensors.read()[0]]
     return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
 
 
@@ -674,6 +649,11 @@ psutil.cpu_percent()  # the first call only starts the measurement
 async def get_load(request):
     # psutil measures per thread since that thread's last call, so not in the changing worker threads
     return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
+
+
+@PromptServer.instance.routes.get("/mAIndory/programs")
+async def get_programs(request):
+    return web.json_response(await asyncio.to_thread(prozesse.usage))
 
 
 def processor():

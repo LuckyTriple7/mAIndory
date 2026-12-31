@@ -69,6 +69,7 @@ class Maindory:
         self.archive_error = ""
         self.restart, self.choose, self.chosen = False, True, ""  # chosen: the folder someone picks in the window of Windows
         self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
+        self.programs = {"used": 10 * 2**30, "total": 20 * 2**30, "programs": [["mAIndory", 1, 2**31, 1.5], ["browser.exe", 12, 5 * 2**30, 0.25], ["Zip.exe", 1, 2**20, 30]], "others": {"graphics": 2**30, "rest": 2**31}}
         self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
         self.moves = []  # what the next questions about a moving file are answered with
@@ -115,6 +116,8 @@ class Maindory:
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
             return reply(self.load)
+        if path == "/mAIndory/programs":
+            return reply(self.programs)
         if path == "/mAIndory/detect":
             if request.method == "GET":
                 return reply({"ready": "ai_detection" not in self.missing})

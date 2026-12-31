@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.110.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.111.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -273,7 +273,7 @@ Steht der Cursor in einem Textfeld, schreiben die Buchstaben ganz normal. Im Pap
 
 Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und Passwort. **Modell beim Start** legt fest, womit mAIndory beim Öffnen, beim Neuladen der Seite und nach **Zurücksetzen** beginnt. Das Fragezeichen öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Dort zeigt **Systeminfo** Grafikkarte, Treiber, Prozessor und Arbeitsspeicher und wie viel Platz Bilder, Modelle, LoRAs und das Programm belegen. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
-Unter dem Bild zeigt **Auslastung und Speicher** aufgeklappt Auslastung und Temperatur. Warnungen stehen auch zugeklappt daneben. Ist der RAM zu mehr als 90 % voll, wird sein Balken rot, über 95 % blinkt er. Die Temperatur der Grafikkarte wird über 80 °C rot und blinkt ab 85 °C. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe. **Speicher freigeben** leert VRAM und RAM. Mit dem Häkchen **Speicher vor jedem neuen Auftrag freigeben** im Zahnrad geschieht das von selbst, bei mehreren Bildern nur einmal am Anfang. Das erste Bild dauert dann etwas länger, weil das Modell neu geladen wird.
+Unter dem Bild zeigt **Auslastung und Speicher** aufgeklappt Auslastung und Temperatur. Warnungen stehen auch zugeklappt daneben. Ist der RAM zu mehr als 90 % voll, wird sein Balken rot, über 95 % blinkt er. Die Temperatur der Grafikkarte wird über 80 °C rot und blinkt ab 85 °C. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe. Ein Doppelklick auf **RAM** oder **CPU** zeigt alle Programme mit ihrem Anteil, auch die von Windows. Ein Klick auf eine Spalte sortiert danach. Hinter einem Namen steht, aus wie vielen Prozessen das Programm besteht. Die grauen Zeilen sind Speicher, der keinem Programm allein gehört. **Speicher freigeben** leert VRAM und RAM. Mit dem Häkchen **Speicher vor jedem neuen Auftrag freigeben** im Zahnrad geschieht das von selbst, bei mehreren Bildern nur einmal am Anfang. Das erste Bild dauert dann etwas länger, weil das Modell neu geladen wird.
 
 Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner aus `mAIndory.ini`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
 

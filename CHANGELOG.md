@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.111.0.0] - 2026-12-31
+### Auslastung und Speicher
+- Neu: Ein Doppelklick auf **RAM** oder **CPU** zeigt alle Programme mit ihrem Verbrauch in MB oder GB und in Prozent, auch die von Windows. Ein Klick auf eine Spalte sortiert. Eigene Zeilen zeigen den Speicher, der keinem Programm allein gehört, zum Beispiel für Grafik, Windows-Kern und Treiber.
+
 ## [0.110.0.0] - 2026-12-31
 ### Installation
 - Neu: AMD-Grafikkarten unter Windows 11 als Testfassung. Der Installer erkennt die Karte und lädt das passende ComfyUI. Ein vorhandenes AMD-Paket benutzt er weiter. Mit einer echten AMD-Karte ist das noch nicht geprüft.
