@@ -3098,6 +3098,7 @@ def test_preset_kategorien():
         page.wait_for_function("privacy.all.hidden && !$('scene').value")
         assert heads() == ["Strand (1)", "Ohne Kategorie (1)"] and k.text("#setupShown") == "Kein Preset"
         page.click("#groupsOpen")
+        page.wait_for_selector("#groupEdit[open]")
         assert page.locator("#groupPick option").all_inner_texts() == ["Neue Kategorie …", "Strand"] and page.is_hidden("#groupPrivate") and page.locator('#groupRows input[value="Welle"]').count() == 0
         page.select_option("#groupPick", "")
         page.fill("#groupName", "geheimfach")
@@ -3109,6 +3110,7 @@ def test_preset_kategorien():
 
         # Another name stays in the category, a copy too
         page.click("#setupOpen")
+        page.wait_for_selector("#setupEdit[open]")
         assert k.value("#setupGroup") == "Geheimfach"
         page.click("#setupCopy")
         k.wait_text("#setupEditInfo", "Kopiert")
@@ -3123,6 +3125,7 @@ def test_preset_kategorien():
 
         # A deleted private category leaves its presets private
         page.click("#groupsOpen")
+        page.wait_for_selector("#groupEdit[open]")
         page.select_option("#groupPick", "Geheimfach")
         page.click("#groupDrop")
         k.wait_text("#groupInfo", "Gelöscht")
