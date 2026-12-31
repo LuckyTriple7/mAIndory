@@ -2118,6 +2118,86 @@ def test_leiste():
         assert bar(1900)[:2] == [True, sizes[0]], "grows again"
 
 
+def test_video():
+    """A video from a picture: only from one made of text, in the shape of the picture, and shown among the pictures."""
+    with maindory() as k:
+        page = k.page
+        k.page.select_option("#format", "9:16")
+        k.create("Eine Frau am Strand")
+        name, = k.pictures
+        k.pictures["foto.png"] = png()
+        k.gallery("foto.png")
+        page.click("#toVideo")
+        k.wait_text("#viewerInfo", "ganz aus Text")
+        assert not page.is_visible("#filmer")
+        page.click("#close")
+
+        def film(**chosen):
+            k.gallery(name)
+            page.keyboard.press("v")
+            page.wait_for_selector("#filmer[open]")
+            for field, value in chosen.items():
+                page.fill("#" + field, value) if field == "filmOwn" else page.select_option("#" + field, value)
+            if "filmLength" in chosen:
+                page.check("#filmFast")
+            page.click("#filmGo")
+            k.wait_text("#status", "Fertig")
+            return k.jobs[-1]
+        g = film()
+        assert g["latent"]["inputs"]["length"] == 49 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (480, 832), g["latent"]
+        assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["prompt"]["inputs"]["text"].startswith("The person walks") and "camera is fixed" in g["prompt"]["inputs"]["text"]
+        assert "cache" not in g and model_chain(g) == ["ModelSamplingSD3"] and g["save"]["class_type"] == "SaveVideo"
+        made = [x for x in k.pictures if x.endswith(".mp4")][0]
+        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and k.text("#caption").endswith("64 × 96 · Geht auf die Kamera zu"), k.text("#caption")
+        page.click("#link")
+        page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64 && !document.querySelector('#zoomedFilm').paused")
+        assert page.is_hidden("#zoomed")
+        page.click("#zoomClose")
+        page.wait_for_function("!document.querySelector('#zoomedFilm').hasAttribute('src')")
+        page.click("#again")
+        page.wait_for_function("document.querySelectorAll('#variants button').length === 2 && !working")
+        assert k.jobs[-1]["sample"]["inputs"]["seed"] != g["sample"]["inputs"]["seed"] and k.jobs[-1]["prompt"] == g["prompt"]
+
+        # Own words are translated like a prompt; the large one may save steps
+        page.evaluate("translate = async text => text + ' (en)'")
+        page.evaluate("document.querySelector('#english').checked = true")
+        g = film(filmMotion="", filmOwn="Sie dreht sich um", filmLength="full")
+        assert g["prompt"]["inputs"]["text"].startswith("Sie dreht sich um (en).") and model_chain(g) == ["ForecastCache", "ModelSamplingSD3"]
+        assert g["latent"]["inputs"]["length"] == 121 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (704, 1248), g["latent"]
+
+        # Among the pictures: details and folders, but no tools for pictures, and never a source for a new one
+        k.gallery()
+        page.click(f'#thumbs > div[data-name="{made}"] .open')
+        k.wait_text("#facts", "2 Sekunden")
+        k.wait_text("#facts", "64 × 96")
+        assert "The person walks" in k.text("#facts") and name in k.text("#facts") and "色" not in k.text("#facts")
+        assert page.is_visible("#film") and all(page.is_hidden(x) for x in ("#shown", "#reuseBox", "#toJpg", "#toTools")) and page.is_visible("#send")
+        while not page.is_disabled("#older"):
+            page.click("#older")
+        page.wait_for_function("document.querySelector('#shown').naturalWidth > 64")
+        assert page.is_hidden("#film") and page.is_visible("#shown") and page.evaluate("!document.querySelector('#film').hasAttribute('src')")
+        page.click("#close")
+        page.check(f'#thumbs > div[data-name="{made}"] [type=checkbox]')
+        page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+        assert all(page.is_hidden(x) for x in ("#toolsSelected", "#trainSelected", "#duoSelected", "#pairSelected")) and page.is_visible("#copySelected")
+        page.click("#unselect")
+        page.evaluate("void askPicture('x', pictures)")
+        assert page.locator("#pickerList button").count() == 2 and page.locator('#pickerList [aria-label$=".mp4"]').count() == 0
+        page.click("#pickerClose")
+        page.evaluate(f"openZoom(pictureUrl({json.dumps(made)}))")
+        page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64")
+        page.click("#zoomClose")
+        k.failure = "out of memory"
+        k.gallery(name)
+        page.click("#toVideo")
+        page.click("#filmGo")
+        k.wait_text("#status", "Das Video konnte nicht erstellt werden. Der Speicher")
+    with maindory(missing=("wan2.2_vae.safetensors",)) as k:
+        k.create("Ein Baum")
+        k.gallery(*k.pictures)
+        assert k.page.is_hidden("#toVideo")
+
+
 def test_trainingsbilder():
     """From one invented figure to pictures with captions; nothing of the kind for photos."""
     with maindory() as k:

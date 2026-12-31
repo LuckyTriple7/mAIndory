@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.100.0.0] - 2026-12-31
+### Videos
+- Neu: **Video daraus machen** (Taste V) im geöffneten Bild. Aus einem Bild wird mit Wan 2.2 5B ein kurzes Video ohne Ton: 20 Bewegungen für Personen, Tiere, Natur und Stimmung oder eine eigene, dazu drei Kameras. **Vorschau** macht 2 Sekunden in klein, **Fertig** 5 Sekunden in groß. **Schneller, aber mehr Fehler** halbiert die Rechenzeit der großen Stufe ungefähr.
+- Es geht nur mit Bildern, die hier aus Text entstanden sind. Fotos bleiben gesperrt.
+- Der Installer bietet Wan 2.2 5B als eigene Auswahl an (18,1 GB, auch mit `-Video`).
+### Meine Bilder
+- Neu: MP4-Videos erscheinen zwischen den Bildern, mit Abspielzeichen. Ansehen, Senden, Kopieren, Favorit, Ordner, Archiv, Papierkorb und Löschen gehen wie bei Bildern.
+- Neu: Die Verschlüsselung gilt auch für Videos. **Vorhandene Bilder verschlüsseln** nimmt vorhandene MP4-Dateien im Bilderordner mit.
+
 ## [0.99.0.0] - 2026-12-31
 ### Chat
 - Neu: **Prompt schreiben** macht aus ein paar Stichwörtern einen ausführlichen englischen Prompt und setzt ihn direkt ins Formular. Im Textfeld geht das auch mit `/prompt` vor den Stichwörtern. Mit einer weiteren Nachricht lässt sich der letzte Prompt ändern.

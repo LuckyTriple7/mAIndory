@@ -21,16 +21,18 @@
   Also installs SeedVR2 (sharpen photos), SAM 3.1 (find things) and SDPose (copy poses), 7.4 GB together.
 .PARAMETER Chat
   Also installs Gemma 4 E4B for the chat and "Describe picture" (7.5 GB).
+.PARAMETER Video
+  Also installs Wan 2.2 5B for short videos from pictures (18.1 GB).
 .PARAMETER Yes
   Asks no questions.
 .PARAMETER NoShortcut
   Creates no desktop icon.
 #>
 [CmdletBinding()]
-param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Yes, [switch]$NoShortcut)
+param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.99.0.0'
+$version = '0.100.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -42,6 +44,7 @@ $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b
 $chromaHd = "$hf/Comfy-Org/Chroma1-HD/resolve/595f6c4194ea076c87f2d88f753f331edc221644/split_files"
 $seed = "$hf/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
 $pose = "$hf/Comfy-Org/SDPose/resolve/acb43fbe8142b54d9ebd52b720b81dd4e14c8d81"
+$wan = "$hf/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files"
 $models = @(
   @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
   @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
@@ -59,6 +62,9 @@ $models = @(
   @{ Set = 'Extras'; Path = 'loras\krea2_turbo_openpose_controlnet.safetensors'; Size = 228587504; Url = "$hf/thedeoxen/Krea-2-pose-controlnet/resolve/1da9762ca46e6c9e4014b309bf0147889f10982a/krea2_turbo_openpose_controlnet.safetensors"; Hash = '0ddc3aafce4abdf7af3309b2f00c1bacdf15df1f2b4fb7adc9ff71795da90ecf' }
   @{ Set = 'KreaInt8'; Path = 'diffusion_models\krea2_turbo_int8_convrot.safetensors'; Size = 13492686496; Url = "$krea/diffusion_models/krea2_turbo_int8_convrot.safetensors"; Hash = '8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1' }
   @{ Set = 'Chat'; Path = 'text_encoders\gemma4_e4b_it_int8_convrot.safetensors'; Size = 8090965702; Url = "$hf/Comfy-Org/gemma-4/resolve/63d0f7c476756b88910170c1df75e2384ea1af31/text_encoders/gemma4_e4b_it_int8_convrot.safetensors"; Hash = '974d0c838ef4ac1a989b06ccb4e57691c21b6270dd8e345ffa7531f9388f117c' }
+  @{ Set = 'Video'; Path = 'diffusion_models\wan2.2_ti2v_5B_fp16.safetensors'; Size = 9999658848; Url = "$wan/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"; Hash = '456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e' }
+  @{ Set = 'Video'; Path = 'text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors'; Size = 6735906897; Url = "$wan/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"; Hash = 'c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68' }
+  @{ Set = 'Video'; Path = 'vae\wan2.2_vae.safetensors'; Size = 1409400960; Url = "$wan/vae/wan2.2_vae.safetensors"; Hash = 'e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
   @{ Set = 'ZImage', 'Chroma'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
@@ -151,8 +157,9 @@ function Install-mAIndory {
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, older, many LoRAs, 6.5 GB?' }
     if (-not $Extras) { $Extras = Test-Answer '  Sharpen photos, find things in a picture, copy poses, 7.4 GB?' }
     if (-not $Chat) { $Chat = Test-Answer '  Chat and describe pictures with Gemma 4, 7.5 GB?' }
+    if (-not $Video) { $Video = Test-Answer '  Short videos from your pictures with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?' }
   }
-  $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' })
+  $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' }) + @(if ($Video) { 'Video' })
   $root = $chosen.Modelle.TrimEnd('\')
   $todo = @($models | Where-Object { (@($_.Set) -match "^($($sets -join '|'))$") -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum

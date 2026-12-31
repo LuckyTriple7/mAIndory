@@ -176,7 +176,7 @@ def recycle(path, warn=0):
 def picture_path(name):
     """Where a picture of the output folder or the archive lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
     folder = os.path.abspath(folder_paths.get_output_directory())
-    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else archived(name)
+    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith(schutz.PICTURES) else archived(name)
 
 
 def recycle_picture(name):

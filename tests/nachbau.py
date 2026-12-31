@@ -21,12 +21,13 @@ FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", Z
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
 LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", "krea2_anypaint_rank32.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
+FILM = (Path(__file__).parent / "film.mp4").read_bytes()  # 64 x 96, half a second
 GEMMA = "gemma4_e4b_it_int8_convrot.safetensors"
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
-    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
-    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA, GEMMA.replace("e4b_it", "12b")]),
-    "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors"]),
+    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors", "wan2.2_ti2v_5B_fp16.safetensors"]),
+    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA, GEMMA.replace("e4b_it", "12b"), "umt5_xxl_fp8_e4m3fn_scaled.safetensors"]),
+    "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors", "wan2.2_vae.safetensors"]),
     "CheckpointLoaderSimple": ("ckpt_name", [SDXL, "sam3.1_multiplex_fp16.safetensors", "sdpose_wholebody_fp16.safetensors"]),
     "LoadBackgroundRemovalModel": ("bg_removal_name", ["birefnet.safetensors"]),
 }
@@ -55,6 +56,7 @@ class Maindory:
         self.page, self.missing = page, missing
         self.jobs, self.left, self.pictures, self.stored, self.uploads, self.errors = [], [], {}, {}, {}, []
         self.deleted, self.posts = [], []
+        self.films = {}  # name of a video: its graph
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.spoken = ""  # what the language model says
@@ -215,10 +217,12 @@ class Maindory:
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
             found = {**(self.archive or {}), **self.pictures}.get(query["filename"]) if query.get("type") == "output" else self.found
+            if found == FILM:
+                return route.fulfill(body=png(64, 96), content_type="image/png") if "small" in query else route.fulfill(body=found, content_type="video/mp4")
             return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
         if path == "/mAIndory/heads":  # the whole file does as well; the time as in /view
             known = {**(self.archive or {}), **self.pictures}
-            return reply({x: [1798369500, base64.b64encode(known[x]).decode()] for x in request.post_data_json if x in known})
+            return reply({x: [1798369500, base64.b64encode(png(graph=self.films.get(x)) if known[x] == FILM else known[x]).decode()] for x in request.post_data_json if x in known})
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")
@@ -291,6 +295,10 @@ class Maindory:
         if save["class_type"] == "PreviewImage":
             return {number: {"outputs": {"save": {"images": [{"filename": f"probe{number}.png", "subfolder": "", "type": "temp"}]}}}}
         name = f"{save['inputs']['filename_prefix']}_{int(number):05}_.png"
+        if save["class_type"] == "SaveVideo":
+            name = name.replace(".png", ".mp4")
+            self.pictures[name], self.films[name] = FILM, graph
+            return {number: {"outputs": {"save": {"images": [{"filename": name, "subfolder": "", "type": "output"}], "animated": [True]}}}}
         size = graph.get("latent", {}).get("inputs", {})
         self.pictures.setdefault(name, png(size.get("width", 64), size.get("height", 64), graph))
         return {number: {"outputs": {"save": {"images": [{"filename": name, "subfolder": "", "type": "output"}]}}}}

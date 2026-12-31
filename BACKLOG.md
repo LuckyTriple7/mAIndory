@@ -28,7 +28,7 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 ## Kurze Videos aus Bildern (Wan 2.2 5B)
 
-**Stand 26.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video. Geplant ist die kleine Version Wan 2.2 5B (Text und Bild zu Video, 720p, 24 Bilder pro Sekunde, etwa 5 Sekunden). Die Modelldatei hat rund 10 GB (fp16), dazu kommen Textmodell und VAE. Laut ComfyUI-Anleitung passt sie mit Auslagern auf 8 GB Grafikspeicher. Die große Version 14B besteht aus zwei Dateien mit je 14,3 GB (FP8) und kommt nur infrage, wenn die Qualität von 5B nicht reicht.
+**Stand 31.12.2026:** Seit 0.100.0.0 eingebaut, siehe `CHANGELOG.md`.
 
 **Getestet am 31.12.2026** (RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, 20 Schritte, ein Startbild, ein Seed):
 
@@ -38,13 +38,12 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 | 704×1280 | 5 s | nein | 11:43 min | Gesicht bleibt gleich, beim Winken Faust statt offener Hand |
 | 704×1280 | 5 s | ja | 6:36 min | Gesicht bleibt gleich, beim Winken Arm und Hand doppelt |
 
-Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige Bewegungen gelingen, Gesten mit den Händen nicht. Der Einbau ist noch nicht entschieden.
+Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige Bewegungen gelingen, Gesten mit den Händen nicht.
 
-**Zu tun:**
-- [ ] Knopf „Video daraus machen“ im geöffneten Bild unter „Meine Bilder“, dazu Länge und Größe.
-- [ ] Videos in „Meine Bilder“ anzeigen, löschen und senden. Bisher kennt die Liste nur Bilder.
-- [ ] Festlegen, was bei hochgeladenen Fotos erlaubt ist. Die Sperre für echte Personen muss auch hier gelten.
-- [ ] Installer: Modelle als eigene Auswahl anbieten.
+**Offen:**
+- [ ] Die 20 Bewegungen und die drei Kameras mit echten Videos prüfen. Nur „Geht auf die Kamera zu“ mit stehender Kamera ist mit einem ähnlichen Text getestet. Was nicht taugt, fliegt raus.
+- [ ] Je ein Lauf mit und ohne Forecast Cache reicht nicht, um den doppelten Arm sicher dem Cache zuzuschreiben. Bei Bedarf mit weiteren Startwerten vergleichen.
+- [ ] Videos per Link teilen und Kommentare an Videos gehen noch nicht.
 
 ## Mehrere Bilder ohne ständiges Nachladen
 

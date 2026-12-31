@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from email.utils import formatdate
 from io import BytesIO
 
+import av
 import folder_paths
 import nodes
 import numpy as np
@@ -30,7 +31,8 @@ INI = os.path.join(HOME, "mAIndory.ini")
 SWITCH = "Verschlüsselung"
 NAMES = ("Bilder", "Modelle", "Archiv", "SkySend", "Branch", "Turbo", "GemmaTurbo")
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"  # as in start.ps1
-PICTURES = (".png", ".jpg", ".jpeg", ".webp")
+VIDEO = ".mp4"
+PICTURES = (".png", ".jpg", ".jpeg", ".webp", VIDEO)  # a video is handled like a picture
 UPLOAD = re.compile(r"(eingabe|eingabe2|maske|haltung|anordnung|puppen|werkzeug|werkzeug2)(_[0-9]{1,3})?\.png")  # what the page sends, a further window with its number; each overwrites the one before
 AGAIN = 76  # start.ps1 reads the settings again and starts the program again
 WINDOWS = os.name == "nt"
@@ -531,8 +533,15 @@ def version(path):
 
 @functools.lru_cache(5000)
 def head(path, _):
-    """A PNG up to its pixels, as text: what it was made with and the comment. "" for other files."""
+    """A PNG up to its pixels, as text: what it was made with and the comment. A video gives what it was made with in the same form, other files ""."""
     data, at = tresor.read(path), 8
+    if path.lower().endswith(VIDEO):
+        try:
+            with av.open(BytesIO(data)) as video:
+                text = b"tEXtprompt\0" + video.metadata.get("prompt", "").encode("ascii", "backslashreplace")
+        except av.FFmpegError:
+            return ""  # it is damaged
+        return base64.b64encode(b"\x89PNG\r\n\x1a\n" + (len(text) - 4).to_bytes(4, "big") + text + bytes(4)).decode()
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         return ""
     while at < len(data) and data[at + 4:at + 8] != b"IDAT":
@@ -561,8 +570,16 @@ async def post_heads(request):
 
 @functools.lru_cache(500)
 def shrunk(path, _):
-    """A small copy for overviews, kept only in memory: on the disk it would be readable."""
-    with Image.open(BytesIO(tresor.read(path))) as image:
+    """A small copy for overviews, kept only in memory: on the disk it would be readable. Of a video its first picture."""
+    data = BytesIO(tresor.read(path))
+    if path.lower().endswith(VIDEO):
+        try:
+            with av.open(data) as video:
+                still, data = next(video.decode(video=0)).to_image(), BytesIO()
+        except (av.FFmpegError, IndexError, StopIteration):
+            raise ValueError("no video")
+        still.save(data, "BMP")
+    with Image.open(data) as image:
         image = ImageOps.exif_transpose(image)
         image = image.convert("RGBA" if image.has_transparency_data else "RGB")
         scale = 512 / min(image.size)  # the shorter side, the tiles crop the longer one
@@ -586,7 +603,8 @@ def small(request):
 def shown(request):
     try:
         path = view_path(request)
-        if not path or not key_id(path) and os.path.dirname(path) != ARCHIVE:
+        film = bool(path) and path.lower().endswith(VIDEO)  # sent by ComfyUI it would stay open while someone watches it, and could not be deleted
+        if not path or not film and not key_id(path) and os.path.dirname(path) != ARCHIVE:
             return None  # ComfyUI answers, but it does not know the archive
     except (OSError, ValueError):
         return None
@@ -597,10 +615,10 @@ def shown(request):
         headers["Last-Modified"] = formatdate(os.path.getmtime(path), usegmt=True)  # like ComfyUI does for the others
     except TresorError as err:
         return web.Response(status=409, text=str(err))
-    part = re.fullmatch(r"bytes=(\d+)-(\d+)", request.headers.get("Range", ""))
-    if not part or int(part[1]) >= len(data) or int(part[1]) > int(part[2]):
+    part = re.fullmatch(r"bytes=(\d+)-(\d*)", request.headers.get("Range", ""))  # a player leaves the end open
+    if not part or int(part[1]) >= len(data) or part[2] and int(part[1]) > int(part[2]):
         return web.Response(body=data, headers=headers)
-    piece = data[int(part[1]):int(part[2]) + 1]
+    piece = data[int(part[1]):int(part[2]) + 1 if part[2] else None]
     return web.Response(status=206, body=piece, headers={**headers, "Content-Range": f"bytes {part[1]}-{int(part[1]) + len(piece) - 1}/{len(data)}"})
 
 
@@ -691,3 +709,28 @@ def load_image(self, image):
     return pixels[..., :3], 1. - pixels[..., 3] if clear else torch.zeros((1, 64, 64))
 
 nodes.SaveImage.save_images, nodes.LoadImage.load_image = save_images, load_image
+
+
+class Sealed:
+    """A video that is encrypted before it reaches the disk."""
+
+    def __init__(self, video):
+        self.video = video
+
+    def __getattr__(self, name):
+        return getattr(self.video, name)
+
+    def save_to(self, path, *how, **more):
+        memory = BytesIO()
+        self.video.save_to(memory, *how, **more)
+        with open(path, "wb") as target:
+            target.write(tresor.encrypt(memory.getvalue()))
+
+
+plain_video = nodes.NODE_CLASS_MAPPINGS["SaveVideo"].execute.__func__  # ComfyUI loads its own nodes before this one
+
+
+def save_video(cls, video, *how, **more):
+    return plain_video(cls, Sealed(video) if switched_on else video, *how, **more)
+
+nodes.NODE_CLASS_MAPPINGS["SaveVideo"].execute = classmethod(save_video)

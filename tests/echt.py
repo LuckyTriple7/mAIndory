@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from email.utils import parsedate_to_datetime
@@ -188,6 +189,27 @@ def main():
         for name in (copy, mixed):
             assert Image.open(BytesIO(good("/api/view?type=output&filename=" + name))).convert("RGB").getpixel((5, 5)) == (0x11, 0x22, 0x33), name
 
+        # A video is encrypted like a picture. Its first picture is the small one, and a player may start in the middle
+        film = {"image": node("EmptyImage", width=64, height=96, batch_size=9, color=0x336699), "video": node("CreateVideo", images=["image", 0], fps=24),
+                "save": node("SaveVideo", video=["video", 0], filename_prefix="video_ä", format="mp4", codec="h264")}
+        for on in (False, True):
+            assert vault(action="on" if on else "off")[0] == 200
+            film["video"]["inputs"]["fps"] = 24 + on  # else ComfyUI would take the first one from its cache
+            name = run(film)
+            where = "/api/view?type=output&filename=" + urllib.parse.quote(name)
+            whole = good(where)
+            assert name.endswith(".mp4") and whole[4:8] == b"ftyp" and ask.headers["Content-Type"] == "video/mp4" and (bilder / name).read_bytes().startswith(MAGIC) == on, (name, on)
+            assert good(where, Range="bytes=0-") == whole and ask.headers["Content-Range"] == f"bytes 0-{len(whole) - 1}/{len(whole)}" and good(where, Range="bytes=100-") == whole[100:]
+            assert not list(bilder.glob("*.neu")) and base64.b64decode(good("/api/mAIndory/heads", [name])[name][1]).count(b"CreateVideo") == 1
+            with Image.open(BytesIO(good(where + "&small=1"))) as image:
+                assert image.format == "WEBP" and image.size == (64, 96) and all(abs(x - y) < 12 for x, y in zip(image.convert("RGB").getpixel((5, 5)), (0x33, 0x66, 0x99)))
+            assert ask("/api/mAIndory/comment", {"name": name, "text": "x"})[0] == 410
+            (bilder / name).unlink()
+        (bilder / "kaputt.mp4").write_bytes(b"nichts")
+        assert good("/api/mAIndory/heads", ["kaputt.mp4", old]).keys() == {"kaputt.mp4", old}, "a damaged one does not hide the others"
+        assert ask("/api/view?small=1&type=output&filename=kaputt.mp4") == (200, b"nichts")
+        (bilder / "kaputt.mp4").unlink()
+
         # Models: only what ComfyUI lists; nothing is really deleted here, it would land in the recycle bin of this computer
         for bad in ("../../mAIndory.ini", str(ini), "fehlt.safetensors", "", None):
             for model in (True, False):
@@ -358,9 +380,10 @@ def main():
 
         # Settings
         values = good("/api/mAIndory/settings")
-        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "own": str(base / "models"), "restart": False, "choose": True}, values
+        assert values == {"Bilder": str(bilder), "Modelle": "", "Archiv": "", "SkySend": "", "Branch": "main", "Turbo": "", "GemmaTurbo": "", "own": str(base / "models"), "restart": False, "choose": True}, values
         for name in ("own", "restart", "choose"):
             values.pop(name)
+        values.update(Turbo="aus", GemmaTurbo="aus")  # as the page sends them
         for name, value in (("Archiv", "Archiv"), ("Archiv", str(bilder) + "\\."), ("Bilder", "Bilder"), ("Modelle", str(ini / "x")), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
             assert ask("/api/mAIndory/settings", {**values, name: value})[0] == 400, (name, value)
         assert ask("/api/mAIndory/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200

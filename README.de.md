@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.99.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.100.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -33,7 +33,7 @@ Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noc
 Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ```powershell
-.\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Yes
+.\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Video -Yes
 ```
 
 ### Debian (Testfassung)
@@ -122,6 +122,7 @@ Verschlüsselung=aus
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
 | SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
 | Gemma 4 E4B | Chat und Bilder beschreiben | 7,5 GB |
+| Wan 2.2 5B | kurze Videos aus Bildern | 18,1 GB |
 
 **FLUX 3 Klein** verlangt eine kostenlose Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht. Es braucht drei Dateien von der [Seite des Herstellers](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main) im Modellordner:
 
@@ -202,6 +203,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text, Trainingsbildern und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern. Ist ein Bild angekreuzt, nimmt **Alle** in der Leiste unten auch die übrigen dazu, die der Filter gerade zeigt.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen. Bei Bildern aus Krea 2 gibt es zwei Verfahren: **Schnell** und **Gründlich**. **Gründlich** fügt die Änderung besser ein, dauert aber etwa dreimal so lange. Dafür das ganze fertige Bild beschreiben, nicht nur die Stelle.
 - **Bild erweitern (Krea 2):** Malt an einer oder mehreren Seiten etwas dazu, zum Beispiel mehr Landschaft oder einen abgeschnittenen Kopf. Im geöffneten Bild auf **Bild erweitern** klicken, Seiten und Breite wählen und das ganze neue Bild beschreiben. Größer als 4 Megapixel geht nicht. **Ganze Figur von Kopf bis Fuß** macht aus einem Porträt ein Ganzkörperbild: Das Porträt kommt verkleinert oben hinein, der Körper wird darunter gemalt. Was die Person unten trägt, steht im Textfeld und lässt sich ändern. Diese Auswahl braucht SAM 3.1. Erweitern geht nur bei Bildern, die hier aus Text entstanden sind. Fehlt der Knopf, den Installer noch einmal starten und danach mAIndory neu starten.
+- **Video daraus machen:** Im geöffneten Bild unter **Meine Bilder** eine von 20 Bewegungen wählen oder selbst eine beschreiben, dazu Kamera und Stufe. **Vorschau** macht 2 Sekunden in klein, **Fertig** 5 Sekunden in groß. Auf einer RTX 5070 Laptop (8 GB) dauert das etwa 2 und 12 Minuten. **Schneller, aber mehr Fehler** verkürzt die große Stufe auf etwa 6½ Minuten. Am besten gelingen ruhige Bewegungen, Gesten mit den Händen gehen oft schief. Die Videos haben keinen Ton, liegen als MP4 in **Meine Bilder** und werden wie Bilder verschlüsselt. Es geht nur mit Bildern, die hier aus Text entstanden sind. Fehlt der Knopf, den Installer noch einmal starten, Wan 2.2 dazunehmen und mAIndory neu starten.
 - **Ähnlichkeit zum Bild (Krea 2):** Der Regler erscheint, wenn ein Foto oder Bild gewählt ist, und geht in Viertelschritten von 1 (locker) bis 4 (sehr stark). 2 ist normal, 3 entspricht dem früheren „Stark“. Ab 2,5 bleiben auch Haltung und Ausschnitt nah am Bild, für eine neue Haltung also darunter bleiben. Werte über 3 sind zum Ausprobieren. Erscheint die Person doppelt, den Regler etwas nach links ziehen.
 - **Nur den geänderten Teil neu berechnen (Krea 2):** Dieser Haken steht unter **Ähnlichkeit zum Bild**, wenn ein Foto oder Bild gewählt ist. mAIndory sucht nach den ersten Schritten die Stelle, die sich ändert, und berechnet nur noch diese. Das geht schneller, und der Rest bleibt unverändert. Betrifft die Änderung fast das ganze Bild, entsteht es wie sonst komplett neu. Mit zwei Bildern geht es nicht.
 - **Mehr Abwechslung zwischen den Bildern (Krea 2):** Sehen sich mehrere Varianten zu ähnlich, macht dieser Haken Gesichter, Kleidung und Bildausschnitt verschiedener. Dafür hält sich das Bild weniger genau an den Prompt. Er gilt nur für Bilder aus Text, auch bei zwei Figuren mit beiden LoRAs. Zusammen mit einem Foto, einer Körperhaltung oder zwei Einzelbildern geht er nicht.
@@ -244,6 +246,7 @@ Mit der Tastatur geht es auch:
 | **Strg+Z** | zuletzt Weggelegtes zurückholen |
 | **O**, **S**, **J**, **T**, **K**, **L** | geöffnetes Bild oder angehakte Bilder: Ordner, Senden, JPG, Tools, Kopieren, Link erstellen |
 | **F**, **E**, **B**, **A**, **W** | im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Bild erweitern |
+| **V** | im geöffneten Bild: Video daraus machen |
 | **P**, **G**, **H**, **C** | im geöffneten Bild: Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen |
 | **2**, **4** | im geöffneten Bild: 2× oder 4× größer machen |
 | **Strg+A**, **V**, **Esc** | bei angehakten Bildern: alle auswählen, zwei vergleichen, Auswahl aufheben |
@@ -366,7 +369,7 @@ Der Helfer ist ein kleines Programm neben mAIndory, nur für Windows. Damit läs
 
 ### Fotos echter Personen
 
-Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern**, **Bild erweitern** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in mAIndory bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern**, **Bild erweitern**, **Video daraus machen** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in mAIndory bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
 
 ## Aktualisieren und entfernen
 
@@ -409,6 +412,7 @@ Das Repo enthält nur die Seite und die Skripte. Dafür gilt die [MIT-Lizenz](LI
 | [T5-XXL](https://huggingface.co/comfyanonymous/flux_text_encoders) (Textmodell für Chroma) | Apache-2.0 |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
 | [Gemma 4](https://huggingface.co/Comfy-Org/gemma-4) (Chat und Bilder beschreiben) | Apache-2.0 |
+| [Wan 2.2 TI2V 5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (Videos aus Bildern) | Apache-2.0 |
 | [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
 | [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) (Fotos schärfen) | Apache-2.0 |

@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.99.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.100.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -51,7 +51,7 @@ STEPS
 1. Ask me which graphics card I have, which drive has enough space, and whether ComfyUI is already installed.
 2. Check the requirements: "nvidia-smi" in PowerShell shows the card, its memory and the driver version. Check the free disk space and the RAM. If something does not fit, stop and tell me.
 3. Download https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/main.zip and unpack it completely. Do not start the installer from inside the ZIP file.
-4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB) and Gemma 4 for the chat and for describing pictures (7.5 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
+4. Explain the optional models before I start: Krea 2 Turbo INT8, a more precise version of Krea 2 (12.6 GB), Z-Image-Turbo (10 GB), Chroma1-HD (14 GB), SDXL 1.0 (6.5 GB) and the extras for sharpening photos, finding objects and copying poses (7.4 GB), Gemma 4 for the chat and for describing pictures (7.5 GB) and Wan 2.2 for short videos from pictures (18.1 GB). Krea 2 is always installed. I can add the others later by starting Install.cmd again.
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("More info", then "Run anyway").
 6. Go through the questions with me: the folder, then the optional models with y (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
 7. Wait until the window says "Done." This can take a long time.
@@ -92,7 +92,7 @@ You do not need administrator rights. If a download stops, start `Install.cmd` a
 Without questions, for example on drive D and with all models:
 
 ```powershell
-.\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Yes
+.\Install.cmd -Target D:\mAIndory -KreaInt8 -ZImage -Chroma -SDXL -Extras -Chat -Video -Yes
 ```
 
 **Language:** The page follows the language of your browser: German if the browser is set to German, otherwise English. You can choose it yourself in the settings (gear at the top right) under **Sprache / Language**. The menu of the helper next to the clock and the converter for LoRAs are still in German only.
@@ -185,6 +185,7 @@ The names of the entries are German, and so are the values `an` (on) and `aus` (
 | SDXL 1.0 | older, but there are very many LoRAs for it | 6.5 GB |
 | SeedVR2, SAM 3.1 and SDPose | sharpen old and blurry photos, find things in a picture, copy poses | 7.4 GB |
 | Gemma 4 E4B | chat and describe pictures | 7.5 GB |
+| Wan 2.2 5B | short videos from pictures | 18.1 GB |
 
 **FLUX 3 Klein** requires a free account at Hugging Face, so the installer does not download it. It needs three files from the [page of the maker](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/main) in the models folder:
 
@@ -265,6 +266,7 @@ mAIndory opens in its own window without an address bar (Chrome or Edge). The da
 - **My pictures:** Filter by model, LoRA, date, text, training pictures and favorites, send, delete (recycle bin of Windows), put settings into the form, edit whole pictures and change single areas. If a picture is ticked, **All** in the bar at the bottom adds the others that the filter currently shows.
 - **Change area:** Paint over the spot or enter a word, for example “jacket”, and click **Mark**. Then describe what should be there. For cut-out pictures the original must still be in **My pictures**. For pictures from Krea 2 there are two methods: **Fast** and **Thorough**. **Thorough** blends the change in better, but takes about three times as long. For it, describe the whole finished picture, not just the spot.
 - **Extend picture (Krea 2):** Paints something on at one or more sides, for example more landscape or a head that was cut off. Click **Extend picture** in the opened picture, choose sides and width and describe the whole new picture. Larger than 4 megapixels is not possible. **Whole figure from head to toe** turns a portrait into a full-body picture: the portrait goes in at the top, reduced in size, and the body is painted below. What the person wears there is in the text field and can be changed. This option needs SAM 3.1. Extending only works with pictures that were made here from text. If the button is missing, start the installer again and then restart mAIndory.
+- **Make a video of it:** In the opened picture under **My pictures**, choose one of 20 motions or describe your own, plus camera and level. **Preview** makes 2 seconds in small, **Final** 5 seconds in large. On an RTX 5070 Laptop (8 GB) this takes about 2 and 12 minutes. **Faster, but more mistakes** shortens the large level to about 6½ minutes. Calm motions work best, gestures with the hands often go wrong. The videos have no sound, are kept as MP4 in **My pictures** and are encrypted like pictures. This only works with pictures that were made here from text. If the button is missing, start the installer again, add Wan 2.2 and restart mAIndory.
 - **Similarity to the picture (Krea 2):** The slider appears when a photo or picture is chosen and goes in quarter steps from 1 (loose) to 4 (very strong). 2 is normal, 3 is what used to be “Strong”. From 2.5 on, pose and framing also stay close to the picture, so stay below that for a new pose. Values above 3 are for experimenting. If the person appears twice, move the slider a little to the left.
 - **Recompute only the changed part (Krea 2):** This tick is under **Similarity to the picture** when a photo or picture is chosen. After the first steps mAIndory finds the spot that changes and only computes that. This is faster, and the rest stays unchanged. If the change affects almost the whole picture, it is made completely anew as usual. It does not work with two pictures.
 - **More variety between the pictures (Krea 2):** If several variants look too similar, this tick makes faces, clothes and framing more diverse. In return, the picture follows the prompt less closely. It only applies to pictures from text, also for two figures with both LoRAs. It does not work together with a photo, a pose or two single pictures.
@@ -307,6 +309,7 @@ You can also use the keyboard:
 | **Ctrl+Z** | bring back what was put away last |
 | **O**, **S**, **J**, **T**, **K**, **L** | opened picture or ticked pictures: folder, send, JPG, Tools, copy, create link |
 | **F**, **E**, **B**, **A**, **W** | in the opened picture: favorite, settings into the form, edit picture, change area, extend picture |
+| **V** | in the opened picture: make a video of it |
 | **P**, **G**, **H**, **C** | in the opened picture: cut out person, cut out face, use pose, adjust character |
 | **2**, **4** | in the opened picture: enlarge 2× or 4× |
 | **Ctrl+A**, **V**, **Esc** | with ticked pictures: select all, compare two, clear the selection |
@@ -429,7 +432,7 @@ The helper is a small program next to mAIndory, for Windows only. It lets you st
 
 ### Photos of real people
 
-For uploaded photos, LoRAs, Rebalance and modified models are locked, because the person might be real. **Change area**, **Extend picture** and **As training pictures** only work with pictures that were provably made entirely from text. If such pictures are edited in mAIndory, they stay unlocked (from version 0.6.12.0). Only edit photos of other people with their consent.
+For uploaded photos, LoRAs, Rebalance and modified models are locked, because the person might be real. **Change area**, **Extend picture**, **Make a video of it** and **As training pictures** only work with pictures that were provably made entirely from text. If such pictures are edited in mAIndory, they stay unlocked (from version 0.6.12.0). Only edit photos of other people with their consent.
 
 ## Updating and removing
 
@@ -472,6 +475,7 @@ The repository only contains the page and the scripts. The [MIT license](LICENSE
 | [T5-XXL](https://huggingface.co/comfyanonymous/flux_text_encoders) (text model for Chroma) | Apache-2.0 |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
 | [Gemma 4](https://huggingface.co/Comfy-Org/gemma-4) (chat and describing pictures) | Apache-2.0 |
+| [Wan 2.2 TI2V 5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (videos from pictures) | Apache-2.0 |
 | [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
 | [taehv](https://github.com/madebyollin/taehv) (live preview) | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) (sharpen photos) | Apache-2.0 |
