@@ -76,6 +76,7 @@ class Maindory:
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
+        self.options = []  # how ComfyUI was started
 
     def answer(self, route):
         request, url = route.request, urlsplit(route.request.url)
@@ -202,6 +203,8 @@ class Maindory:
             name = re.search(rb'filename="([^"]+)"', body)[1].decode()
             self.uploads[name] = body[body.index(b"\r\n\r\n") + 4:]
             return reply({"name": name})
+        if path == "/system_stats":
+            return reply({"system": {"argv": ["main.py", *self.options]}})
         if path == "/prompt":
             self.jobs.append(request.post_data_json["prompt"])
             self.left.append(request.post_data_json["extra_data"]["mAIndory_left"])

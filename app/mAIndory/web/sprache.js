@@ -2817,6 +2817,7 @@ const EN = {
   "Schreib zuerst oben, was zu sehen sein soll.": "First write above what should be seen.",
   "Text {} von {} wird übersetzt, danach entsteht das Video": "Translating text {} of {}, then the video is made",
   "film clip wan bewegung": "film movie clip wan motion",
+  "Alle Texte werden vorab gelesen": "Reading all texts in advance",
   "Video wird fertiggestellt": "Finishing the video",
   "Das Video konnte nicht erstellt werden. ": "The video could not be created. ",
   "Der Speicher der Grafikkarte reicht nicht. Nimm die Stufe „Vorschau“, oder klick auf „Speicher freigeben“ und versuche es noch einmal.": "The memory of the graphics card is not enough. Take the level “Preview”, or click “Free memory” and try again.",

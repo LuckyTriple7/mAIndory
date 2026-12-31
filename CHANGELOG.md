@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.102.0.0] - 2026-12-31
+### Bilder
+- Neu: Hat ein Auftrag mehrere verschiedene Texte (Szenen, zufällige Merkmale, Charaktere, Karten), liest mAIndory sie alle vorab. Danach muss die Grafikkarte nicht mehr vor jedem Bild zwischen Textmodell und Bildmodell wechseln. Mit Krea 2 auf einer RTX 5070 Laptop spart das rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder bleiben genau gleich. Wirkt nach einem Neustart von mAIndory.
+- Bilder mit Vorlage oder zwei Figuren entstehen wie bisher.
+
 ## [0.101.0.1] - 2026-12-31
 ### Videos
 - Behoben: Videos aus deutschen Texten passten nicht zum Prompt. Text und eigene Bewegung werden für Videos jetzt immer ins Englische übersetzt, auch ohne den Haken im Formular.

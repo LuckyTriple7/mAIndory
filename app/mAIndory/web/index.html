@@ -1653,7 +1653,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.101.0.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.102.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2542,8 +2542,32 @@ async function create(file, scene, like, mode, mp, balance, loras, model, exact,
   if (photo?.invented) for (const [key, x] of Object.entries(g)) if (x.class_type === "LoadImage") x._meta = checkedSource(key === "photo2" ? exact.second : file);
   if (exact.caption) g.save._meta = { title: exact.caption, run: exact.run };
   if (exact.person) g.save._meta = { person: exact.person };
+  if (job.graphs) return void job.graphs.push(g); // only asked what would be sent
   return run(g, job);
 }
+// Reading all the different texts of these graphs, so the program does not switch between text and picture model for each picture. Same nodes, same values, or it would not find them again
+function textsOf(graphs) {
+  const all = {}, ids = new Map();
+  const put = (from, id) => {
+    const { class_type, inputs } = from[id], mine = Object.fromEntries(Object.entries(inputs).map(([key, x]) => [key, Array.isArray(x) && from[x[0]] ? [put(from, x[0]), x[1]] : x])), key = JSON.stringify([class_type, mine]);
+    if (!ids.has(key)) {
+      ids.set(key, id in all ? `${id}_${ids.size}` : id);
+      all[ids.get(key)] = n(class_type, mine);
+    }
+    return ids.get(key);
+  };
+  const ends = new Map(), texts = () => Object.values(all).filter(x => x.inputs.clip && !x.inputs.lora_name).length;
+  let one = 0;
+  for (const g of graphs) {
+    for (const [id, slot] of [g.sample.inputs.positive, g.sample.inputs.negative]) { const end = [put(g, id), slot]; ends.set(String(end), end); }
+    one ||= texts();
+  }
+  const more = texts() > one; // the variants of one text need no help
+  [...ends.values()].forEach((x, i) => { all[i ? "save_" + i : "save"] = n("PreviewAny", { source: x }); });
+  return more ? all : null;
+}
+// Without this option, which start.ps1 sets, the program forgets the texts with the next picture
+const keepsTexts = async () => (await api("/api/system_stats")).system.argv.includes("--cache-ram");
 
 function bigger(photo, factor) {
   const g = {
@@ -2634,7 +2658,7 @@ const PHASES = { checkpoint: t("Modell wird geladen"), unet: t("Modell wird gela
 function phaseOf(node, graph) {
   const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
   if (lora) return t`LoRA wird geladen: ${shownName(lora)}`;
-  const phase = PHASES[node] ?? t("Wird vorbereitet"), file = phase.includes(t("geladen")) && Object.entries(inputs).find(([key]) => key.endsWith("_name"))?.[1];
+  const phase = PHASES[node.replace(/_\d+$/, "")] ?? t("Wird vorbereitet"), file = phase.includes(t("geladen")) && Object.entries(inputs).find(([key]) => key.endsWith("_name"))?.[1];
   return file ? `${phase}: ${modelOption(file)?.text ?? shownModel(file)}` : phase;
 }
 function showProgress(job, box = $("progress")) {
@@ -10555,7 +10579,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
   const k = strengths.length || values?.list.length || 1, own = exact.duo?.map(x => x.text) ?? [];
   let originals = [];
   return {
-    label, count: count * k, german: english ? [ownBase, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...ownScenes, ...ownPicks, ...own] : null, reseed: true, replaces,
+    label, count: count * k, ahead: !photo && !pair && !exact.pose && !exact.second && !exact.duo, german: english ? [ownBase, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...ownScenes, ...ownPicks, ...own] : null, reseed: true, replaces,
     async picture(i, job, texts, newSeed) {
       const [given, negative, ...rest] = texts ?? [ownBase, exact.negative, ...ownScenes, ...ownPicks, ...own], scenes = rest.splice(0, ownScenes.length), picks = rest.splice(0, ownPicks.length);
       const duo = exact.duo?.map((x, i) => ({ ...x, text: withWords(rest[i], words) }));
@@ -10771,7 +10795,7 @@ function orderEnd(times, count, now) {
   return t`alle fertig in etwa ${minutes < 60 ? "" : Math.floor(minutes / 60) + t(" Std. ")}${minutes % 60} min, gegen ${new Date(now + left).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })} Uhr`;
 }
 async function makePictures(order) {
-  const { label, count, german, picture, reseed, after, replaces, old, saved } = order, from = saved.done ?? 0; // from: made before a reload
+  const { label, count, german, picture, ahead, reseed, after, replaces, old, saved } = order, from = saved.done ?? 0; // from: made before a reload
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
   let done = from, english = saved.english ?? null, translated = english ? texts : 0, job = {}, error = null, times = [];
   const again = x => reseed && (button => enqueue(once(order, { at: saved.only?.at ?? x.at, english: saved.only?.english ?? english, seed: String(Math.floor(Math.random() * 2 ** 48)), label: x.note || label, old: replaces ? nameOf(button) : undefined }, button)));
@@ -10810,6 +10834,20 @@ async function makePictures(order) {
       keep(order);
       $("stop").hidden = count === 1;
       tick();
+    }
+    if (ahead && count - from > 1 && !saved.job && await keepsTexts().catch(() => false)) {
+      const graphs = [];
+      for (let i = from; i < count; i++) await picture(i, { graphs }, english);
+      const texts = textsOf(graphs);
+      if (texts) try {
+        job = { step: t("Alle Texte werden vorab gelesen") };
+        $("stop").hidden = true;
+        $("cancel").onclick = () => { $("cancel").disabled = true; cancel(job); };
+        await run(texts, job);
+      } catch (err) {
+        if (job.cancelled) throw err; // else each picture reads its own, and reports what is wrong
+      }
+      $("stop").hidden = false;
     }
     times = [Date.now()];
     while (done < count && !$("stop").disabled) {

@@ -48,7 +48,7 @@ Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige B
 
 ## Mehrere Bilder ohne ständiges Nachladen
 
-**Stand 31.12.2026: gemessen, lohnt sich für Bilder aus Text nicht.** Idee war, alle Texte vorab in einem Auftrag zu lesen, damit ComfyUI nicht vor jedem Bild zwischen Textmodell (rund 5 GB) und Bildmodell (rund 8 GB) wechselt. Der Zwischenspeicher hält das mit `--cache-ram 3 6`.
+**Stand 31.12.2026:** Für Bilder aus Text seit 0.102.0.0 eingebaut. Alle Texte werden vorab in einem Auftrag gelesen, damit ComfyUI nicht vor jedem Bild zwischen Textmodell (rund 5 GB) und Bildmodell (rund 8 GB) wechselt. Der Zwischenspeicher hält das mit `--cache-ram 3 6`.
 
 RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, Krea 2 nvfp4, 1024×1024, 8 Schritte, 3 verschiedene Texte, je ein Lauf:
 
@@ -60,7 +60,8 @@ RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, Krea 2 nvfp4, 1024×1024, 8
 Gespart werden rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder sind auf beide Arten gleich, Pixel für Pixel.
 
 **Offen:**
-- [ ] Nicht gemessen ist das Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit. Nur wenn das deutlich mehr bringt, einbauen.
+- [ ] Nicht gemessen ist das Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit. Bisher läuft es dort wie vorher.
+- [ ] Wechsel zwischen zwei großen Modellen (zum Beispiel Krea 2 und FLUX) mit `--cache-ram 3 6` auf der Grafikkarte prüfen: Reichen die 32 GB Arbeitsspeicher weiter?
 
 ## Linux
 

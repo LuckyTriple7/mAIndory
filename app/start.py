@@ -102,6 +102,7 @@ def prepare():
         args += ["--extra-model-paths-config", yaml]
     if entry(HOME, "Turbo").lower() in ("an", "ein", "ja"):  # as in start.ps1
         args += ["--fast", "diffusion_graphs"]
+    args += ["--cache-ram", "3", "6"]  # as in start.ps1
     return args, env
 
 

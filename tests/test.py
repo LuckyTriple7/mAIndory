@@ -2118,6 +2118,58 @@ def test_leiste():
         assert bar(1900)[:2] == [True, sizes[0]], "grows again"
 
 
+def test_texte_vorab():
+    """Different texts are read in one job before the first picture, with the very same nodes the pictures use."""
+    with maindory() as k:
+        page = k.page
+        page.evaluate("for (const x of ['#scenesFold', '#exact']) document.querySelector(x).open = true")
+        page.fill("#scenes", "am Strand\nim Wald\nam See")
+        page.select_option("#count", "2")
+        k.create("Ein Hund", jobs=6)  # a program without the option forgets them, so nothing is read ahead
+
+        k.options = ["--cache-ram", "3", "6"]
+        k.spoken = "[[tensor]]"
+        first, *made = k.create("Eine Katze", jobs=7)
+        texts = [x["inputs"]["text"] for x in first.values() if x["class_type"] == "CLIPTextEncode"]
+        assert texts == ["Eine Katze, am Strand", "Eine Katze, im Wald", "Eine Katze, am See"] and sum(x["class_type"] == "CLIPLoader" for x in first.values()) == 1, first
+        assert {x["class_type"] for x in first.values()} == {"CLIPLoader", "CLIPTextEncode", "PreviewAny"} and first["save"]["class_type"] == "PreviewAny"
+        for g in made:  # found again by class and values; nothing else changes in the pictures
+            assert g["clip"] == first["clip"] and g["prompt"] in first.values() and not any(x["class_type"] == "PreviewAny" for x in g.values())
+        assert len({g["prompt"]["inputs"]["text"] for g in made}) == 3 and k.text("#status").startswith("Fertig, 6 von 6")
+
+        # Only one text: nothing to gain, also with a negative one
+        page.fill("#scenes", "")
+        k.create("Eine Katze", jobs=2)
+        page.select_option("#model", SDXL)
+        page.fill("#negative", "unscharf")
+        k.create("Eine Katze", jobs=2)
+        page.fill("#scenes", "am Strand\nim Wald")
+        page.select_option("#count", "1")
+        first, *made = k.create("Eine Katze", jobs=3)
+        assert sum(x["class_type"] == "CLIPTextEncode" for x in first.values()) == 3 and all(g["prompt"] in first.values() for g in made), first
+
+        # Cancelled while reading: no picture. If reading fails, the pictures are made as before
+        before = len(k.jobs)
+        k.running = True
+        real, k.history = k.history, lambda number: {}
+        page.click("#go")
+        k.wait_text("#status", "Alle Texte werden vorab gelesen")
+        assert page.is_hidden("#stop")
+        page.click("#cancel")
+        k.running = False
+        k.wait_text("#status", "Abgebrochen")
+        assert len(k.jobs) == before + 1
+        k.history = lambda number: real(number) if k.jobs[int(number)]["save"]["class_type"] != "PreviewAny" else {number: {"outputs": {}, "status": {"messages": [["execution_error", {"exception_message": "x"}]]}}}
+        k.create("Eine Katze", jobs=3)
+        assert k.text("#status").startswith("Fertig, 2 von 2")
+
+        # A picture as template: as before
+        k.history = real
+        page.select_option("#model", KREA)
+        page.set_input_files("#photo", file("foto.png", png()))
+        k.create("Eine Katze", jobs=2)
+
+
 def test_video():
     """A video from a picture: only from one made of text, in the shape of the picture, and shown among the pictures."""
     with maindory() as k:
