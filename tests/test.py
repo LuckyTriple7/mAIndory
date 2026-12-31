@@ -4352,6 +4352,38 @@ def saved(k):
     return got.value.suggested_filename, Image.open(got.value.path())
 
 
+def test_anpassen():
+    def slide(k, name, value):
+        k.page.eval_on_selector(f"[data-tune={name}]", "(x, value) => { x.value = value; x.dispatchEvent(new Event('input', { bubbles: true })); }", value)
+    out = BytesIO()
+    Image.new("RGB", (64, 64), (120, 90, 60)).save(out, "PNG")
+    with maindory() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=tune]")
+        k.page.set_input_files("#toolFiles", file("a.png", out.getvalue()))
+        k.page.wait_for_selector("#tuneView")
+        name, same = saved(k)
+        assert name == "a_angepasst.png" and same.convert("RGB").getpixel((32, 32)) == (120, 90, 60), "without sliders it stays as it is"
+        slide(k, "light", 50)
+        assert min(saved(k)[1].convert("RGB").getpixel((32, 32))) > 80
+        k.page.click("#tuneReset")
+        slide(k, "color", -100)
+        r, g, b = saved(k)[1].convert("RGB").getpixel((32, 32))
+        assert max(r, g, b) - min(r, g, b) <= 1, "grey"
+        k.page.click("#tuneReset")
+        slide(k, "edge", 100)
+        dark = saved(k)[1].convert("RGB")
+        assert dark.getpixel((0, 0))[0] < 40 and dark.getpixel((32, 32))[0] >= 119
+        k.page.click("#tuneReset")
+        for name in ("smooth", "sharp"):
+            slide(k, name, 100)
+        assert saved(k)[1].convert("RGB").getpixel((0, 0)) == (120, 90, 60), "an even area has no details"
+        slide(k, "grain", 100)
+        assert len(saved(k)[1].convert("RGB").getcolors(4096)) > 20
+        k.page.click("#toolShown .picked button")
+        assert k.page.is_hidden("#tuneBox") and k.page.evaluate("document.querySelector('#tuneView').width") == 0
+
+
 def drag(k, *spots):
     box = k.page.locator("#cropBox").bounding_box()
     places = [(box["x"] + x * box["width"], box["y"] + y * box["height"]) for x, y in spots]

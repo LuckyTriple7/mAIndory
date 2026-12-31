@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.105.0.0] - 2026-12-31
+### Tools
+- Neu: **Bild anpassen** mit acht Reglern und Vorschau: Helligkeit, Kontrast, Sättigung, Farbwärme, Schärfen, Glätten, Filmkorn und dunkle Ränder. Das rechnet der Browser allein, ohne KI und Grafikkarte, auch für mehrere Bilder auf einmal. Die Originale bleiben.
+
 ## [0.104.0.0] - 2026-12-31
 ### Tools
 - Neu: **Geänderte Stellen zeigen** färbt in einem Foto rot, was vermutlich nachträglich geändert wurde. Gerechnet wird auf dem Prozessor, 10 bis 20 Sekunden pro Bild, gespeichert wird nichts. Bei ganz mit KI erzeugten Bildern sagt die Karte nichts aus.

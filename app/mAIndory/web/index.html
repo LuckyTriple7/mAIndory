@@ -247,7 +247,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #stageWho button:nth-child(2)::before { background: #d9822b !important; }
 #stageWho button[aria-pressed=true] { outline: 2px solid var(--accent); }
 #stageSwap { margin-left: auto; }
-#stageFar, #like, #setupParts [type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+#stageFar, #like, #setupParts [type=range], [data-tune] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
 #pairMore { margin-top: 16px; }
 #pairShown { display: flex; gap: 8px; margin: 12px 0; }
 #pairShown img { height: 120px; border-radius: 8px; }
@@ -272,12 +272,14 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #cropFrame { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px #0009; }
 #cropFrame:focus-visible { outline-offset: -4px; }
 #cropZoom { accent-color: var(--accent); }
+#tuneView { display: block; max-width: 100%; max-height: 44vh; margin-top: 16px; }
+#tuneReset { margin-top: 8px; }
 #cropInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
 .tool > .wide { flex: 1 0 100%; }
 .tool .wide h3 { margin: 8px 0; }
 .tool .wide > h3:only-child { margin: 24px 0 0; }
 .tool .wide .choices { margin: 0 0 8px; }
-.tool[data-tool=face] > div:not(.wide) { flex-basis: 200px; }
+.tool:is([data-tool=face], [data-tool=tune]) > div:not(.wide) { flex-basis: 200px; }
 .tool[data-tool=face] > div:has(#faceModel) { flex-basis: 320px; }
 #faceLooks button:last-child { --raised: light-dark(#f4d0cb, #57302b); } /* resets instead of choosing */
 #faceSwitches button:nth-child(2) { --raised: light-dark(#cbdff6, #26425f); } /* has a LoRA of its own */
@@ -747,7 +749,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #view { position: static; height: 80vh; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
-  .tool[data-tool=face] > div:not(.wide) { flex-basis: 150px; }
+  .tool:is([data-tool=face], [data-tool=tune]) > div:not(.wide) { flex-basis: 150px; }
   #toolGo { width: 100%; }
 }
 @media (max-width: 640px) {
@@ -1047,6 +1049,7 @@ document.getElementById("splash").focus();
     <button type="button" data-tool="big">Größer machen</button>
     <button type="button" data-tool="face">Gesicht verschönern</button>
     <button type="button" data-tool="crop">Zuschneiden, verkleinern</button>
+    <button type="button" data-tool="tune">Bild anpassen</button>
     <button type="button" data-tool="convert">Umwandeln</button>
     <button type="button" data-tool="clear">Hintergrund entfernen</button>
     <button type="button" data-tool="collage">Collage</button>
@@ -1085,6 +1088,26 @@ document.getElementById("splash").focus();
     <select id="cropTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/webp">WebP (noch kleiner)</option><option value="image/png">PNG (ohne Verlust)</option></select></div>
     <div id="cropBox" hidden><img id="cropImage" alt="Bild zum Zuschneiden" draggable="false"><div id="cropFrame" tabindex="0" role="group" aria-label="Ausschnitt, mit den Pfeiltasten verschieben"></div></div>
     <p id="cropInfo"></p>
+  </div>
+  <div class="tool" data-tool="tune">
+    <div id="tuneBox" class="wide" hidden><canvas id="tuneView" role="img" aria-label="Vorschau"></canvas></div>
+    <div><label for="tuneLight">Helligkeit</label>
+    <input type="range" id="tuneLight" data-tune="light" min="-100" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneContrast">Kontrast</label>
+    <input type="range" id="tuneContrast" data-tune="contrast" min="-100" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneColor">Sättigung</label>
+    <input type="range" id="tuneColor" data-tune="color" min="-100" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneWarmth">Farbwärme</label>
+    <input type="range" id="tuneWarmth" data-tune="warmth" min="-100" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneSharp">Schärfen</label>
+    <input type="range" id="tuneSharp" data-tune="sharp" min="0" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneSmooth">Glätten</label>
+    <input type="range" id="tuneSmooth" data-tune="smooth" min="0" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneGrain">Filmkorn</label>
+    <input type="range" id="tuneGrain" data-tune="grain" min="0" max="100" value="0" autocomplete="off"></div>
+    <div><label for="tuneEdge">Dunkle Ränder</label>
+    <input type="range" id="tuneEdge" data-tune="edge" min="0" max="100" value="0" autocomplete="off"></div>
+    <div class="wide"><button type="button" id="tuneReset">Zurücksetzen</button></div>
   </div>
   <div class="tool" data-tool="convert">
     <div><label for="convertTo">Umwandeln in</label>
@@ -1662,7 +1685,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.104.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.105.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2146,6 +2169,7 @@ async function storedComment(file) {
 
 // Without mp the picture keeps its size
 const crops = new WeakMap(); // file: the only part of it that is used
+const tunes = new WeakMap(); // file: how the sliders of "Bild anpassen" change it
 async function toImage(file, mp, type = "image/png") {
   const img = new Image();
   img.src = URL.createObjectURL(file);
@@ -2160,6 +2184,9 @@ async function toImage(file, mp, type = "image/png") {
   if (part.out) pen.imageSmoothingQuality = "high";
   pen.drawImage(img, part.x, part.y, part.width, part.height, 0, 0, width, height);
   URL.revokeObjectURL(img.src);
+  if (tunes.has(file)) {
+    try { pen.putImageData(tuneImage(pen.getImageData(0, 0, width, height), tunes.get(file)), 0, 0); } catch { throw new Error(t("Das Bild ist zu groß.")); }
+  }
   const blob = await new Promise(r => c.toBlob(r, type, .95));
   if (!blob) throw new Error(t("Das Bild ist zu groß."));
   return { blob, width, height };
@@ -8565,6 +8592,7 @@ const GOALS = [
   [t("Größer machen"), "Tools", t("upscale hochskalieren vergrößern schärfen unscharf"), "big"],
   [t("Gesicht verschönern"), "Tools", t("selfie haut falten alter lächeln zähne bart brille haare"), "face"],
   [t("Zuschneiden, verkleinern"), "Tools", t("ausschnitt"), "crop"],
+  [t("Bild anpassen"), "Tools", t("helligkeit kontrast sättigung farbe wärme schärfen glätten rauschen filmkorn vignette filter"), "tune"],
   [t("Umwandeln"), "Tools", t("dateiformat jpg webp png"), "convert"],
   [t("Hintergrund entfernen"), "Tools", t("freistellen transparent"), "clear"],
   ["Collage", "Tools", t("nebeneinander beschriftung"), "collage"],
@@ -9982,12 +10010,14 @@ $("explorerClose").onclick = () => $("explorer").close();
 $("explorer").onclose = () => { if (closeGallery) $("gallery").open = false; };
 
 let tool = "", fromGallery = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too
+let tuneFile = null, tuneBase = null, tuneFrame = 0; // the picture of the preview, small and unchanged
 const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };
 const KEPT = t("Das Ergebnis liegt danach in „Meine Bilder“."), DOWNLOADED = t("Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.");
 const TOOLS = {
   big: { go: t("Größer machen"), kept: true, long: true, work: enlargeFiles },
   face: { go: t("Verschönern"), kept: true, note: t("Für eigene Fotos und Fotos von Erwachsenen, die einverstanden sind. "), long: true, work: faceFiles },
   crop: { go: t("Speichern"), work: cropFiles },
+  tune: { go: t("Speichern"), note: t("Die Vorschau zeigt das erste Bild, die Regler gelten für alle. "), work: tuneFiles },
   convert: { go: t("Umwandeln"), work: convertFiles },
   clear: { go: t("Hintergrund entfernen"), note: t("Person oder Gegenstand bleibt, der Rest wird durchsichtig. "), long: true, work: clearFiles },
   collage: { go: t("Collage erstellen"), work: collage },
@@ -10000,6 +10030,7 @@ function showTool(name) {
   for (const button of $("toolChoice").children) button.ariaPressed = String(button.dataset.tool === name);
   for (const box of $("toolForm").querySelectorAll(".tool")) box.hidden = box.dataset.tool !== name;
   $("toolGo").textContent = TOOLS[name].go;
+  showTune();
   $("cropTo").parentElement.hidden = fromGallery; // always a PNG there, as only that keeps the prompt
   if ($("toolGo").disabled) return; // the message belongs to the running job
   const { note = "", kept, alone } = TOOLS[name];
@@ -10035,6 +10066,7 @@ function showToolFiles() {
   if (files.length) $("cropImage").src = $("toolShown").querySelector("img").src;
   else $("cropImage").removeAttribute("src");
   showCrop();
+  showTune();
   showFaceModels();
 }
 $("toolFiles").onchange = () => chooseFiles(false);
@@ -10276,6 +10308,95 @@ async function faceFiles(files, info, job) {
     }
     return names;
   }, { compare: true });
+}
+// From -1 to 1, or from 0
+const tuneSliders = [...document.querySelectorAll("[data-tune]")], tuneValues = () => Object.fromEntries(tuneSliders.map(x => [x.dataset.tune, x.valueAsNumber / 100]));
+// Changes the pixels in place. Details are measured in thousandths of the long side, so the small preview looks like the result
+function tuneImage(image, { light, contrast, color, warmth, sharp, smooth, grain, edge }) {
+  const { data, width, height } = image, step = Math.max(1, Math.round(Math.max(width, height) / 1000));
+  const spot = (x, y) => (Math.min(Math.max(y, 0), height - 1) * width + Math.min(Math.max(x, 0), width - 1)) * 4;
+  if (smooth) { // the mean of the neighbours; the less alike one is, the less it counts, so edges stay
+    const from = data.slice(), alike = Float32Array.from({ length: 766 }, (_, i) => Math.exp(-.5 * (i / (smooth * 120)) ** 2));
+    const near = [1, 0, -1, 0, 0, 1, 0, -1, 2, 0, -2, 0, 0, 2, 0, -2, 1, 1, 1, -1, -1, 1, -1, -1].map(x => x * step);
+    for (let y = 0, at = 0; y < height; y++) for (let x = 0; x < width; x++, at += 4) {
+      const r = from[at], g = from[at + 1], b = from[at + 2];
+      let all = 1, red = r, green = g, blue = b;
+      for (let k = 0; k < near.length; k += 2) {
+        const i = spot(x + near[k], y + near[k + 1]), part = alike[Math.abs(from[i] - r) + Math.abs(from[i + 1] - g) + Math.abs(from[i + 2] - b)];
+        all += part;
+        red += from[i] * part;
+        green += from[i + 1] * part;
+        blue += from[i + 2] * part;
+      }
+      data[at] = red / all;
+      data[at + 1] = green / all;
+      data[at + 2] = blue / all;
+    }
+  }
+  if (sharp) {
+    const from = data.slice();
+    for (let y = 0, at = 0; y < height; y++) for (let x = 0; x < width; x++, at += 4) {
+      const a = spot(x - step, y), b = spot(x + step, y), c = spot(x, y - step), d = spot(x, y + step);
+      for (let k = 0; k < 3; k++) data[at + k] = from[at + k] + (from[at + k] - (from[a + k] + from[b + k] + from[c + k] + from[d + k]) / 4) * sharp * 1.5;
+    }
+  }
+  const tone = Float32Array.from({ length: 256 }, (_, i) => (((i / 255) ** (2 ** -light) - .5) * 2 ** contrast + .5) * 255); // black and white stay when it gets lighter
+  // Always the same grain, or it would flicker while a slider moves
+  const across = Math.ceil(width / step) + 1, down = Math.ceil(height / step) + 1;
+  let seed = 1;
+  const noise = Float32Array.from({ length: grain ? across * down : 0 }, () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5);
+  for (let y = 0, at = 0; y < height; y++) for (let x = 0; x < width; x++, at += 4) {
+    const r = tone[data[at]], g = tone[data[at + 1]], b = tone[data[at + 2]], grey = .299 * r + .587 * g + .114 * b;
+    const far = 2 * ((x / width - .5) ** 2 + (y / height - .5) ** 2), shade = 1 - .8 * edge * far * far; // far: 1 in the corners
+    let speck = 0;
+    if (grain) {
+      const left = Math.floor(x / step), top = Math.floor(y / step), dx = x / step - left, dy = y / step - top, i = top * across + left;
+      speck = ((noise[i] * (1 - dx) + noise[i + 1] * dx) * (1 - dy) + (noise[i + across] * (1 - dx) + noise[i + across + 1] * dx) * dy) * grain * 70;
+    }
+    data[at] = (grey + (r - grey) * (1 + color)) * (1 + .2 * warmth) * shade + speck;
+    data[at + 1] = (grey + (g - grey) * (1 + color)) * shade + speck;
+    data[at + 2] = (grey + (b - grey) * (1 + color)) * (1 - .2 * warmth) * shade + speck;
+  }
+  return image;
+}
+async function showTune() {
+  const file = tool === "tune" && chosen()[0] || null, view = $("tuneView");
+  if (file === tuneFile) return;
+  tuneFile = file;
+  tuneBase = null;
+  $("tuneBox").hidden = true;
+  view.width = view.height = 0; // nothing is left of a private picture
+  const picture = file && await createImageBitmap(file).catch(() => null); // if it cannot be read, "Speichern" says so
+  if (!picture || file !== tuneFile) return;
+  const shrink = Math.min(1, 1000 / Math.max(picture.width, picture.height)), pen = view.getContext("2d", { willReadFrequently: true });
+  view.width = Math.max(1, Math.round(picture.width * shrink));
+  view.height = Math.max(1, Math.round(picture.height * shrink));
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(picture, 0, 0, view.width, view.height);
+  picture.close();
+  tuneBase = pen.getImageData(0, 0, view.width, view.height);
+  drawTune();
+  $("tuneBox").hidden = false;
+}
+function drawTune() {
+  cancelAnimationFrame(tuneFrame);
+  tuneFrame = requestAnimationFrame(() => {
+    if (tuneBase) $("tuneView").getContext("2d").putImageData(tuneImage(new ImageData(tuneBase.data.slice(), tuneBase.width, tuneBase.height), tuneValues()), 0, 0);
+  });
+}
+for (const x of tuneSliders) x.oninput = drawTune;
+$("tuneReset").onclick = () => {
+  for (const x of tuneSliders) x.value = 0;
+  drawTune();
+};
+async function tuneFiles(files, info, job) {
+  const values = tuneValues(), newName = file => plainFile(file) + "_angepasst.x", change = file => {
+    const copy = file.slice(0, file.size, file.type);
+    tunes.set(copy, values); // on a copy, as another tool may take the same file
+    return copy;
+  };
+  if (fromGallery) return keepEach(files, info, job, async file => intoGallery(await withTexts((await toImage(change(file))).blob, file), newName(file)), { compare: true });
+  await convert(files.map(file => ({ name: newName(file), load: () => change(file) })), files.every(x => x.type === "image/jpeg") ? "image/jpeg" : "image/png", info);
 }
 async function convertFiles(files, info, job) {
   const type = $("convertTo").value;
