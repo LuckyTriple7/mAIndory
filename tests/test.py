@@ -2977,6 +2977,12 @@ def test_auslastung():
             k.page.wait_for_function("heat => document.querySelector('#load').textContent.includes(heat + ' °C')", arg=heat)
             found = k.page.eval_on_selector_all("#load .high", "all => all.map(x => [x.className, x.textContent])")
             assert [x[0] for x in found] == marked and all(" °C" in x[1] or x[1].startswith("RAM") for x in found), found
+            assert k.page.is_hidden("#load") and k.page.eval_on_selector_all("#machineWarn .high", "all => all.map(x => x.className)") == marked, "seen while folded"
+        k.page.click("#machine summary")
+        assert k.page.is_visible("#load") and k.page.is_hidden("#machineWarn")
+        k.page.reload()
+        k.ready()
+        assert k.page.is_visible("#free"), "stays as it was left"
 
 
 def test_speicher_vor_auftrag():
@@ -4138,6 +4144,10 @@ def test_groesser():
         k.page.click("#enlarge button >> nth=0")
         k.page.wait_for_selector("#toolShown img")
         k.wait_text("#toolInfo", "Fertig")
+        # The result is the picture for the next tool
+        k.page.click("#toolMore")
+        k.page.wait_for_function("name => $('toolFiles').files[0].name === name", arg=list(k.pictures)[-1])
+        assert k.page.is_hidden("#toolMore") and k.page.evaluate("fromGallery")
         before = len(k.jobs)
         k.page.set_input_files("#toolFiles", [file("a.png", png()), file("gross.png", png(2400, 2000)), file("c.png", png())])
         k.page.click("#toolGo")
@@ -5517,6 +5527,11 @@ def test_bedienung():
     with maindory() as k:
         page = k.page
         assert page.get_attribute("#jump [aria-current]", "data-to") == "scene"
+        # An empty prompt is explained, and nothing of it stays once it is filled
+        page.click("#go")
+        assert "was auf dem Bild" in page.evaluate("$('scene').validationMessage") and not k.jobs
+        page.evaluate("$('scene').value = 'Ein Baum'; $('go').onclick()")
+        assert page.evaluate("$('scene').checkValidity()")
         # Reset asks as soon as something would be lost
         page.fill("#scene", "Ein Baum am See")
         page.evaluate("() => { window.asked = 0; window.confirm = () => { asked++; return false; }; }")

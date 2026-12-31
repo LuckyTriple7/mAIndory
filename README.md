@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.106.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.107.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -325,7 +325,7 @@ If the cursor is in a text field, the letters just type as usual. In the trash o
 
 The gear at the top right opens the settings: language, folders, encryption and password. **Model at start** sets what mAIndory begins with when it opens, when the page is reloaded and after **Reset**. The question mark opens the help with the version, keyboard shortcuts and tips. **System info** there shows the graphics card, driver, processor and memory, and how much space pictures, models, LoRAs and the program take up. Next to it you can switch between light and dark view. Without a choice the setting of Windows applies.
 
-Below the picture you see load and temperature. If the RAM is more than 90 % full, its bar turns red, above 95 % it blinks. The temperature of the graphics card turns red above 80 °C and blinks from 85 °C. The CPU value comes from the sensor that Windows provides without administrator rights. It sits near the CPU, the core is warmer. If there is no sensor, the value is missing. **Free memory** empties VRAM and RAM. With the tick **Free memory before every new job** in the settings this happens by itself, with several pictures only once at the beginning. The first picture then takes a little longer, because the model is loaded again.
+Below the picture, **Load and memory** shows load and temperature when unfolded. Warnings are shown beside it even while it is folded. If the RAM is more than 90 % full, its bar turns red, above 95 % it blinks. The temperature of the graphics card turns red above 80 °C and blinks from 85 °C. The CPU value comes from the sensor that Windows provides without administrator rights. It sits near the CPU, the core is warmer. If there is no sensor, the value is missing. **Free memory** empties VRAM and RAM. With the tick **Free memory before every new job** in the settings this happens by itself, with several pictures only once at the beginning. The first picture then takes a little longer, because the model is loaded again.
 
 The finished pictures are in the installation folder under `Bilder` or in the folder set in `mAIndory.ini`. Every PNG file contains the prompt, model and LoRAs. Keep this in mind when you pass pictures on.
 
@@ -453,7 +453,7 @@ For uploaded photos, LoRAs, Rebalance and modified models are locked, because th
 |---|---|
 | “ComfyUI could not be unpacked” | `winget install 7zip.7zip`, then start `Install.cmd` again |
 | Error message about CUDA or the driver | update the NVIDIA driver |
-| “Out of memory” or very slow | choose the picture size “Normal” or “Small”, close other programs, click **Free memory** |
+| “Out of memory” or very slow | choose the picture size “Normal” or “Small”, close other programs, click **Free memory** under **Load and memory** below the picture |
 | mAIndory crashes and restarts | The reason is in `absturz.txt` in the installation folder: error message, step, memory and graphics card. mAIndory does not write prompts into it |
 | “The models folder from mAIndory.ini is missing” | connect the drive or correct the path in `mAIndory.ini` |
 | “The key for your encrypted pictures is missing” | click **Enter key** and type in the recovery key |

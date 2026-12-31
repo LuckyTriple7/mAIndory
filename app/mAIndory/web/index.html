@@ -35,15 +35,18 @@ header { position: sticky; top: 0; z-index: 3; display: flex; align-items: cente
 /* Room to jump there before the pictures are loaded */
 section:has(> #gallery[open]) { min-height: calc(100vh - var(--head) - 12px); }
 /* Violet as in the logo, pink while private things are out of sight */
-h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; color: var(--accent); }
+h1 { font-size: 24px; line-height: 28px; font-weight: 600; margin: 0; color: var(--accent); }
 .discreet h1 { color: light-dark(#cf1f78, #ff8ac0); }
 #tools { display: flex; flex: none; gap: 8px; }
 #tools button { min-height: 28px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 #tools button:hover { color: var(--text); }
-h3 { margin: 32px 0 0; font-size: 15px; line-height: 24px; font-weight: 600; }
-h2 { font-size: 18px; line-height: 24px; font-weight: 600; margin: 0; }
+h3 { margin: 32px 0 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+h2 { font-size: 22px; line-height: 28px; font-weight: 600; margin: 0; }
+/* Only for those who listen */
+.heard { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 p { margin: 8px 0; }
-body > section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); }
+p, dd { text-wrap: pretty; } /* no single word in the last line */
+main > section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); }
 
 label { display: block; font-weight: 500; margin: 20px 0 8px; }
 form > label:first-child, form > .starred:first-child { margin-top: 0; }
@@ -137,8 +140,11 @@ meter::-webkit-meter-inner-element { display: block; height: 4px; }
 meter::-webkit-meter-bar { display: block; height: 4px; background: var(--raised); border: 0; border-radius: 2px; }
 meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 2px; }
 meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
-#load .high { --accent: light-dark(#b3261e, #ff8a80); color: var(--accent); font-weight: 600; }
-#load .alarm { animation: alarm 1.5s infinite; } /* fits twice between two readings, which build the row anew */
+#load { margin-top: 12px; }
+#machine[open] #machineWarn { display: none; }
+#machineWarn span { margin-left: 12px; }
+:is(#load, #machineWarn) .high { --accent: light-dark(#b3261e, #ff8a80); color: var(--accent); font-weight: 600; }
+:is(#load, #machineWarn) .alarm { animation: alarm 1.5s infinite; } /* fits twice between two readings, which build the row anew */
 @keyframes alarm { 50% { opacity: .25; } }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
@@ -308,8 +314,8 @@ summary .explain { margin: -4px 0 -4px 4px; }
 #halfAfter b { right: 8px; }
 #toolSlide { max-width: 480px; accent-color: var(--accent); }
 #bigLink[hidden] ~ #slideBox, #toolPicks:has(~ #bigLink[hidden]) { display: none; }
-#bigDiscard { margin-bottom: 12px; }
-#bigDiscard:has(+ #bigLink[hidden]) { display: none; }
+#toolMore, #bigDiscard { margin-bottom: 12px; }
+:is(#toolMore, #bigDiscard):has(~ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
 /* Where a dragged folder would land */
@@ -727,7 +733,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #commentInfo { margin: 4px 0 0; font-size: 13px; color: var(--second); }
 #facts { grid-row: 4; }
 #settings { width: min(560px, calc(100% - 32px)); outline: none; }
-#settings h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+#settings h3 { margin: 32px 0 8px; }
 #settings .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pathRow { display: flex; gap: 8px; }
 .pathRow input { flex: 1; min-width: 0; }
@@ -745,7 +751,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #help, #system { outline: none; } /* get the focus themselves, so they open at the top */
 #logo { display: block; width: 100%; height: auto; margin: 16px 0; padding: 16px; border-radius: 12px; background: #fff; } /* white in both themes, the dark letters need it */
 #help p, #system p { margin: 4px 0 0; color: var(--second); }
-#help h3, #system h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+#help h3, #system h3 { margin: 24px 0 8px; }
 #help a { margin-right: 16px; color: var(--text); }
 #updateCheck, #systemOpen { margin: 12px 8px 0 0; }
 #keys, #system dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
@@ -814,7 +820,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #thumbs :is(.delete, .enlarge, .star) { min-width: 40px; min-height: 40px; }
   #thumbs.trash .enlarge { right: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } #load .alarm { animation: none; } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } :is(#load, #machineWarn) .alarm { animation: none; } }
 /* Must win over every display rule above */
 /* White in both themes, the logo has no other ground; the violet comes from it */
 #splash { width: min(440px, calc(100% - 32px)); background: #fff; outline: none; }
@@ -860,7 +866,9 @@ document.getElementById("splash").focus();
 </nav><button type="button" class="primary" id="restartHint" title="Deine geänderten Einstellungen gelten erst nach einem Neustart von mAIndory." hidden>Neustart nötig</button><div id="tools"><button type="button" id="finderOpen" title="Schnellsuche (Strg+K)" aria-label="Schnellsuche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg></button><button type="button" id="settingsOpen" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.4 5.3L10.7 2.9L13.3 2.9L13.6 5.3L15.7 6.1L17.5 4.7L19.3 6.5L17.9 8.3L18.7 10.4L21.1 10.7L21.1 13.3L18.7 13.6L17.9 15.7L19.3 17.5L17.5 19.3L15.7 17.9L13.6 18.7L13.3 21.1L10.7 21.1L10.4 18.7L8.3 17.9L6.5 19.3L4.7 17.5L6.1 15.7L5.3 13.6L2.9 13.3L2.9 10.7L5.3 10.4L6.1 8.3L4.7 6.5L6.5 4.7L8.3 6.1z"/></svg></button><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
 <p id="dataHint" role="alert" hidden></p>
 <p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
-<main id="bench">
+<main>
+<div id="bench">
+<h2 class="heard">Neues Bild</h2>
 <form id="form">
   <label for="setup" id="setupLabel">Preset</label>
   <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><details class="pick" id="setupList" hidden><summary id="setupShown" aria-labelledby="setupLabel setupShown"></summary><div></div></details><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, die zwei Figuren, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupOpen" title="Presets ansehen, ändern, umbenennen und löschen" hidden>Bearbeiten</button><button type="button" id="groupsOpen" title="Presets in Kategorien einteilen, auch in private" hidden>Kategorien</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
@@ -1075,7 +1083,8 @@ document.getElementById("splash").focus();
   <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button id="tryout" title="Ein kleines Probebild, das nicht gespeichert wird">Vorschau</button><button type="button" id="filmText" title="Macht aus dem Text oben ein kurzes Video, 2 oder 5 Sekunden lang" hidden>Video</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
 </form>
 <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Breite der linken Seite" aria-valuemin="340" title="Ziehen ändert die Breite, Doppelklick stellt sie zurück"></div>
-<section id="view" aria-label="Ergebnis">
+<section id="view" aria-labelledby="viewTitle">
+<h2 id="viewTitle" class="heard">Ergebnis</h2>
 <figure>
   <a id="link" target="_blank" hidden><img id="result" alt="Fertiges Bild"><video id="resultFilm" aria-label="Fertiges Video" loop muted playsinline hidden></video></a>
   <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
@@ -1092,13 +1101,16 @@ document.getElementById("splash").focus();
 <div id="running" hidden><button type="button" id="cancel">Abbrechen</button><button type="button" id="stop">Nach diesem Bild aufhören</button></div>
 <ol id="waiting" aria-label="Wartende Aufträge" hidden></ol>
 <button type="button" id="resume" class="primary" hidden>Weitermachen</button>
-<div id="load" hidden></div>
 <label class="check"><input type="checkbox" id="notify" autocomplete="off"> Meldung am PC, wenn alles fertig ist</label>
 <p id="notifyInfo" role="status"></p>
+<details id="machine">
+<summary>Auslastung und Speicher<span id="machineWarn"></span></summary>
+<div id="load" hidden></div>
 <div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
+</details>
 </section>
-</main>
-<section>
+</div>
+<section aria-labelledby="toolsTitle">
 <h2 id="toolsTitle">Tools</h2>
 <details id="toolsFold">
 <summary>Größer machen, Gesicht verschönern, zuschneiden und mehr</summary>
@@ -1195,13 +1207,14 @@ document.getElementById("splash").focus();
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
 <div id="toolMaps"></div>
 <div id="toolPicks" class="choices" role="group" aria-label="Varianten" hidden></div>
+<button type="button" id="toolMore" title="Nimmt dieses Ergebnis als Bild für das nächste Werkzeug">Damit weitermachen</button>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
 <a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"><span id="halfBefore" class="half" hidden><img id="toolBefore" alt=""><b>Vorher</b></span><span id="halfAfter" class="half" hidden><b>Nachher</b></span></a>
 <div id="slideBox" hidden><label for="toolSlide">Vergleichen: Grenze im Bild verschieben</label><input type="range" id="toolSlide" min="0" max="100" value="50" autocomplete="off"></div>
 <div id="toolFound" hidden><button type="button" id="toolUse" class="primary">Ins Formular übernehmen</button><dl id="toolFacts" class="facts"></dl></div>
 </details>
 </section>
-<section>
+<section aria-labelledby="galleryTitle">
 <h2 id="galleryTitle">Meine Bilder</h2>
 <details id="gallery">
   <summary>Bilder anzeigen</summary>
@@ -1231,6 +1244,7 @@ document.getElementById("splash").focus();
   <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="archiveSelected" class="toArchive" data-key="I" title="Aus „Meine Bilder“ herausnehmen und im Archivordner aufheben">Ins Archiv</button><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander oder übereinander mit Schieberegler" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
 </details>
 </section>
+</main>
 <p id="undoInfo" role="status" hidden><span></span><button type="button" id="undoGo" title="Strg+Z">Rückgängig</button></p>
 <dialog id="browser" aria-labelledby="browserTitle">
   <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><p id="browserInfo" role="status"></p><button type="button" id="browserClose">Schließen</button></div>
@@ -1759,7 +1773,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.106.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.107.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2024,7 +2038,7 @@ $("restart").onclick = async () => {
       if (await fetch("/api/mAIndory/settings").then(r => r.ok || r.status === 423, () => false)) { reloading = true; return location.reload(); } // 423: asks for the password
       await sleep(1000);
     }
-    throw new Error(t("mAIndory ist nicht wieder da. Schau in das schwarze Fenster."));
+    throw new Error(t("mAIndory ist nicht wieder da. Schau in das dunkle Textfenster."));
   } catch (err) { info.textContent = err.message; }
   for (const x of buttons) x.disabled = false;
 };
@@ -2856,6 +2870,7 @@ async function run(prompt, job = {}) {
     }
     const err = result.status?.messages?.find(m => m[0] === "execution_error");
     const reason = err?.[1]?.exception_message ?? "", full = /out of memory|allocation on device/i.test(reason) || /OutOfMemory/.test(err?.[1]?.exception_type);
+    if (full) $("machine").open = true; // the button the message names is in there
     throw new Error((prompt.write || prompt.answer ? t("Der Text konnte nicht geschrieben werden. ") : prompt.video ? t("Das Video konnte nicht erstellt werden. ") : t("Das Bild konnte nicht erstellt werden. ")) + (full ? prompt.video ? t("Der Speicher der Grafikkarte reicht nicht. Nimm die Stufe „Vorschau“, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : t("Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal.") : plainError(reason)));
   }
 }
@@ -4888,6 +4903,7 @@ $("describer").onclose = () => {
 let unrefined = ["", ""];
 $("refine").onclick = async () => {
   $("scene").required = true;
+  $("scene").setCustomValidity("");
   if (!$("scene").reportValidity() || await importPrompt() || working) return;
   const text = $("scene").value.trim(), onlyMore = sceneList().length > 0 || /\{szene\}/i.test(text), start = Date.now(), parts = sceneParts(), scenes = parts.map(x => withoutTags(x.text)), before = [text, $("scenes").value];
   const hasPhoto = $("photo").files.length > 0, base = text.replace(/\{szene\}[\s,]*/gi, "").replace(/[\s,]+$/, ""), better = [];
@@ -6286,11 +6302,15 @@ async function showLoad() {
         return label;
       }));
       $("load").hidden = false;
-    } catch { $("load").hidden = true; } // missing until the program has been restarted after this update
+      // What is wrong is also seen while the rest is folded
+      $("machineWarn").replaceChildren(...[...$("load").querySelectorAll(".high")].map(x => Object.assign(document.createElement("span"), { className: x.className, title: x.title || x.parentElement.title, textContent: (x.matches("span span") ? "GPU" : "") + x.textContent })));
+    } catch { $("load").hidden = true; $("machineWarn").replaceChildren(); } // missing until the program has been restarted after this update
   }
   setTimeout(showLoad, 3000);
 }
 showLoad();
+$("machine").open = !!localStorage.machine;
+$("machine").firstElementChild.onclick = () => { localStorage.machine = $("machine").open ? "" : "1"; }; // before it opens or closes
 
 // Locked while this page makes a picture or a text
 const lockFree = new MutationObserver(() => {
@@ -10869,6 +10889,14 @@ $("toolPick").onclick = async () => {
   } catch { toolInfo(t("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?")); }
   $("toolPick").disabled = false;
 };
+$("toolMore").onclick = async () => {
+  $("toolMore").disabled = true;
+  try {
+    await openInTools([madeName($("bigLink").href)]);
+    jumpTo("toolsTitle");
+  } catch { toolInfo(t("Das Bild konnte nicht geladen werden. Läuft das Programm noch?")); }
+  $("toolMore").disabled = false;
+};
 $("toolsSelected").onclick = async () => {
   try {
     await openInTools(tickOrder);
@@ -10888,8 +10916,11 @@ showTool(Object.hasOwn(TOOLS, localStorage.tool ?? "") ? localStorage.tool : "bi
 showCrop();
 addEventListener("pageshow", showToolFiles); // the browser may have restored the field
 
+// In its own words, as the browser only knows "Fill in this field"
+$("scene").oninvalid = () => { if ($("scene").validity.valueMissing) $("scene").setCustomValidity(t("Schreib hier zuerst, was auf dem Bild zu sehen sein soll.")); };
+$("scene").addEventListener("input", () => $("scene").setCustomValidity(""));
 // A photo and a style are enough. Decided at the click (also for the Enter key), as the browser checks the fields before "submit"
-$("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo").files.length && $("style").value && !secondFile()); };
+$("go").onclick = $("tryout").onclick = () => { $("scene").setCustomValidity(""); $("scene").required = !($("photo").files.length && $("style").value && !secondFile()); };
 const readSettings = () => [Number($("like").value), $("mode").value, Number($("size").value),
   { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
 const readValues = () => ({ negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value });

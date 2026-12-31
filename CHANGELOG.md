@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.107.0.0] - 2026-12-31
+### Tools
+- Neu: **Damit weitermachen** nimmt das Ergebnis gleich als Bild für das nächste Werkzeug.
+
+### Oberfläche
+- Geändert: Auslastung und **Speicher freigeben** sind unter dem Bild zugeklappt, mAIndory merkt sich, wenn du sie offen lässt. Warnungen zu RAM und Grafikkarte bleiben sichtbar.
+- Geändert: Fehlt der Prompt, sagt mAIndory in eigenen Worten, was zu tun ist.
+- Geändert: Überschriften heben sich deutlicher ab, und in der letzten Zeile steht kein einzelnes Wort mehr.
+- Geändert: Vorleseprogramme finden alle Bereiche der Seite über Überschriften.
+- Geändert: Das dunkle Textfenster heißt überall gleich.
+
 ## [0.106.0.0] - 2026-12-31
 ### Fertiges Bild
 - Neu: **Öffnen und bearbeiten** unter dem fertigen Bild zeigt es gleich groß in „Meine Bilder“. Die Meldung sagt jetzt auch, dass es dort liegt.
