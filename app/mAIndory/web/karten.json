@@ -459,6 +459,26 @@
           "Weiße Lilie": "A single white lily lies on dark gray stone, soft muted daylight, quiet and dignified",
           "Ruhiger See": "A quiet lake in the morning mist, bare reeds in the foreground, pale gray and blue tones"
         }
+      },
+      "Abschied vom Tier": {
+        "Schrift": "Schlicht",
+        "Tier": true,
+        "Texte": ["Komm gut über die Regenbogenbrücke", "Komm gut in den Himmel", "Für immer in meinem Herzen", "Du fehlst uns"],
+        "Motive": {
+          "Hund": "A dog walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Katze": "A cat walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Kaninchen": "A rabbit hops calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Meerschweinchen": "A guinea pig walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Hamster": "A hamster walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Ratte": "A pet rat walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Frettchen": "A ferret walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Pferd": "A horse walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Wellensittich": "A budgie flies calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Papagei": "A parrot flies calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Schildkröte": "A tortoise walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Huhn": "A chicken walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light",
+          "Anderes Tier": "A beloved pet walks calmly across a softly glowing rainbow bridge that rises from a green meadow full of flowers up into bright golden clouds in heaven, seen from behind, its head turned back one last time, warm peaceful light"
+        }
       }
     },
     "Eigenes": {

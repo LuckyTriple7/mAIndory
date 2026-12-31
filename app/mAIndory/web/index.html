@@ -1612,7 +1612,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.96.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.97.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -5190,7 +5190,8 @@ function readPerson(text) {
     origin: best(Object.values(ORIGINS).flat(), x => [`-year-old ${x[1].includes("{who}") ? x[1].replace("{who}", sex) : `${x[1]} ${sex}`} with`]), marks: MARKS.filter(x => text.includes(x[1])).map(x => x[0]), extra: /Also visible: (.+?)\.? (?:He|She) wears/.exec(text)?.[1] ?? "", triggers };
 }
 const personFacts = x => [...Object.entries(MAKER_FIELDS).filter(([id]) => x[id]).map(([id, [name]]) => `${name.replace(/ \(.*/, "")}: ${t(x[id])}`), ...(x.marks ?? []).map(t), x.extra].filter(Boolean).join(" · ");
-const withExtra = (text, extra) => text.replace("{extra} ", () => extra && `Also visible: ${extra}${/[.!?]$/.test(extra) ? "" : "."} `);
+// {animal} instead of {extra}: the words describe the animal of the card, "also" would add a second one
+const withExtra = (text, extra) => text.replace(/\{(extra|animal)\} /, (_, x) => extra && `${x === "animal" ? "The animal looks like this" : "Also visible"}: ${extra}${/[.!?]$/.test(extra) ? "" : "."} `);
 const MAKER_MOST = 50;
 let people = [], makerSeed = ""; // makerSeed: of the picture whose person is being changed
 function showPerson() {
@@ -5462,7 +5463,7 @@ function drawCard(i) {
   const [motif, font, look] = Object.keys(CARD_LISTS).map(id => cardField(id).value || cardMix[id][i % cardMix[id].length]);
   const quoted = id => `"${cardWords(id).replaceAll('"', "'")}"`;
   return { note: [cardField("occasion").value, motif, font, look].map(x => t(x)).join(" · "),
-    text: `Greeting card artwork that fills the whole picture, ${CARDS.Stile[look]}. ${cardOccasion().Motive[motif]}. {extra} ${CARD_PLACES[cardField("place").value]}, ${CARDS.Schriften[font]} spell exactly ${quoted("text")}${cardWords("line") && `, and right below in the same lettering, smaller, ${quoted("line")}`}. The words are centered, sharp and easy to read, with calm space around them, and they are the only text in the picture.` };
+    text: `Greeting card artwork that fills the whole picture, ${CARDS.Stile[look]}. ${cardOccasion().Motive[motif]}. ${cardOccasion().Tier ? "{animal}" : "{extra}"} ${CARD_PLACES[cardField("place").value]}, ${CARDS.Schriften[font]} spell exactly ${quoted("text")}${cardWords("line") && `, and right below in the same lettering, smaller, ${quoted("line")}`}. The words are centered, sharp and easy to read, with calm space around them, and they are the only text in the picture.` };
 }
 function showCard() {
   const count = Number(cardField("count").value);
@@ -5474,13 +5475,16 @@ function mixCards() {
   showCard();
 }
 // Motifs, words and lettering that go with the occasion
-function showOccasion({ motif = "", font, text, line } = {}) {
+function showOccasion({ motif, font, text, line } = {}) {
   const x = cardOccasion();
+  motif ??= x.Tier ? Object.keys(x.Motive)[0] : ""; // the animal that died is never drawn by chance unless wanted
   cardField("motif").replaceChildren(new Option(t("Zufällig"), ""), ...Object.keys(x.Motive).map(y => new Option(t(y), y)));
   cardField("motif").value = Object.hasOwn(x.Motive, motif) ? motif : "";
   cardField("font").value = font ?? x.Schrift;
   cardField("text").value = text ?? t(x.Texte[0] ?? "");
   cardField("line").value = line ?? cardLine();
+  cardField("line").placeholder = x.Tier ? t("z. B. der Name") : t("z. B. Liebe Oma");
+  cardField("extra").placeholder = x.Tier ? t("z. B. brauner Labrador mit weißer Pfote") : t("z. B. viel Rosa, ein Dackel mit Schleife");
   $("cardsIdeas").hidden = !x.Texte.length;
   $("cardsIdeas").replaceChildren(...x.Texte.map(y => Object.assign(document.createElement("button"), { type: "button", textContent: t(y), onclick() {
     cardField("text").value = t(y);

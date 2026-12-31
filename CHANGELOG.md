@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.97.0.0] - 2026-12-31
+### Karten gestalten
+- Neu: Der Anlass **Abschied vom Tier** zeigt ein Tier auf dem Weg über die Regenbogenbrücke in den Himmel. Zur Wahl stehen Hund, Katze, Kaninchen, Meerschweinchen, Hamster, Ratte, Frettchen, Pferd, Wellensittich, Papagei, Schildkröte, Huhn und **Anderes Tier**. Bei **Noch etwas?** lässt sich das Aussehen beschreiben, in der zweiten Zeile steht zum Beispiel der Name.
+
 ## [0.96.0.0] - 2026-12-31
 ### Karten gestalten
 - Neu: Oben in der Leiste steht **Karten** (Alt+9). Damit entstehen Grüße und Einladungen mit Schrift im Bild, zum Beispiel für WhatsApp: 55 Anlässe mit 113 Sprüchen und 126 Motiven, dazu 17 Schriften und 10 Stile. Eigener Spruch, zweite Zeile und eigene Wünsche gehen auch.

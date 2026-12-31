@@ -5607,7 +5607,15 @@ def test_karten():
         assert k.value("#cards-text") == "", "the own occasion has no words"
         page.click("#cardsGo")
         assert page.is_visible("#cards") and not k.jobs
+        # The animal is not drawn by chance, and its look does not add a second one
+        page.select_option("#cards-occasion", "Abschied vom Tier")
+        assert k.value("#cards-motif") == "Hund" and k.text("#cardsPlain").count("A dog walks calmly across a softly glowing rainbow bridge") == 1
+        page.select_option("#cards-motif", "Katze")
+        page.fill("#cards-extra", "grau getigert")
+        assert "A cat walks" in k.text("#cardsPlain") and "The animal looks like this: grau getigert. Across" in k.text("#cardsPlain") and "Also" not in k.text("#cardsPlain")
+        page.fill("#cards-extra", "")
         page.select_option("#cards-occasion", "Geburtstag")
+        assert k.value("#cards-motif") == ""
         page.click("#cardsIdeas button:has-text('Hoch sollst')")
         assert '"Hoch sollst du leben"' in k.text("#cardsPlain")
         page.fill("#cards-text", 'Hallo "Max"')
