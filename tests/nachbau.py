@@ -25,7 +25,7 @@ GEMMA = "gemma4_e4b_it_int8_convrot.safetensors"
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
     "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
-    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA]),
+    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA, GEMMA.replace("e4b_it", "12b")]),
     "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors"]),
     "CheckpointLoaderSimple": ("ckpt_name", [SDXL, "sam3.1_multiplex_fp16.safetensors", "sdpose_wholebody_fp16.safetensors"]),
     "LoadBackgroundRemovalModel": ("bg_removal_name", ["birefnet.safetensors"]),

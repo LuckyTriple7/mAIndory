@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.99.0.0] - 2026-12-31
+### Chat
+- Neu: **Prompt schreiben** macht aus ein paar Stichwörtern einen ausführlichen englischen Prompt und setzt ihn direkt ins Formular. Im Textfeld geht das auch mit `/prompt` vor den Stichwörtern. Mit einer weiteren Nachricht lässt sich der letzte Prompt ändern.
+- Hängt ein Bild am Chat, auf dem eine echte Person sein könnte, soll der Prompt Gesicht und Körper nicht beschreiben.
+
 ## [0.98.0.0] - 2026-12-31
 ### Chat
 - Neu: Das Modell lässt sich direkt im Chat wechseln, mit der Auswahl **Modell** oder im Textfeld mit `/model` und einem Teil des Namens, zum Beispiel `/model e4b`. `/model` allein zeigt, was zur Wahl steht. Es gilt ab der nächsten Frage, und der Chat geht weiter.

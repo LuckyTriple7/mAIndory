@@ -3188,7 +3188,6 @@ def test_chat():
         page.keyboard.press("Alt+c")
         page.wait_for_selector("#chatWhich", state="visible")
         big, small = "gemma4_12b_int8_convrot.safetensors", k.value("#chatWhich")
-        page.evaluate("big => { chatModels.push(big); listChatModels(); }", big)
         jobs = len(k.jobs)
         page.fill("#chatText", "/model")
         page.press("#chatText", "Enter")
@@ -3199,6 +3198,38 @@ def test_chat():
         assert page.evaluate("[chatModel(), turns.length]") == [big, 2] and k.value("#chatText") == "" and len(k.jobs) == jobs
         page.select_option("#chatWhich", small)
         page.wait_for_function("small => chatModel() === small", arg=small)
+        page.click("#chatClose")
+
+        # Keywords become a prompt that goes straight into the form; a photo in the talk brings the rule for real persons
+        page.keyboard.press("Alt+c")
+        page.click("#chatNew")
+        page.click("#chatPrompt")
+        assert "Stichwörter" in k.text("#chatInfo") and len(k.jobs) == jobs
+        page.evaluate("document.querySelector('#english').checked = true")
+        page.fill("#scene", "")
+        k.spoken = "A cat on a window sill"
+        page.fill("#chatText", "Katze, Fensterbank")
+        page.click("#chatPrompt")
+        page.wait_for_selector("#chat", state="hidden")
+        asked = k.jobs[-1]["answer"]["inputs"]["prompt"]
+        assert "You write prompts" in asked and "real person" not in asked and "<|turn>user\nKatze, Fensterbank<turn|>" in asked, asked
+        assert k.value("#scene") == "A cat on a window sill" and not page.is_checked("#english")
+        page.keyboard.press("Alt+c")
+        k.pictures["echt.png"] = png(64, 64)
+        k.spoken = "A cat at night"
+        page.evaluate("attachPicture('echt.png')")
+        page.fill("#chatText", "/prompt bei Nacht")
+        page.press("#chatText", "Enter")
+        page.wait_for_selector("#chat", state="hidden")
+        asked = k.jobs[-1]["answer"]["inputs"]["prompt"]
+        assert "real person" in asked and "bei Nacht<turn|>" in asked and "/prompt" not in asked and "A cat on a window sill<turn|>" in asked, asked
+        assert k.value("#scene") == "A cat at night"
+        del k.pictures["echt.png"]
+        page.keyboard.press("Alt+c")
+        page.click("#chatDelete")
+        page.wait_for_function("!turns.length")
+        page.select_option("#chatList", index=1)
+        page.wait_for_function("turns.length === 2")
         page.click("#chatClose")
 
         # Thinking first: its mark stands at the very beginning, and the thoughts are no part of the answer

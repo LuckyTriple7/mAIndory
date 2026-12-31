@@ -1576,7 +1576,7 @@ document.getElementById("splash").focus();
       <div hidden><label for="chatWhich">Modell</label><select id="chatWhich" autocomplete="off" title="Gilt ab der nächsten Frage. Geht auch im Textfeld, zum Beispiel mit /model e4b"></select></div>
     </div>
     <p id="chatInfo" role="status"></p>
-    <div id="chatActions"><button class="primary" id="chatGo">Senden</button><button type="button" id="chatStop" hidden>Abbrechen</button><button type="button" id="chatPick">Bild anhängen</button><button type="button" id="chatNew">Neuer Chat</button><button type="button" id="chatClose">Schließen</button></div>
+    <div id="chatActions"><button class="primary" id="chatGo">Senden</button><button id="chatPrompt" title="Macht aus Stichwörtern einen ausführlichen englischen Prompt und setzt ihn ins Formular. Geht auch mit /prompt vor den Stichwörtern">Prompt schreiben</button><button type="button" id="chatStop" hidden>Abbrechen</button><button type="button" id="chatPick">Bild anhängen</button><button type="button" id="chatNew">Neuer Chat</button><button type="button" id="chatClose">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
@@ -1619,7 +1619,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.98.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.99.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4446,6 +4446,7 @@ function takePrompt(text, info) {
   showCount();
   for (const id of ["describer", "chat", "viewer"]) $(id).close();
   jumpTo("scene");
+  return true;
 }
 
 // Not a word about mAIndory: told that it belongs to a program for pictures, it refused everything else
@@ -4458,6 +4459,15 @@ const CHAT_RULES = `Du bist Gemma, ein hilfsbereiter Assistent für alle Themen.
 - Sag bei Bildern nie, wer eine Person ist.`;
 // The model has no clock, so every question brings the time of this computer
 const chatClock = () => `\n- Jetzt ist ${new Date().toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short" })} Uhr. Erwähne das nur, wenn es für die Antwort wichtig ist.`;
+// Keywords in, a finished prompt out. What helps is what the scene catalog is made of: clothes with their material, place, light, lens
+const PROMPT_RULES = `You write prompts for an image generator. The user gives a few keywords or a short wish in any language, and you turn it into one finished prompt in natural English.
+- Answer only with the prompt: one paragraph of 60 to 120 words, without introduction, heading, Markdown or quotation marks around it.
+- Everything the user names stays and is not changed: people, age, clothes, place, style, names, numbers and unusual words.
+- Fill in what is missing with concrete visible things that fit: what is happening, clothes with their material, place and background, where the light comes from, colors and framing. Name a lens only for photos.
+- Describe a realistic photo unless the user names another style.
+- Words that shall be written in the picture stay in the language of the user, exactly as given, in double quotation marks. Say where they stand and what the letters look like.
+- No people the user did not ask for. No words like masterpiece, 8k or best quality.
+- If the user wants something changed, write the whole last prompt again with the change.`;
 // Every talk by its number: { changed: time of the last answer, turns }
 const chats = loraStore("chats.json");
 let turns = [], chatPicture = "", chatJob = null, chatId = ""; // no number: not saved yet
@@ -4524,7 +4534,7 @@ function attachPicture(name) {
   if (name) $("chatPicture").firstElementChild.src = smallUrl(name);
 }
 function showChat() {
-  $("chatGo").hidden = $("chatWhich").disabled = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
+  $("chatGo").hidden = $("chatPrompt").hidden = $("chatWhich").disabled = $("chatPick").disabled = $("chatList").disabled = $("chatDelete").disabled = $("chatDeleteAll").disabled = !!chatJob;
   for (const x of document.querySelectorAll("#chatLines .drop")) x.disabled = !!chatJob;
   $("chatStop").hidden = !chatJob;
   $("chatStop").disabled = false;
@@ -4563,6 +4573,7 @@ $("chatText").onkeydown = e => {
 $("chatForm").onsubmit = async e => {
   e.preventDefault();
   const text = $("chatText").value.trim(), list = $("chatLines"), info = $("chatInfo");
+  if (!text && e.submitter === $("chatPrompt")) return void (info.textContent = t("Schreib zuerst ein paar Stichwörter, zum Beispiel: Katze, Fensterbank, Regen, gemütlich."));
   if (!text || chatJob) return;
   const command = /^\/model(?:\s+(.+))?$/i.exec(text);
   if (command && chatModels.length) { // never a question for Gemma
@@ -4571,7 +4582,9 @@ $("chatForm").onsubmit = async e => {
     $("chatText").value = "";
     return switchChat(found);
   }
-  const job = chatJob = { picture: chatPicture, think: $("chatThink").checked }, question = { who: "user", text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
+  const keywords = /^\/prompt(?:\s+(.*))?$/is.exec(text), asPrompt = !!keywords || e.submitter === $("chatPrompt");
+  if (keywords && !keywords[1]) return void (info.textContent = t("Schreib zuerst ein paar Stichwörter, zum Beispiel: Katze, Fensterbank, Regen, gemütlich."));
+  const job = chatJob = { picture: chatPicture, think: $("chatThink").checked }, question = { who: "user", text: keywords?.[1] ?? text, picture: chatPicture }, lines = [chatLine(question), chatLine({ who: "model", text: "" })];
   const before = [...turns];
   while (JSON.stringify(before).length > 24000) before.splice(0, 2); // it forgets the beginning of a very long talk, or every answer would take longer
   $("chatText").value = "";
@@ -4580,7 +4593,12 @@ $("chatForm").onsubmit = async e => {
   list.scrollTop = list.scrollHeight;
   showChat();
   try {
-    const answer = { who: "model", text: await askModel(CHAT_RULES + chatClock(), [...before, question], job.think ? 4096 : 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
+    let rules = CHAT_RULES + chatClock();
+    if (asPrompt) {
+      const seen = [...before, question].filter(x => x.picture), invented = await Promise.all(seen.map(x => inventedPicture(x.picture).catch(() => false)));
+      rules = PROMPT_RULES + (invented.every(Boolean) ? "" : "\n- An attached picture may show a real person. Write only \"a person\" with clothes and pose, nothing about the face, hair, age, skin color or build, and never who it is.");
+    }
+    const answer = { who: "model", text: await askModel(rules, [...before, question], job.think ? 4096 : 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
       const below = list.scrollHeight - list.scrollTop - list.clientHeight < 40; // someone reading further up stays there
       lines[1].firstElementChild.textContent = x;
       if (below) list.scrollTop = list.scrollHeight;
@@ -4591,6 +4609,7 @@ $("chatForm").onsubmit = async e => {
     list.scrollTop = list.scrollHeight;
     info.textContent = "";
     await saveChat().catch(() => { if (chatJob === job) info.textContent = t("Der Chat konnte nicht gespeichert werden. Läuft das Programm noch?"); });
+    if (asPrompt && chatJob === job && $("chat").open && takePrompt(answer.text, info)) $("english").checked = false; // it is English already
   } catch (err) {
     if (chatJob !== job) return;
     for (const x of lines) x.remove();

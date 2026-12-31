@@ -2766,4 +2766,7 @@ const EN = {
   "Gilt ab der nächsten Frage. Geht auch im Textfeld, zum Beispiel mit /model e4b": "Applies from the next question on. Also works in the text field, for example with /model e4b",
   "Ab der nächsten Frage antwortet „{}“. Die erste Antwort dauert länger, weil das Modell erst geladen wird.": "From the next question on “{}” answers. The first answer takes longer, as the model has to be loaded first.",
   "Eingestellt ist „{}“. Zur Wahl stehen: {}. Ein Teil des Namens genügt, zum Beispiel /model e4b.": "“{}” is set. You can choose: {}. A part of the name is enough, for example /model e4b.",
+  "Prompt schreiben": "Write prompt",
+  "Macht aus Stichwörtern einen ausführlichen englischen Prompt und setzt ihn ins Formular. Geht auch mit /prompt vor den Stichwörtern": "Turns keywords into a detailed English prompt and puts it into the form. Also works with /prompt in front of the keywords",
+  "Schreib zuerst ein paar Stichwörter, zum Beispiel: Katze, Fensterbank, Regen, gemütlich.": "Write a few keywords first, for example: cat, window sill, rain, cozy.",
 };
