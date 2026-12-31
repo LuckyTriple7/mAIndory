@@ -48,17 +48,19 @@ Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige B
 
 ## Mehrere Bilder ohne ständiges Nachladen
 
-**Stand 26.12.2026:** Hat jedes Bild einen anderen Text (Trainingsbilder, Szenen), lädt ComfyUI vor jedem Bild erst das Textmodell (bei Krea 2 rund 5 GB) und dann wieder das Bildmodell (rund 8 GB) auf die Grafikkarte. Beide zusammen passen nicht in 8 GB. Bei Varianten mit gleichem Text entfällt das.
+**Stand 31.12.2026: gemessen, lohnt sich für Bilder aus Text nicht.** Idee war, alle Texte vorab in einem Auftrag zu lesen, damit ComfyUI nicht vor jedem Bild zwischen Textmodell (rund 5 GB) und Bildmodell (rund 8 GB) wechselt. Der Zwischenspeicher hält das mit `--cache-ram 3 6`.
 
-**Idee:** Vor dem ersten Bild einen Auftrag schicken, der alle Texte auf einmal liest (die Text-Bausteine aller Bilder, je mit `PreviewAny` als Ausgabe). Die Bilder danach nehmen die fertigen Ergebnisse aus dem Zwischenspeicher. In der Standardeinstellung wirft ComfyUI diese weg, sobald ein anderer Auftrag läuft: Der zweite Wert von `--cache-ram` ist so groß wie der ganze Arbeitsspeicher. In `start.ps1` müsste er kleiner sein, zum Beispiel `--cache-ram 3 6`.
+RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, Krea 2 nvfp4, 1024×1024, 8 Schritte, 3 verschiedene Texte, je ein Lauf:
 
-**Zuerst prüfen:** 3 Bilder auf die alte und 3 auf die neue Art messen, mit verschiedenen Texten und Krea 2. Nur einbauen, wenn es deutlich schneller ist und der Arbeitsspeicher (32 GB) beim Wechsel zwischen Modellen reicht.
+| | Texte vorab | Bild 1 | Bild 2 | Bild 3 | zusammen |
+| --- | --- | --- | --- | --- | --- |
+| alle Texte vorab | 4,4 s | 24,9 s | 20,2 s | 20,2 s | 69,6 s |
+| wie bisher | – | 26,6 s | 22,5 s | 21,9 s | 71,0 s |
 
-**Zu tun:**
-- [ ] Messen, auch beim Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit.
-- [ ] Seite: Texte vorab lesen lassen, wenn ein Auftrag mehrere verschiedene Texte hat. Abbrechen muss auch dabei gehen.
-- [ ] Die gespeicherten Bilder müssen denselben Ablauf enthalten wie bisher, sonst erkennt die Sperre sie nicht mehr als „nur aus Text entstanden“.
-- [ ] `start.ps1` anpassen, Installer und README prüfen.
+Gespart werden rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder sind auf beide Arten gleich, Pixel für Pixel.
+
+**Offen:**
+- [ ] Nicht gemessen ist das Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit. Nur wenn das deutlich mehr bringt, einbauen.
 
 ## Linux
 
