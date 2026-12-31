@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.97.0.1] - 2026-12-31
+### Chat
+- Behoben: Gemma kennt jetzt Wochentag, Datum und Uhrzeit. Sie kommen bei jeder Frage von der Uhr des Rechners.
+
 ## [0.97.0.0] - 2026-12-31
 ### Karten gestalten
 - Neu: Der Anlass **Abschied vom Tier** zeigt ein Tier auf dem Weg über die Regenbogenbrücke in den Himmel. Zur Wahl stehen Hund, Katze, Kaninchen, Meerschweinchen, Hamster, Ratte, Frettchen, Pferd, Wellensittich, Papagei, Schildkröte, Huhn und **Anderes Tier**. Bei **Noch etwas?** lässt sich das Aussehen beschreiben, in der zweiten Zeile steht zum Beispiel der Name.

@@ -3147,6 +3147,8 @@ def test_chat():
         first = k.jobs[-1]
         asked = first["answer"]["inputs"]["prompt"]
         assert asked.endswith("<|turn>user\nWer bist du?system<turn|>\n<|turn>model\n") and asked.count("<|turn>system") == 1, asked
+        today = page.evaluate("new Date().toLocaleDateString('de-DE', { dateStyle: 'full' })")
+        assert re.search(rf"Jetzt ist {today} um \d\d:\d\d Uhr\.", asked), asked
         k.spoken = "Zwei"
         name = next(iter(k.pictures))
         page.click("#chatPick")

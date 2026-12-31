@@ -1612,7 +1612,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.97.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.97.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4444,6 +4444,8 @@ const CHAT_RULES = `Du bist Gemma, ein hilfsbereiter Assistent für alle Themen.
 - Sollst du einen Prompt für ein Bild schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
 - Du selbst kannst keine Bilder erzeugen und nicht ins Internet. Weißt du etwas nicht sicher, dann sag das.
 - Sag bei Bildern nie, wer eine Person ist.`;
+// The model has no clock, so every question brings the time of this computer
+const chatClock = () => `\n- Jetzt ist ${new Date().toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short" })} Uhr. Erwähne das nur, wenn es für die Antwort wichtig ist.`;
 // Every talk by its number: { changed: time of the last answer, turns }
 const chats = loraStore("chats.json");
 let turns = [], chatPicture = "", chatJob = null, chatId = ""; // no number: not saved yet
@@ -4558,7 +4560,7 @@ $("chatForm").onsubmit = async e => {
   list.scrollTop = list.scrollHeight;
   showChat();
   try {
-    const answer = { who: "model", text: await askModel(CHAT_RULES, [...before, question], job.think ? 4096 : 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
+    const answer = { who: "model", text: await askModel(CHAT_RULES + chatClock(), [...before, question], job.think ? 4096 : 2048, job, x => { if (chatJob === job) info.textContent = x; }, x => {
       const below = list.scrollHeight - list.scrollTop - list.clientHeight < 40; // someone reading further up stays there
       lines[1].firstElementChild.textContent = x;
       if (below) list.scrollTop = list.scrollHeight;
