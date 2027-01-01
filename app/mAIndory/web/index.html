@@ -1177,17 +1177,17 @@ document.getElementById("splash").focus();
   <div id="toolSource"><button type="button" id="toolPick" title="Oder Bilder unten aus „Meine Bilder“ mit der Maus hierher ziehen">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
   <div id="toolShown"></div>
   <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
-    <button type="button" data-tool="big">Größer machen</button>
-    <button type="button" data-tool="face">Gesicht verschönern</button>
-    <button type="button" data-tool="crop">Zuschneiden, verkleinern</button>
-    <button type="button" data-tool="tune">Bild anpassen</button>
-    <button type="button" data-tool="convert">Umwandeln</button>
-    <button type="button" data-tool="clear">Hintergrund entfernen</button>
-    <button type="button" data-tool="mix">Hintergrund einsetzen</button>
-    <button type="button" data-tool="collage">Collage</button>
-    <button type="button" data-tool="read">Prompt auslesen</button>
-    <button type="button" data-tool="detect" hidden>KI-Bild erkennen</button>
-    <button type="button" data-tool="changed" hidden>Geänderte Stellen zeigen</button>
+    <button type="button" data-tool="big" title="Vergrößert Bilder bis zum Vierfachen oder macht sie nur schärfer">Größer machen</button>
+    <button type="button" data-tool="face" title="Glättet Haut, mildert Falten und ändert zum Beispiel Haare, Bart oder Brille">Gesicht verschönern</button>
+    <button type="button" data-tool="crop" title="Schneidet einen Ausschnitt heraus oder macht das Bild kleiner, zum Beispiel für E-Mails">Zuschneiden, verkleinern</button>
+    <button type="button" data-tool="tune" title="Regler für Helligkeit, Kontrast, Farbe, Schärfe und Filmkorn, ohne KI">Bild anpassen</button>
+    <button type="button" data-tool="convert" title="Macht aus Bildern JPG, WebP oder PNG">Umwandeln</button>
+    <button type="button" data-tool="clear" title="Stellt die Person oder den Gegenstand frei, der Rest wird durchsichtig">Hintergrund entfernen</button>
+    <button type="button" data-tool="mix" title="Setzt eine Person vor ein anderes Foto, zum Beispiel dein Selfie vor einen Wald">Hintergrund einsetzen</button>
+    <button type="button" data-tool="collage" title="Setzt mehrere Bilder nebeneinander in ein einziges, auf Wunsch mit Beschriftung">Collage</button>
+    <button type="button" data-tool="read" title="Zeigt, mit welchem Prompt und welchen Werten ein Bild entstanden ist">Prompt auslesen</button>
+    <button type="button" data-tool="detect" title="Schätzt, ob ein Bild mit KI erzeugt wurde" hidden>KI-Bild erkennen</button>
+    <button type="button" data-tool="changed" title="Färbt rot, wo ein Foto vermutlich nachträglich geändert wurde" hidden>Geänderte Stellen zeigen</button>
   </div>
   <div class="tool" data-tool="big">
     <div><label for="factor">Größe</label>
@@ -1852,7 +1852,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.117.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.117.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>

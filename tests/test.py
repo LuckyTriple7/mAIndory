@@ -4602,6 +4602,7 @@ def test_hintergrund_einsetzen():
         near = lambda picture, spot, colour: all(abs(a - b) < 12 for a, b in zip(picture.convert("RGB").getpixel(spot), colour))
         red, green = (200, 40, 40), (40, 160, 40)
         page.click("#jump [data-to=toolsTitle]")
+        assert page.evaluate("[...$('toolChoice').children].every(x => x.title)"), "every tool says what it does"
         page.click("#toolChoice [data-tool=mix]")
         page.set_input_files("#toolFiles", file("ich.png", paint((200, 200), red)))
         page.click("#toolGo")
