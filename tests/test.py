@@ -285,7 +285,7 @@ def test_eigene_trigger():
         edit("stil.safetensors")
         page.fill("#wordNew", "mia")
         page.fill("#triggerNew", " film   grain,\n\nred dress, long sleeves\nfilm grain")
-        page.click("#triggerForm button")
+        page.click("#triggerForm .primary")
         k.wait_text("#triggerInfo", "Gespeichert")
         assert k.value("#triggerNew") == "film grain\nred dress, long sleeves" and kept() == {"stil.safetensors": ["film grain", "red dress, long sleeves"]}
         # What is found comes on top, also of something not saved yet
