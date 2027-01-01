@@ -4658,6 +4658,54 @@ def test_eigene_bilder():
         k.wait_text("#toolInfo", "2 Bilder liegen in „Meine Bilder“")
 
 
+def test_auf_tools_ziehen():
+    """Dragged from the overview onto "Tools": the original, not the small preview, and all ticked ones together."""
+    with maindory() as k:
+        page = k.page
+        page.set_viewport_size({"width": 1280, "height": 2400})
+        k.pictures.update({x + ".png": png(90, 90) for x in "abc"})
+        page.click("#jump [data-to=galleryTitle]")
+        page.wait_for_selector("#thumbs [data-name='c.png'] img")
+        page.wait_for_timeout(800)  # the smooth jump has to be over
+        box = lambda name: page.locator(f"#thumbs [data-name='{name}']")
+
+        def drag(name, to, top="toolsTitle"):
+            # By hand, as drag_to scrolls after pressing the button, and then no drag starts
+            page.evaluate("id => { document.getElementById(id).scrollIntoView({ behavior: 'instant' }); }", top)
+            a, b = box(name).locator("img").bounding_box(), page.locator(to).bounding_box()
+            page.mouse.move(a["x"] + 80, a["y"] + 60)
+            page.mouse.down()
+            page.mouse.move(a["x"] + 90, a["y"] + 40)
+            for step in (8, 10):
+                page.mouse.move(b["x"] + step, b["y"] + step)
+            page.wait_for_selector(".target")
+            page.mouse.up()
+
+        def files():
+            page.wait_for_function("document.querySelectorAll('#toolShown img').length")
+            return page.evaluate("[...document.querySelector('#toolFiles').files].map(x => [x.name, x.size])")
+        size = len(k.pictures["a.png"])
+        # Also while "Tools" is closed
+        drag("a.png", "#toolsTitle")
+        assert files() == [["a.png", size]] and page.is_visible("#toolGo") and page.evaluate("fromGallery")
+        assert not page.locator("section.target").count()
+        for name in "bc":
+            box(name + ".png").locator("[type=checkbox]").check()
+        drag("c.png", "#toolFiles")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 2")
+        assert files() == [["b.png", size], ["c.png", size]] and page.is_hidden("#selection"), "on the file field too"
+        # One that is not ticked goes alone
+        box("b.png").locator("[type=checkbox]").check()
+        drag("a.png", "#toolsTitle")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 1")
+        assert files() == [["a.png", size]] and page.is_visible("#selection")
+        # The bar at the top is in sight even far down
+        page.click("#unselect")
+        drag("c.png", "#jump [data-to=toolsTitle]", "galleryTitle")
+        page.wait_for_function("document.querySelector('#toolFiles').files[0]?.name === 'c.png'")
+        assert not page.locator(".target").count()
+
+
 def test_eigene_ergebnisse():
     """What is made from own pictures stays in "Meine Bilder", next to the original, without a download."""
     with maindory() as k:

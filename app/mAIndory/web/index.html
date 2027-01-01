@@ -453,6 +453,7 @@ dialog::backdrop { background: #0009; }
 .paneList > [aria-selected=true] img { opacity: .75; }
 .pane :is([role=treeitem], [role=option]):focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
 .pane .target { outline: 3px dashed var(--accent); outline-offset: -3px; }
+:is(section, #jump *).target { outline: 3px dashed var(--accent); outline-offset: 8px; border-radius: 8px; }
 .paneList.target { background: var(--raised); }
 #dragLabel { position: fixed; top: -100px; left: 0; padding: 8px 12px; font-weight: 600; background: var(--accent); color: var(--on); border-radius: 8px; }
 #tagEditor { width: min(680px, 96vw); }
@@ -1171,7 +1172,7 @@ document.getElementById("splash").focus();
 <summary>Größer machen, Gesicht verschönern, zuschneiden und mehr</summary>
 <form id="toolForm">
   <label for="toolFiles">Bilder auswählen (auch mehrere)</label>
-  <div id="toolSource"><button type="button" id="toolPick">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
+  <div id="toolSource"><button type="button" id="toolPick" title="Oder Bilder unten aus „Meine Bilder“ mit der Maus hierher ziehen">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
   <div id="toolShown"></div>
   <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
     <button type="button" data-tool="big">Größer machen</button>
@@ -1834,7 +1835,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.115.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.116.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -11107,6 +11108,39 @@ $("toolPick").onclick = async () => {
   } catch { toolInfo(t("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?")); }
   $("toolPick").disabled = false;
 };
+// A picture of the overview dragged onto "Tools"; one of the ticked ones takes all of them along
+let carried = [];
+const toolsPlaces = [$("toolsTitle").parentElement, document.querySelector("#jump [data-to=toolsTitle]")]; // the bar stays in sight however far down the pictures are
+$("thumbs").ondragstart = e => {
+  const name = e.target.closest("#thumbs > div")?.dataset.name, names = tickOrder.includes(name) ? tickOrder : [name];
+  if (!name || awayView() || names.some(isVideo)) return;
+  carried = names;
+  if (names.length === 1) return;
+  $("dragLabel").textContent = plural(names.length, t("Bild"), t("Bilder"));
+  e.dataTransfer.setDragImage($("dragLabel"), -12, -12);
+};
+$("thumbs").ondragend = () => { carried = []; for (const x of toolsPlaces) x.classList.remove("target"); };
+for (const place of toolsPlaces) {
+  place.ondragover = e => {
+    if (!carried.length) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    place.classList.add("target");
+  };
+  place.ondragleave = e => { if (!place.contains(e.relatedTarget)) place.classList.remove("target"); };
+  place.ondrop = async e => {
+    const names = carried;
+    if (!names.length) return;
+    e.preventDefault(); // or the file field would take the small preview
+    $("thumbs").ondragend();
+    $("toolsFold").open = true;
+    try {
+      await openInTools(names);
+      if (names === tickOrder) $("unselect").click();
+    } catch { toolInfo(t("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?")); }
+    if (place !== toolsPlaces[0]) jumpTo("toolsTitle");
+  };
+}
 $("toolMore").onclick = async () => {
   $("toolMore").disabled = true;
   try {

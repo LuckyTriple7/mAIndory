@@ -1263,6 +1263,7 @@ const EN = {
   "Geht schneller, und der Rest bleibt unverändert. Gut für kleine Änderungen, zum Beispiel eine andere Jacke. Für eine neue Pose oder Szene den Haken weglassen.": "Is faster, and the rest stays unchanged. Good for small changes, for example a different jacket. For a new pose or scene, leave the tick out.",
   "Unverändertes aus dem Original behalten": "Keep what is unchanged from the original",
   "Wo sich nichts geändert hat, kommen die Bildpunkte des Originals zurück. Bei neuem Stil oder neuem Licht den Haken weglassen": "Where nothing has changed, the pixels of the original come back. Leave the tick out for a new style or new light",
+  "Oder Bilder unten aus „Meine Bilder“ mit der Maus hierher ziehen": "Or drag pictures here with the mouse from “My pictures” below",
   "Körperhaltung aus einem Bild übernehmen (optional)": "Take the pose from a picture (optional)",
   "Vorlage für die Haltung": "Template for the pose",
   "Vorlage entfernen": "Remove template",

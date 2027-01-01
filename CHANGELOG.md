@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.116.0.0] - 2027-01-01
+### Tools
+- Neu: Bilder aus **Meine Bilder** lassen sich mit der Maus auf **Tools** ziehen, auch auf den Knopf in der Leiste oben. Angehakte kommen alle zusammen.
+
 ## [0.115.0.0] - 2027-01-01
 ### Foto oder Bild bearbeiten
 - Neu: **Unverändertes aus dem Original behalten** holt bei Krea 2 die Bildpunkte des Originals zurück, wo sich nichts geändert hat. Der Haken erscheint ab Ähnlichkeit 2,5.
