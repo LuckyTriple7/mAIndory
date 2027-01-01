@@ -4663,7 +4663,7 @@ def test_auf_tools_ziehen():
     with maindory() as k:
         page = k.page
         page.set_viewport_size({"width": 1280, "height": 2400})
-        k.pictures.update({x + ".png": png(90, 90) for x in "abc"})
+        k.pictures.update({x + ".png": png(90, 90) for x in "abcd"})
         page.click("#jump [data-to=galleryTitle]")
         page.wait_for_selector("#thumbs [data-name='c.png'] img")
         page.wait_for_timeout(800)  # the smooth jump has to be over
@@ -4691,18 +4691,27 @@ def test_auf_tools_ziehen():
         assert not page.locator("section.target").count()
         for name in "bc":
             box(name + ".png").locator("[type=checkbox]").check()
+        page.evaluate("$('captions').value = 'Erstes'")
         drag("c.png", "#toolFiles")
-        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 2")
-        assert files() == [["b.png", size], ["c.png", size]] and page.is_hidden("#selection"), "on the file field too"
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 3")
+        assert files() == [["a.png", size], ["b.png", size], ["c.png", size]] and k.value("#captions") == "Erstes" and page.is_hidden("#selection"), "on the file field too"
         # One that is not ticked goes alone
         box("b.png").locator("[type=checkbox]").check()
-        drag("a.png", "#toolsTitle")
-        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 1")
-        assert files() == [["a.png", size]] and page.is_visible("#selection")
+        drag("d.png", "#toolsTitle")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 4")
+        assert [x for x, _ in files()] == ["a.png", "b.png", "c.png", "d.png"] and page.is_visible("#selection")
         # The bar at the top is in sight even far down
         page.click("#unselect")
         drag("c.png", "#jump [data-to=toolsTitle]", "galleryTitle")
-        page.wait_for_function("document.querySelector('#toolFiles').files[0]?.name === 'c.png'")
+        page.wait_for_timeout(800)
+        assert len(files()) == 4, "not twice"
+        # After a tool has run the next one starts anew
+        page.click("#toolChoice [data-tool=convert]")
+        page.click("#toolGo")
+        page.wait_for_function("!$('toolGo').disabled")
+        drag("c.png", "#jump [data-to=toolsTitle]", "galleryTitle")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 1")
+        assert files() == [["c.png", size]]
         assert not page.locator(".target").count()
 
 

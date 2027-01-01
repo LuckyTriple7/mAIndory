@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.116.1.0] - 2027-01-01
+### Tools
+- Geändert: Bilder, die du nacheinander auf **Tools** ziehst, kommen dazu. Ist ein Werkzeug gelaufen, beginnt die Auswahl neu.
+
 ## [0.116.0.0] - 2027-01-01
 ### Tools
 - Neu: Bilder aus **Meine Bilder** lassen sich mit der Maus auf **Tools** ziehen, auch auf den Knopf in der Leiste oben. Angehakte kommen alle zusammen.

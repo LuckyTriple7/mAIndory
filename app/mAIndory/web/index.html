@@ -1835,7 +1835,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.116.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.116.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10451,7 +10451,7 @@ $("explorerOpen").onclick = async () => {
 $("explorerClose").onclick = () => $("explorer").close();
 $("explorer").onclose = () => { if (closeGallery) $("gallery").open = false; };
 
-let tool = "", fromGallery = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too
+let tool = "", fromGallery = false, used = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too; used: a tool has run on them
 let tuneFile = null, tuneBase = null, tuneFrame = 0; // the picture of the preview, small and unchanged
 const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };
 const KEPT = t("Das Ergebnis liegt danach in „Meine Bilder“."), DOWNLOADED = t("Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.");
@@ -10515,6 +10515,7 @@ function showToolFiles() {
 $("toolFiles").onchange = () => chooseFiles(false);
 function chooseFiles(own) {
   fromGallery = own;
+  used = false;
   $("captions").value = "";
   center = { x: .5, y: .5 };
   free = { ...WHOLE };
@@ -10525,7 +10526,7 @@ $("toolForm").onsubmit = async e => {
   e.preventDefault();
   // times as orderEnd() wants them; each: pictures made from one file
   const files = chosen(), job = { times: [Date.now()], count: files.length, each: 1, keep: e.submitter === $("toolKeep") }, { work, long } = TOOLS[tool];
-  $("toolGo").disabled = $("toolKeep").disabled = true;
+  $("toolGo").disabled = $("toolKeep").disabled = used = true;
   $("bigLink").hidden = $("toolFound").hidden = true;
   toolInfo(t("Einen Moment …"));
   $("toolCancel").hidden = !long;
@@ -11085,11 +11086,12 @@ for (const name of ["detect", "changed"]) ask(name).catch(() => ({})).then(({ re
   $("toolChoice").querySelector(`[data-tool=${name}]`).hidden = !ready;
   if (!ready && tool === name) showTool("big");
 });
-async function openInTools(names) {
-  const data = new DataTransfer();
-  for (const [file] of await Promise.all(names.map(fileList))) data.items.add(file);
+async function openInTools(names, more) { // more: the chosen ones stay, until a tool has run on them
+  const data = new DataTransfer(), added = (await Promise.all(names.map(fileList))).map(([file]) => file), before = more && !used ? chosen() : [], own = fromGallery || !before.length, lines = $("captions").value;
+  for (const file of [...before, ...added.filter(x => !before.some(y => y.name === x.name))]) data.items.add(file);
   $("toolFiles").files = data.files;
-  chooseFiles(true);
+  chooseFiles(own);
+  if (before.length) $("captions").value = lines; // one line per picture, so they still belong together
 }
 // All names, and what askPicture needs to sort them
 async function ownPictures() {
@@ -11135,7 +11137,7 @@ for (const place of toolsPlaces) {
     $("thumbs").ondragend();
     $("toolsFold").open = true;
     try {
-      await openInTools(names);
+      await openInTools(names, true);
       if (names === tickOrder) $("unselect").click();
     } catch { toolInfo(t("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?")); }
     if (place !== toolsPlaces[0]) jumpTo("toolsTitle");
