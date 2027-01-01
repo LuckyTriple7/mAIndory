@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.116.1.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.117.0.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -271,6 +271,7 @@ mAIndory opens in its own window without an address bar (Chrome or Edge). The da
 - **Adjust picture (under Tools):** Eight sliders with a preview: brightness, contrast, saturation, color warmth, sharpen, smooth, film grain and dark edges. The browser does this alone, without AI and graphics card. The settings apply to all chosen pictures, the originals stay. JPGs stay JPGs, everything else becomes a PNG. **Put into “My pictures”** puts the result there instead of into the “Downloads” folder, always as a PNG.
 - **Convert (under Tools):** Convert any pictures to JPG, PNG or WebP, also several at once. To pass on your own pictures, use **Save as JPG** directly, or **As JPG** for ticked pictures. The new files go to the “Downloads” folder, without the prompt and the location of the shot.
 - **Remove background (under Tools):** The person or object stays, the rest becomes transparent. The result is a PNG.
+- **Insert background (under Tools):** Puts a person or object in front of another photo, for example your selfie in front of a forest. First choose the picture with the person, then the background, and click **Cut out**. Then move the person with the mouse or the arrow keys, set size, brightness, color warmth and soft edges, and save. A PNG that is cut out already comes to the front by itself. Nothing is painted anew, so the face stays exactly the same, but so do shadows and the direction of the light. Photos with similar light fit best.
 - **Collage (under Tools):** Puts several pictures into a grid, with captions if you like. **Fill in differences** writes below pictures from mAIndory how they differ, for example sampler or steps.
 - **Read prompt (under Tools):** Shows the prompt and values from a picture file, also from ComfyUI, Automatic1111 and Civitai, and puts them into the form. Many websites and messengers remove the prompt, then there is nothing left in it.
 - **Detect AI picture (under Tools):** Estimates whether pictures were made with AI, also several at once. It runs on the processor of your PC, and the pictures are not stored anywhere. The number is an estimate, not a proof. In a small test it recognized 3 of 3 edited pictures from FLUX 3 Klein and 15 of 20 from FLUX.1 dev, and none of 20 real photos was flagged. If only one spot of a photo was changed, it often misses that. The button appears once the extras of the installer are there.

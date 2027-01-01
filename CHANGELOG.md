@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.117.0.0] - 2027-01-01
+### Tools
+- Neu: **Hintergrund einsetzen** stellt eine Person frei und setzt sie vor ein anderes Foto. Verschieben geht mit der Maus, dazu gibt es Regler für Größe, Helligkeit, Farbwärme und weiche Kanten.
+
 ## [0.116.1.0] - 2027-01-01
 ### Tools
 - Geändert: Bilder, die du nacheinander auf **Tools** ziehst, kommen dazu. Ist ein Werkzeug gelaufen, beginnt die Auswahl neu.

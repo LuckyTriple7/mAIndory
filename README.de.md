@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.116.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.117.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -208,6 +208,7 @@ mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild anpassen (unter Tools):** Acht Regler mit Vorschau: Helligkeit, Kontrast, Sättigung, Farbwärme, Schärfen, Glätten, Filmkorn und dunkle Ränder. Das rechnet der Browser allein, ohne KI und Grafikkarte. Die Einstellungen gelten für alle gewählten Bilder, die Originale bleiben. Aus JPG wird wieder JPG, aus allem anderen PNG. **In „Meine Bilder“ ablegen** legt das Ergebnis dorthin statt in den Ordner „Downloads“, immer als PNG.
 - **Format umwandeln (unter Tools):** Beliebige Bilder in JPG, PNG oder WebP umwandeln, auch mehrere auf einmal. Zum Weitergeben eigener Bilder geht es direkt mit **Als JPG speichern**, bei angehakten Bildern mit **Als JPG**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Hintergrund entfernen (unter Tools):** Person oder Gegenstand bleibt, der Rest wird durchsichtig. Heraus kommt ein PNG.
+- **Hintergrund einsetzen (unter Tools):** Setzt eine Person oder einen Gegenstand vor ein anderes Foto, zum Beispiel dein Selfie vor einen Wald. Zuerst das Bild mit der Person auswählen, dann den Hintergrund, und auf **Freistellen** klicken. Danach die Person mit der Maus oder den Pfeiltasten verschieben, Größe, Helligkeit, Farbwärme und weiche Kanten einstellen und speichern. Ein schon freigestelltes PNG kommt von selbst nach vorn. Es wird nichts neu gemalt, das Gesicht bleibt also genau gleich, aber auch Schatten und Lichtrichtung. Am besten passen Fotos mit ähnlichem Licht.
 - **Collage (unter Tools):** Setzt mehrere Bilder in ein Raster, auf Wunsch mit Beschriftung. **Unterschiede eintragen** schreibt bei Bildern aus mAIndory von selbst darunter, worin sie sich unterscheiden, zum Beispiel Sampler oder Schritte.
 - **Prompt auslesen (unter Tools):** Zeigt Prompt und Werte aus einer Bilddatei, auch aus ComfyUI, Automatic1111 und Civitai, und übernimmt sie ins Formular. Viele Webseiten und Messenger entfernen den Prompt, dann steht nichts mehr drin.
 - **KI-Bild erkennen (unter Tools):** Schätzt, ob Bilder mit KI erzeugt wurden, auch mehrere auf einmal. Gerechnet wird auf dem Prozessor deines PCs, die Bilder werden nirgends gespeichert. Die Zahl ist eine Schätzung, kein Beweis. In einem kleinen Test erkannte es 3 von 3 bearbeiteten Bildern aus FLUX 3 Klein und 15 von 20 aus FLUX.1 dev, von 20 echten Fotos schlug keines an. Wurde in einem Foto nur eine Stelle geändert, übersieht es das oft. Der Knopf erscheint, sobald die Extras des Installers da sind.

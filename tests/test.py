@@ -4586,6 +4586,84 @@ def test_hintergrund():
         k.page.wait_for_selector("#toolChoice [data-tool=clear]", state="hidden")
 
 
+def test_hintergrund_einsetzen():
+    """One picture without its background lies on the other one; it is moved and toned, and the result counts as a photo."""
+    def paint(size, colour, spot=None):
+        out, picture = BytesIO(), Image.new("RGBA" if spot else "RGB", size, (0, 0, 0, 0) if spot else colour)
+        if spot:
+            picture.paste(colour, spot)
+        picture.save(out, "PNG")
+        return out.getvalue()
+
+    def slide(name, value):
+        page.eval_on_selector(name, "(x, value) => { x.value = value; x.dispatchEvent(new Event('input', { bubbles: true })); }", value)
+    with maindory() as k:
+        page = k.page
+        near = lambda picture, spot, colour: all(abs(a - b) < 12 for a, b in zip(picture.convert("RGB").getpixel(spot), colour))
+        red, green = (200, 40, 40), (40, 160, 40)
+        page.click("#jump [data-to=toolsTitle]")
+        page.click("#toolChoice [data-tool=mix]")
+        page.set_input_files("#toolFiles", file("ich.png", paint((200, 200), red)))
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "genau zwei Bilder")
+        page.set_input_files("#toolFiles", [file("ich.png", paint((200, 200), red)), file("wald.png", paint((400, 300), green))])
+        page.wait_for_selector("#mixView")
+        assert k.text("#toolGo") == "Freistellen" and page.is_hidden("#mixSide") and page.is_hidden("#toolKeep")
+        # What the graphics card gives back: only the middle of the picture is left
+        k.found = paint((200, 200), red, (50, 50, 150, 150))
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "Freigestellt")
+        assert k.jobs[-1]["whole"]["class_type"] == "JoinImageWithAlpha" and k.text("#toolGo") == "Speichern" and page.is_visible("#toolKeep")
+        slide("#mixEdge", 0)
+        slide("#mixSize", 50)
+        name, picture = saved(k)
+        assert name == "ich_eingesetzt.jpg" and picture.size == (400, 300) and not picture.info.get("prompt"), "as large as the background"
+        # 150 high, in the middle of the lower edge
+        assert near(picture, (200, 290), red) and near(picture, (200, 160), red) and near(picture, (200, 140), green) and near(picture, (115, 290), green)
+        box = page.locator("#mixView").bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] * .9)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] / 4, box["y"] + box["height"] * .6, steps=3)
+        page.mouse.up()
+        picture = saved(k)[1]
+        assert near(picture, (100, 200), red) and near(picture, (100, 65), red) and near(picture, (100, 225), green) and near(picture, (200, 290), green)
+        page.focus("#mixView")
+        for _ in range(5):
+            page.keyboard.press("ArrowRight")
+        assert near(saved(k)[1], (188, 150), red)
+        slide("#mixLight", 60)
+        assert saved(k)[1].convert("RGB").getpixel((120, 150))[1] > 70 and near(saved(k)[1], (300, 20), green), "only the figure gets lighter"
+        hard = saved(k)[1].convert("RGB").getpixel((46, 150))
+        slide("#mixEdge", 100)
+        soft = saved(k)[1].convert("RGB")
+        assert hard[0] > hard[1] and soft.getpixel((46, 150))[1] > soft.getpixel((46, 150))[0] and soft.getpixel((120, 150))[0] > 190, "the edge moves inwards"
+        page.click("#toolKeep")
+        k.wait_text("#toolInfo", "Fertig, liegt in „Meine Bilder“")
+        assert "ich_eingesetzt.jpg" in k.pictures
+        # Swapped, the other one has to be cut out first; back again it still is
+        jobs = len(k.jobs)
+        page.click("#mixSwap")
+        page.wait_for_function("$('toolGo').textContent === 'Freistellen'")
+        page.click("#mixSwap")
+        page.wait_for_function("$('toolGo').textContent === 'Speichern'")
+        assert len(k.jobs) == jobs
+        page.click("#toolShown .picked button")
+        assert page.is_hidden("#mixBox") and page.evaluate("$('mixView').width") == 0, "nothing is left of a private picture"
+        # Already without a background: comes to the front by itself
+        page.set_input_files("#toolFiles", [file("wald.png", paint((400, 300), green)), file("frei.png", paint((200, 200), red, (50, 50, 150, 150)))])
+        page.wait_for_function("$('toolGo').textContent === 'Speichern'")
+        assert saved(k)[0] == "frei_eingesetzt.jpg" and len(k.jobs) == jobs
+        # Nothing to be cut out
+        page.set_input_files("#toolFiles", [file("a.png", paint((200, 200), red)), file("b.png", paint((400, 300), green))])
+        page.wait_for_selector("#mixView")
+        k.found = paint((200, 200), red)
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "nichts gefunden")
+    with maindory(missing={"birefnet.safetensors"}) as k:
+        k.page.evaluate("document.querySelector('#toolsFold').open = true")
+        k.page.wait_for_selector("#toolChoice [data-tool=mix]", state="hidden")
+
+
 def test_collage():
     with maindory() as k:
         for sampler in ("euler", "dpmpp_2m"):
