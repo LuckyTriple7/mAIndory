@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.115.0.0] - 2027-01-01
+### Foto oder Bild bearbeiten
+- Neu: **Unverändertes aus dem Original behalten** holt bei Krea 2 die Bildpunkte des Originals zurück, wo sich nichts geändert hat. Der Haken erscheint ab Ähnlichkeit 2,5.
+
 ## [0.114.0.0] - 2027-01-01
 ### Auslastung und Speicher
 - Neu: In der Liste der Programme verschiebt ein Symbol den Speicher eines Programms in die Auslagerungsdatei. Das Programm läuft weiter.

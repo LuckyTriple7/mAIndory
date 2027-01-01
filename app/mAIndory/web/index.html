@@ -992,6 +992,7 @@ document.getElementById("splash").focus();
     <p id="likeInfo"></p>
     <label class="check" id="localBox" hidden><input type="checkbox" id="local" aria-describedby="localInfo"> Nur den geänderten Teil neu berechnen</label>
     <p id="localInfo" hidden>Geht schneller, und der Rest bleibt unverändert. Gut für kleine Änderungen, zum Beispiel eine andere Jacke. Für eine neue Pose oder Szene den Haken weglassen.</p>
+    <label class="check" id="putBackBox" title="Wo sich nichts geändert hat, kommen die Bildpunkte des Originals zurück. Bei neuem Stil oder neuem Licht den Haken weglassen" hidden><input type="checkbox" id="putBack"> Unverändertes aus dem Original behalten</label>
   </div>
   <div id="poseBox" hidden>
     <label for="pose">Körperhaltung aus einem Bild übernehmen (optional)</label>
@@ -1833,7 +1834,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.114.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.115.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1917,7 +1918,7 @@ translatePage(document.body); // before anything reads a text of the page
 if (LANG === "en") for (const x of document.querySelectorAll('a[href*="/README.de.md"]')) x.href = x.href.replace("README.de.md", "README.md").replace("#modelle", "#models");
 const $ = id => document.getElementById(id);
 $("splashVersion").textContent = "Version " + $("version").textContent;
-let locked = false, working = false, hasRebalance = true, hasDuo = false, hasVary = false, hasLocal = false, hasFill = false;
+let locked = false, working = false, hasRebalance = true, hasDuo = false, hasVary = false, hasLocal = false, hasFill = false, hasPutBack = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const n = (class_type, inputs) => ({ class_type, inputs });
 
@@ -2343,7 +2344,7 @@ const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3Lat
 const INVENTED = "Vorlage nur aus Text entstanden";
 // The last four put a changed face back into its picture, which carries the same note
 // ImageStitch: only in pictures from 0.77 and 0.78
-const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "ImageStitch", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "ImageStitch", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "Ideogram46Snapback", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask", "ImageScale"]);
 // Krea2EfficientEdit samples by itself, with fields of the same names
@@ -2658,6 +2659,10 @@ function graph(scene, photo, like, mode, mp, balance, loras, model, exact) {
       g.save.inputs.images = ["sample", 0];
       for (const key of ["edit", "source", "decode"]) delete g[key];
       user = g.sample.inputs;
+    } else if (exact.putBack && like >= PINNED && width === photo.width && height === photo.height) {
+      // Only a pinned picture stays in its place: measured 0 to 2 pixels off, beside it is made anew. The node works without a model of Ideogram
+      g.putBack = n("Ideogram46Snapback", { image: ["decode", 0], reference: ["photo", 0], change_threshold: 15, blur: 8, feather: 60, shade_match: true });
+      g.save.inputs.images = ["putBack", 0];
     }
     // Above cfg 1 the edit LoRAs need the pictures on the negative side too
     if (g.negative) g.negative = n("Krea2EditGroundedEncode", { ...g.prompt.inputs, prompt: exact.negative });
@@ -2924,7 +2929,7 @@ connect();
 setInterval(connect, 5000);
 
 const PHASES = { checkpoint: t("Modell wird geladen"), unet: t("Modell wird geladen"), clip: t("Modell wird geladen"), vae: t("Modell wird geladen"), prompt: t("Prompt wird ausgewertet"),
-  poseModel: t("Haltung wird gelesen"), people: t("Haltung wird gelesen"), found: t("Haltung wird gelesen"), joints: t("Haltung wird gelesen"), finder: t("Modell wird geladen"), mask: t("Person wird gesucht"), write: t("Text wird geschrieben"), negative: t("Prompt wird ausgewertet"), posture: t("Prompt wird ausgewertet"), layout: t("Haltung wird angelegt"), sample: t("Modell wird auf die Grafikkarte geladen"), find: t("Wird auf dem Bild gesucht"), big: t("Bild wird vergrößert"), back: t("Gesicht wird eingesetzt"), frames: t("Video wird fertiggestellt"), video: t("Video wird fertiggestellt"), decode: t("Bild wird fertiggestellt"), whole: t("Bild wird fertiggestellt"), save: t("Bild wird gespeichert") };
+  poseModel: t("Haltung wird gelesen"), people: t("Haltung wird gelesen"), found: t("Haltung wird gelesen"), joints: t("Haltung wird gelesen"), finder: t("Modell wird geladen"), mask: t("Person wird gesucht"), write: t("Text wird geschrieben"), negative: t("Prompt wird ausgewertet"), posture: t("Prompt wird ausgewertet"), layout: t("Haltung wird angelegt"), sample: t("Modell wird auf die Grafikkarte geladen"), find: t("Wird auf dem Bild gesucht"), big: t("Bild wird vergrößert"), back: t("Gesicht wird eingesetzt"), frames: t("Video wird fertiggestellt"), video: t("Video wird fertiggestellt"), decode: t("Bild wird fertiggestellt"), putBack: t("Bild wird fertiggestellt"), whole: t("Bild wird fertiggestellt"), save: t("Bild wird gespeichert") };
 // What is being done, and with which file if one is being loaded; before its first step the sampler brings the model to the graphics card
 function phaseOf(node, graph) {
   const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
@@ -3063,7 +3068,7 @@ async function listLoras() {
       if (missing.length < $("model").options.length) missing.forEach(o => o.remove());
       else showNotes(t("Es ist noch kein Bildmodell installiert. Starte den Installer noch einmal."));
       if ($("model").value !== before) modelChanged();
-      [hasDuo, hasVary, hasLocal, hasFill] = await Promise.all(["Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"].map(async x => !!(await api("/api/object_info/" + x).catch(() => ({})))[x]));
+      [hasDuo, hasVary, hasLocal, hasFill, hasPutBack] = await Promise.all(["Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare", "Ideogram46Snapback"].map(async x => !!(await api("/api/object_info/" + x).catch(() => ({})))[x]));
       hasRebalance = !!(await api("/api/object_info/ConditioningKrea2Rebalance").catch(() => ({ ConditioningKrea2Rebalance: true }))).ConditioningKrea2Rebalance;
     }
     // "Zurücksetzen" goes back to this one, wherever sorting puts it
@@ -6022,6 +6027,7 @@ function likeName(value) {
 function showLike() {
   const value = Number($("like").value), local = !$("localBox").hidden && $("local").checked;
   $("like").ariaValueText = likeName(value);
+  $("putBackBox").hidden = !hasPutBack || familyOf($("model").value) !== "krea2" || !$("photo").files.length || !!secondFile() || local || value < PINNED;
   // With two pictures both lie beside the new one, whatever the value
   $("likeInfo").textContent = likeName(value) + (secondFile() ? "" : local || value >= PINNED ? t(": Haltung und Ausschnitt bleiben nah am Bild.") : t(": Haltung und Ausschnitt können sich ändern."));
 }
@@ -6391,7 +6397,7 @@ $("restore").onclick = () => {
   chooseList("");
   $("english").checked = false; // it is English already
   $("notes").hidden = true;
-  $("local").checked = false; // here everything changes a little
+  $("local").checked = $("putBack").checked = false; // here everything changes a little
   setLike(3);
   $("second").value = "";
   $("second").onchange();
@@ -6459,7 +6465,7 @@ function settingsOf(g) {
     loras: nodes.filter(x => x.inputs.lora_name && ![POSE_LORA, FILL_LORA].includes(x.inputs.lora_name)).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })).concat(duo ?? []), duo,
     balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints") && !g.dolls, part: !!find("SetLatentNoiseMask") || !!canvas, wide: !!canvas && ["left", "top", "right", "bottom"].some(x => canvas[x]), two: !!g.photo2,
     strong: nodes.some(x => x.inputs.lora_name === GENERAL_EDIT) ? undefined : (find("Krea2EditModelPatch") ?? sample).ref_boost, // General Edit has values of its own
-    local: !!find("Krea2EfficientEdit"), vary: !!find("RBG_Smart_Seed_Variance"),
+    local: !!find("Krea2EfficientEdit"), putBack: !!find("Ideogram46Snapback"), vary: !!find("RBG_Smart_Seed_Variance"),
     film: find("Wan22ImageToVideoLatent"), size: g[g.layout ? "latent" : sample.latent_image?.[0] ?? "latent"]?.inputs,
   };
 }
@@ -6550,7 +6556,7 @@ function facts(g, x) {
     ["Rebalance", x.balance && t`${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     [t("Mehr Abwechslung"), x.vary && t("an")],
     [t("Länge"), x.film && t`${Math.round(x.film.length / FILM_RATE)} Sekunden`],
-    [t("Vorlage"), x.film ? sourceOf(g) : x.wide ? t`erweitert aus ${sourceOf(g)}` : x.part ? t`ein Bereich geändert in ${sourceOf(g)}` : x.pose ? t("Körperhaltung aus einem Bild") : x.two ? t("aus zwei Bildern") : x.photo && t("aus einem Foto oder Bild") + (x.strong ? t`, Ähnlichkeit ${likeName(likeOf(x.strong))}` : "") + (x.local ? t(", nur der geänderte Teil neu berechnet") : "")],
+    [t("Vorlage"), x.film ? sourceOf(g) : x.wide ? t`erweitert aus ${sourceOf(g)}` : x.part ? t`ein Bereich geändert in ${sourceOf(g)}` : x.pose ? t("Körperhaltung aus einem Bild") : x.two ? t("aus zwei Bildern") : x.photo && t("aus einem Foto oder Bild") + (x.strong ? t`, Ähnlichkeit ${likeName(likeOf(x.strong))}` : "") + (x.local ? t(", nur der geänderte Teil neu berechnet") : x.putBack ? t(", Unverändertes aus dem Original") : "")],
     ["Seed", x.sample.seed], [t("Schritte"), x.sample.steps], ["CFG", x.sample.cfg], ["Sampler", `${x.sample.sampler_name}, ${x.sample.scheduler}`],
   ].filter(([, value]) => value);
 }
@@ -6576,6 +6582,7 @@ function applySettings(x, notes) {
     if (!rebalanced()) notes.push(t("Rebalance geht mit diesem Foto oder Modell nicht und wurde weggelassen."));
   }
   $("local").checked = !!x.local;
+  $("putBack").checked = !!x.putBack;
   setLike(likeOf(x.strong));
   $("vary").checked = !!x.vary;
 
@@ -6605,7 +6612,7 @@ async function reuse(x, parts) {
     // The values of the form belong to its model. Another model brings its own
     for (const [key, id] of [["steps", "steps"], ["cfg", "cfg"], ["sampler_name", "sampler"], ["scheduler", "scheduler"]]) if (!takes(id)) sample[key] = other ? "" : $(id).value;
     x = { ...x, model, sample, negative: from("negative", x.negative, $("negative").value), loras: from("loras", x.loras, chosenLoras()), vary: from("vary", x.vary, $("vary").checked),
-      strong: from("like", x.strong, Number($("like").value)), local: from("like", x.local, $("local").checked),
+      strong: from("like", x.strong, Number($("like").value)), local: from("like", x.local, $("local").checked), putBack: from("like", x.putBack, $("putBack").checked),
       balance: from("balance", x.balance, rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null) };
   }
   if (takes("prompt")) {
@@ -6718,7 +6725,7 @@ async function offerSettings(x, toEdit = false, pasted = false) {
   if (!toEdit && (x.duo || own && pairOf())) add("duo", t("Zwei Figuren"), [said(x.duo ? x.duo.map((y, i) => `${spotOf(x.places, i)[1]} ${shownName(y.name)}`).join(", ") : t("Keine. Die Auswahl im Formular wird geleert."))]);
   if (x.balance || rebalanced()) add("balance", t("Rechenweg"), [said(x.balance ? t`Rebalance, Gesamtregler ${x.balance.multiplier}` : t("Standard, ohne Rebalance"))], undefined, x.balance && locks);
   if (own && !toEdit && (x.vary || $("vary").checked)) add("vary", t("Mehr Abwechslung"), [said(x.vary ? t("An") : t("Aus"))]);
-  if (own && x.photo && !x.part && !x.two) add("like", t("Ähnlichkeit zum Bild"), [said(likeName(likeOf(x.strong)) + (x.local ? t(", nur der geänderte Teil") : ""))]);
+  if (own && x.photo && !x.part && !x.two) add("like", t("Ähnlichkeit zum Bild"), [said(likeName(likeOf(x.strong)) + (x.local ? t(", nur der geänderte Teil") : x.putBack ? t(", Unverändertes aus dem Original") : ""))]);
   if (x.negative) add("negative", t("Nicht zu sehen"), [copy("negative", x.negative)], (y, [text]) => { y.negative = text; });
   if (x.sample.seed) add("seed", t("Startwert"), [copy("seed", x.sample.seed)], (y, [value]) => { y.sample.seed = value; });
   // Raw needs other values for a picture from text than for editing it, so these stay as they are
@@ -6860,7 +6867,7 @@ $("setup").onchange = async () => {
 $("setupSave").onclick = async () => {
   let name = prompt(t("Name des Presets:"), $("setup").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
-  const x = { model: $("model").value, strong: Number($("like").value), local: $("local").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
+  const x = { model: $("model").value, strong: Number($("like").value), local: $("local").checked, putBack: $("putBack").checked, vary: $("vary").checked, negative: $("negative").value.trim(), loras: chosenLoras(),
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
     sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
     duo: pairOf() && { figures: PAIR.map(id => ({ name: $(id).value, strength: Number($(id + "Strength").value), text: $(id + "Text").value.trim() })), places: movedPlaces(), hold: $("stageHold").value, way: $("pairWay").value },
@@ -8809,7 +8816,7 @@ async function fillSeries(scene, scenes, count, region, like = 3, body = null) {
   showTraits();
   $("compare").onchange();
   $("count").value = count;
-  $("local").checked = false;
+  $("local").checked = $("putBack").checked = false;
   setLike(like);
   $("format").value = "1:1"; // trainers cut everything to a square
   $("english").checked = false;
@@ -11173,6 +11180,7 @@ $("form").onsubmit = async e => {
   exact.places = exact.duo && movedPlaces();
   exact.hold = !$("stageHoldBox").hidden && Number($("stageHold").value);
   exact.local = !$("localBox").hidden && $("local").checked;
+  exact.putBack = !$("putBackBox").hidden && $("putBack").checked;
   exact.vary = !$("varyBox").hidden && $("vary").checked;
   const pair = pairOf();
   if (pair) {

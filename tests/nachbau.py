@@ -197,7 +197,7 @@ class Maindory:
             return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
-        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"):
+        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare", "Ideogram46Snapback"):
             node = path.rsplit("/", 1)[1]
             return reply({} if node in self.missing else {node: {}})
         if path == "/object_info/KSampler":

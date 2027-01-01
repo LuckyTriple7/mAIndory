@@ -4146,6 +4146,53 @@ def test_nur_der_geaenderte_teil():
         assert g["sample"]["class_type"] == "KSampler"
 
 
+def test_unveraendertes_behalten():
+    """The original comes back only where Krea 2 keeps the picture in its place."""
+    with maindory() as k:
+        page = k.page
+        made, own = "bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))", {"sample": {"class_type": "KSampler", "inputs": {}}}
+        assert page.is_hidden("#putBack")
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        assert page.is_hidden("#putBack"), "2 lies beside"
+        page.fill("#like", "2.5")
+        g, = k.create("Eine rote Jacke")
+        assert "putBack" not in g and page.is_visible("#putBack"), "off by itself"
+        page.check("#putBack")
+        g, = k.create()
+        x = g["putBack"]["inputs"]
+        assert x["image"] == ["decode", 0] and x["reference"] == ["photo", 0] and g["save"]["inputs"]["images"] == ["putBack", 0]
+        assert not page.evaluate(made, list(png(graph=g))), "a photo stays a photo"
+        # Hidden means without, and the tick is still there afterwards
+        page.fill("#like", "2")
+        g, = k.create()
+        assert page.is_hidden("#putBack") and "putBack" not in g
+        page.fill("#like", "3")
+        page.check("#local")
+        assert page.is_hidden("#putBack")
+        page.uncheck("#local")
+        assert page.is_checked("#putBack")
+        # A picture made here stays free
+        page.set_input_files("#photo", file("eigenes.png", png(1024, 1024, own)))
+        k.wait_text("#origin", "nur aus Text entstanden")
+        g, = k.create()
+        assert page.evaluate(made, list(png(graph=g))) and page.evaluate("g => canRemake(g)", g)
+        assert "Unverändertes aus dem Original" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+        page.uncheck("#putBack")
+        page.evaluate("g => reuse(settingsOf(g))", g)
+        page.wait_for_function("document.querySelector('#putBack').checked")
+        page.click("#restore")
+        assert not page.is_checked("#putBack"), "an old photo changes everywhere"
+        page.select_option("#model", FLUX)
+        assert page.is_hidden("#putBack")
+        k.missing = {"Ideogram46Snapback"}
+        k.open()
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        page.fill("#like", "3")
+        assert page.is_visible("#local") and page.is_hidden("#putBack"), "older ComfyUI"
+
+
 def test_gesicht():
     """Only the head, cut out of the original and never drawn anew; a photo stays a photo."""
     with maindory() as k:

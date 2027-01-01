@@ -23,16 +23,6 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 **Gut zu wissen:** Krea 2 als nvfp4 läuft auch auf AMD und spart Speicher, ist dort aber nicht schneller. INT8 beschleunigt ComfyUI ab der Reihe RX 7000. Das Auslagern während des Rechnens schaltet ComfyUI bei AMD erst ab ROCm 7.14 von selbst ein, bis dahin braucht es mehr Grafikspeicher.
 
-## Foto oder Bild bearbeiten: Unverändertes aus dem Original zurückholen
-
-**Idee:** Nach dem Bearbeiten mit dem Original vergleichen. Wo sich nichts geändert hat, kommen die Bildpunkte des Originals zurück, mit weichem Übergang. ComfyUI 0.50.0 bringt dafür den Node `Ideogram46Snapback` mit, er braucht kein Modell von Ideogram. Bild und Original müssen gleich groß sein.
-
-**Stand 01.01.2027:** Auf dem Prozessor gerechnet, mit 1024 × 1024 Bildpunkten. Zurück kamen ohne Verschiebung 100 % des unveränderten Teils, bei 1 Bildpunkt 90 %, bei 2 noch 70 %, bei 4 nur 29 %. Dauer etwa 0,2 Sekunden. Bei Vorher-Nachher-Bildern anderer Modelle sind keine Ränder zu sehen.
-
-**Offen:** Lässt Krea 2 das Bild genau an seinem Platz?
-- [ ] Vier Bilder aus den Vorlagen von ComfyUI mit Krea 2 bearbeiten und die Verschiebung messen. Das rechnet auf der Grafikkarte, also vorher fragen.
-- [ ] Passt es, als Haken einbauen, der sich abschalten lässt. Bei neuem Stil, Licht oder Hintergrund bringt es nichts.
-
 ## KI-Bild erkennen: Heatmap und Text
 
 **Stand 31.12.2026:** Die Prozentzahl gibt es seit 0.103.0.0. Der Nutzer findet auch eine Karte der auffälligen Stellen und eine Begründung als Text interessant.
