@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.118.0.0] - 2027-01-01
+### Bild erstellen
+- Neu: Unter jedem fertigen Bild und Video steht, wie lange es gedauert hat, zum Beispiel „in 45 s erstellt“.
+
 ## [0.117.1.0] - 2027-01-01
 ### Tools
 - Neu: Jeder Werkzeug-Knopf zeigt beim Darüberfahren mit der Maus kurz, was er macht.

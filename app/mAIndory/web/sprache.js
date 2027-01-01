@@ -1206,6 +1206,7 @@ const EN = {
   "Der Browser erlaubt keine Meldungen. Klick links neben der Adresse auf das Symbol und erlaube „Benachrichtigungen“.": "The browser does not allow notifications. Click the icon to the left of the address and allow “Notifications”.",
   "Bild {}{}{}": "Picture {}{}{}",
   "Startwert {} · ": "Seed {} · ",
+  "in {} erstellt": "created in {}",
   "Nochmal erstellen": "Create again",
   "Noch ein Bild mit demselben Text und denselben Einstellungen, nur mit neuem Startwert": "Another picture with the same text and the same settings, only with a new seed",
   "{} als Standard merken": "Remember {} as default",

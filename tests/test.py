@@ -2244,7 +2244,7 @@ def test_video():
         assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["prompt"]["inputs"]["text"].startswith("The person walks") and "camera is fixed" in g["prompt"]["inputs"]["text"]
         assert "cache" not in g and model_chain(g) == ["ModelSamplingSD3"] and g["save"]["class_type"] == "SaveVideo"
         made = [x for x in k.pictures if x.endswith(".mp4")][0]
-        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and k.text("#caption").endswith("64 × 96 · Geht auf die Kamera zu"), k.text("#caption")
+        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and re.search(r"64 × 96 · in \d+ s erstellt · Geht auf die Kamera zu$", k.text("#caption")), k.text("#caption")
         page.click("#link")
         page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64 && !document.querySelector('#zoomedFilm').paused")
         assert page.is_hidden("#zoomed")
@@ -2991,6 +2991,7 @@ def test_warteliste():
         other.click("#resume")
         other.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
         assert len(k.jobs) == before, "the job was finished meanwhile"
+        assert "erstellt" not in other.text_content("#caption"), "how long it took is not known after a reload"
         assert other.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == []
         # Without the key nothing readable is kept
         k.vault["ready"] = False

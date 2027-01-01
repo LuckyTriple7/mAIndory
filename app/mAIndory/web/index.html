@@ -1852,7 +1852,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.117.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.118.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -11720,6 +11720,7 @@ async function makePictures(order) {
       hold(replaces && picked); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; showCount(); cancel(job); };
       const made = { ...await picture(done, job, english), at: done };
+      if (!job.adopted) made.seconds = Math.round((Date.now() - times.at(-1)) / 1000); // after a reload the start is not known
       await addResult({ ...made, replaces, again: again(made) }, after);
       if (old) await trashPictures([old], true);
       times.push(Date.now());
@@ -11801,13 +11802,13 @@ async function addResult(made, after) {
   else $("variants").append(button);
   if (shown || !picked) await showResult(button, made);
 }
-async function showResult(button, { url, seed, note, english, again, replaces, value }) {
+async function showResult(button, { url, seed, note, english, again, replaces, value, seconds }) {
   for (const x of $("variants").children) x.ariaPressed = String(x === button);
   $("link").href = url;
   showEither($("result"), $("resultFilm"), url);
   const { width, height } = await shownSize($("result"), $("resultFilm"));
   if (button.ariaPressed !== "true") return; // another one was picked meanwhile
-  $("caption").textContent = `${seed && t`Startwert ${seed} · `}${width} × ${height}${note && ` · ${note}`}`;
+  $("caption").textContent = `${seed && t`Startwert ${seed} · `}${width} × ${height}${seconds >= 0 ? ` · ${t`in ${minSec(seconds)} erstellt`}` : ""}${note && ` · ${note}`}`;
   $("translated").textContent = english;
   $("translated").hidden = !english;
   $("live").hidden = true;
