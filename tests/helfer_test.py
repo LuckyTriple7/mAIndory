@@ -145,6 +145,21 @@ def check():
         ask("POST", "/start")
         until("locked")
         assert len(helfer.find()[1]) == 1
+
+        # Started again after a crash, not after its menu or beside another one, and the reason is written down
+        real, helfer.LOG, waited = (subprocess.run, time.sleep), folder / "helfer.log", []
+        try:
+            time.sleep = waited.append
+            for codes, said in (([0xC0000005, 0], ["startet.", "Unerwartet beendet, Code 0xc0000005", "startet.", "Am Symbol"]), ([3], ["startet.", "schon"])):
+                helfer.LOG.unlink(missing_ok=True)
+                left = list(codes)
+                subprocess.run = lambda *_, **__: subprocess.CompletedProcess([], left.pop(0))
+                helfer.guard()
+                lines = helfer.LOG.read_text(encoding="utf-8").splitlines()
+                assert not left and len(lines) == len(said) and all(x in y for x, y in zip(said, lines)), lines
+            assert waited == [10]
+        finally:
+            subprocess.run, time.sleep = real
     finally:
         subprocess.Popen = popen
         helfer.end()

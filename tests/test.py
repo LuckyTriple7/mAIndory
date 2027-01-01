@@ -326,7 +326,7 @@ def test_uebersicht():
         assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == "true"
         assert card(REBUILT).count() and not card("alt.safetensors").count(), "the LoRAs of the chosen model, and all models"
         card("stil.safetensors", "img").wait_for()
-        assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "Noch kein Bild" in card("zweite.safetensors").text_content()
+        assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "noch kein Bild" in card("zweite.safetensors").text_content()
         # An old picture that names a LoRA of another model is no example for it
         page.evaluate("house => { details.get(house).loras.push('alt.safetensors'); }", house)
         page.fill("#browserLoraText", "t")
@@ -335,6 +335,14 @@ def test_uebersicht():
         page.evaluate("house => { details.get(house).model = 'sd_xl_base_1.0.safetensors'; showBrowser(); }", house)
         assert card("alt.safetensors", "img").count() and not card("stil.safetensors", "img").count()
         page.fill("#browserLoraText", "")
+        # The video model leads to the video window, without a prompt back to its field
+        film = card("wan2.2_ti2v_5B_fp16.safetensors")
+        assert "Wan 2.2 5B" in film.text_content() and not film.locator(".edit, .mark").count()
+        before = k.value("#model")
+        film.locator(".cover").click()
+        assert page.is_visible("#filmer") and not page.is_visible("#browser") and k.value("#model") == before
+        page.keyboard.press("Escape")
+        page.click("#browserOpen")
         # A model that is not the chosen one
         card(REBUILT, ".edit").click()
         assert page.input_value("#nameNew") == "" and "umbau_krea" in k.text("#tagLora")
@@ -348,6 +356,28 @@ def test_uebersicht():
         assert page.evaluate("document.activeElement.closest('.card').dataset.name") == REBUILT, "the focus returns to the card"
         card(REBUILT, ".cover").click()
         assert k.value("#model") == REBUILT and "Mein Umbau" in k.text("#browserInfo")
+        # The LoRA still fits, but its picture came from another model of the same family
+        page.evaluate("house => { details.get(house).model = 'krea2_turbo_nvfp4.safetensors'; showBrowser(); }", house)
+        assert not card("stil.safetensors", "img").count() and "Mit diesem Modell noch kein Bild" in card("stil.safetensors").text_content()
+        page.evaluate("([house, model]) => { details.get(house).model = model; showBrowser(); }", [house, REBUILT])
+        assert card("stil.safetensors", "img").count()
+        # A double click shows all pictures of the two, and leaves the choice as it was
+        page.evaluate("([tree, model]) => { Object.assign(details.get(tree), { model, loras: ['stil.safetensors'] }); }", [tree, KREA])
+        ticked = card("stil.safetensors", ".cover").get_attribute("aria-pressed")
+        card("stil.safetensors", ".cover").dblclick()
+        made = page.locator("#madeList button")
+        assert k.text("#madeTitle") == "stil mit Mein Umbau" and k.text("#madeInfo") == "1 Bild" and made.get_attribute("data-name") == house
+        assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == ticked
+        page.evaluate("([tree, model]) => { details.get(tree).model = model; showCovers(); }", [tree, REBUILT])
+        assert k.text("#madeInfo") == "2 Bilder" and made.count() == 2
+        made.first.click()
+        first = page.get_attribute("#zoomed", "src")
+        page.keyboard.press("ArrowRight")
+        assert page.is_visible("#zoom") and page.get_attribute("#zoomed", "src") != first
+        page.keyboard.press("Escape")
+        page.click("#madeClose")
+        assert page.is_visible("#browser") and page.is_hidden("#made")
+        page.evaluate("([tree, model]) => { Object.assign(details.get(tree), { model, loras: [] }); }", [tree, KREA])
         # The LoRA of another model brings its model along
         assert not card("alt.safetensors").count()
         page.fill("#browserLoraText", "alt")
@@ -414,6 +444,12 @@ def test_datei_loeschen():
         assert k.posts[-1] == ("delete-file", {"name": KREA, "model": True})
         chosen = k.value("#model")
         assert chosen and chosen != KREA and not page.locator(f'#model option[value="{KREA}"]').count()
+        # The video model is no choice in the form
+        film = "wan2.2_ti2v_5B_fp16.safetensors"
+        bin_of(film).click()
+        k.wait_text("#browserInfo", "„Wan 2.2 5B“ liegt jetzt im Papierkorb")
+        assert k.posts[-1] == ("delete-file", {"name": film, "model": True}) and k.value("#model") == chosen
+        assert not bin_of(film).count() and page.locator("#filmText").evaluate("x => x.hidden"), "no video without its model"
         # With a single model left there is nothing to delete
         page.evaluate("[...document.querySelector('#model').options].slice(1).forEach(o => o.remove()); showBrowser()")
         assert page.locator("#browserModels .card .bin").is_disabled()
@@ -494,14 +530,14 @@ def test_mehrere():
         k.page.click("#scenesFold summary")
         k.page.fill("#scenes", "am Strand\nim Wald")
         assert "2 eingetragen" in k.text("#scenesFold summary")
-        k.page.select_option("#count", "2")
+        k.page.fill("#count", "2")
         assert k.text("#go") == "4 Bilder erstellen"
         made = k.create("Eine Frau, {Szene}, Foto", jobs=4)
         assert [g["prompt"]["inputs"]["text"] for g in made] == ["Eine Frau, am Strand, Foto"] * 2 + ["Eine Frau, im Wald, Foto"] * 2
         seeds = [g["sample"]["inputs"]["seed"] for g in made]
         assert seeds[:2] == seeds[2:] and seeds[1] == seeds[0] + 1, seeds
         k.page.fill("#scenes", "")
-        k.page.select_option("#count", "1")
+        k.page.fill("#count", "1")
         tick(k, "stil.safetensors")
         k.page.select_option("#compare", "stil.safetensors")
         k.page.fill("#strengths", "0,5 1")
@@ -517,7 +553,7 @@ def test_zufall():
         k.wait_text("#randomFold summary", "1 eingetragen")
         assert k.value("#random").startswith("Haare: blond") and k.page.is_disabled("#traits button:text-is('Haare')")
         k.page.fill("#random", "Haare: blond, rot\nHut, Mütze")
-        k.page.select_option("#count", "4")
+        k.page.fill("#count", "4")
         texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
         assert all(re.fullmatch(r"Eine Frau\W+Haare: (blond|rot), (Hut|Mütze)", x) for x in texts), texts
         assert sum("blond" in x for x in texts) == 2 and sum("Hut" in x for x in texts) == 2, texts
@@ -558,11 +594,11 @@ def test_wildcards():
         page.select_option("#wildList", "Welt/pack/orte")
         page.click("#wildAdd")
         assert k.value("#random") == "Hut: __Hüte alt__\n__Welt/pack/orte__"
-        page.select_option("#count", "4")
+        page.fill("#count", "4")
         texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
         assert all(re.fullmatch(r"Eine Frau, Hut: (Zylinder|Mütze), (im (tiefen|dunklen) Wald|am Strand), mit (Regen|Nebel)", x) for x in texts), texts
         assert sum("Mütze" in x for x in texts) == 2 and sum("Strand" in x for x in texts) == 2, texts
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         page.fill("#random", "__kreis__")
         assert "__" not in k.create("Eine Frau")[0]["prompt"]["inputs"]["text"]
         page.fill("#random", "__fehlt__")
@@ -1707,13 +1743,21 @@ def test_ordner_reihenfolge():
         wait("Dorf", "Berg", "Chor", "Anna")
         assert k.stored[settings]["folderOrder"] == ["Dorf", "Berg", "Chor", "Anna"] and page.get_attribute("#folders button[data-tag='all']", "aria-pressed") == "true"
         assert not page.locator("#folders .before, #folders .after").count()
-        assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Dorf", "f:Berg", "f:Chor", "f:Anna", "f:Anna/x", "f:Anna/y"]
+        assert page.evaluate("[...$('moveSelected').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Anna", "f:Anna/x", "f:Anna/y", "f:Berg", "f:Chor", "f:Dorf"], "always by name"
+        # The explorer goes by name, unless one's own order is chosen; that lasts
+        tree = lambda: page.evaluate("[...document.querySelectorAll('.pane:first-child [data-place^=\"f:\"]')].map(x => x.dataset.place.slice(2))")
+        page.click("#explorerOpen")
+        assert tree() == ["Anna", "Anna/x", "Anna/y", "Berg", "Chor", "Dorf"]
+        page.select_option("#explorerFolders", "own")
+        assert tree() == ["Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y"] and page.evaluate("localStorage.explorerFolders") == "own"
+        page.click("#explorerClose")
         # Not into another row, a click still opens
         chip("Anna").click()
         wait("Dorf", "Berg", "Chor", "Anna", "Anna/x", "Anna/y")
         drag("Anna/x", "Berg", True)
         drag("Anna/x", "Anna/y", True)
         wait("Dorf", "Berg", "Chor", "Anna", "Anna/y", "Anna/x")
+        assert page.evaluate("[...$('folderInto').options].map(o => o.value).filter(x => x.startsWith('f:'))") == ["f:Berg", "f:Chor", "f:Dorf"]
         # Keys, a new name and a new folder
         chip("Chor").focus()
         page.keyboard.press("Control+ArrowLeft")
@@ -2022,6 +2066,8 @@ def test_auslagern():
         page.click("#browserOpen")
         page.wait_for_selector("#browser .move")
         assert page.locator("#browser .move").count() == 2, "only what can move"
+        beside = "name => name.getBoundingClientRect().right - name.parentNode.getBoundingClientRect().right"
+        assert abs(page.locator("#browserLoras .card .name").first.evaluate(beside)) < 1, "the symbols leave the name its whole line"
         assert arrow(KREA).get_attribute("title") == "Auslagern nach D:\\Modelle" and arrow("zweite.safetensors").get_attribute("title") == "Zurückholen aus D:\\Modelle"
         run = {"running": True, "done": 2 ** 30, "total": 2 ** 32, "error": ""}
         k.moves = [run, run, {**run, "running": False}]
@@ -2114,6 +2160,168 @@ def test_leiste():
         assert sizes[0] >= 13 and sizes == sorted(sizes, reverse=True) and sizes[-1] < 14, sizes
         assert bar(390)[1:] == [14, True, True]
         assert bar(1900)[:2] == [True, sizes[0]], "grows again"
+
+
+def test_texte_vorab():
+    """Different texts are read in one job before the first picture, with the very same nodes the pictures use."""
+    with maindory() as k:
+        page = k.page
+        page.evaluate("for (const x of ['#scenesFold', '#exact']) document.querySelector(x).open = true")
+        page.fill("#scenes", "am Strand\nim Wald\nam See")
+        page.fill("#count", "2")
+        k.create("Ein Hund", jobs=6)  # a program without the option forgets them, so nothing is read ahead
+
+        k.options = ["--cache-ram", "3", "6"]
+        k.spoken = "[[tensor]]"
+        first, *made = k.create("Eine Katze", jobs=7)
+        texts = [x["inputs"]["text"] for x in first.values() if x["class_type"] == "CLIPTextEncode"]
+        assert texts == ["Eine Katze, am Strand", "Eine Katze, im Wald", "Eine Katze, am See"] and sum(x["class_type"] == "CLIPLoader" for x in first.values()) == 1, first
+        assert {x["class_type"] for x in first.values()} == {"CLIPLoader", "CLIPTextEncode", "PreviewAny"} and first["save"]["class_type"] == "PreviewAny"
+        for g in made:  # found again by class and values; nothing else changes in the pictures
+            assert g["clip"] == first["clip"] and g["prompt"] in first.values() and not any(x["class_type"] == "PreviewAny" for x in g.values())
+        assert len({g["prompt"]["inputs"]["text"] for g in made}) == 3 and k.text("#status").startswith("Fertig, 6 von 6")
+
+        # Only one text: nothing to gain, also with a negative one
+        page.fill("#scenes", "")
+        k.create("Eine Katze", jobs=2)
+        page.select_option("#model", SDXL)
+        page.fill("#negative", "unscharf")
+        k.create("Eine Katze", jobs=2)
+        page.fill("#scenes", "am Strand\nim Wald")
+        page.fill("#count", "1")
+        first, *made = k.create("Eine Katze", jobs=3)
+        assert sum(x["class_type"] == "CLIPTextEncode" for x in first.values()) == 3 and all(g["prompt"] in first.values() for g in made), first
+
+        # Cancelled while reading: no picture. If reading fails, the pictures are made as before
+        before = len(k.jobs)
+        k.running = True
+        real, k.history = k.history, lambda number: {}
+        page.click("#go")
+        k.wait_text("#status", "Alle Texte werden vorab gelesen")
+        assert page.is_hidden("#stop")
+        page.click("#cancel")
+        k.running = False
+        k.wait_text("#status", "Abgebrochen")
+        assert len(k.jobs) == before + 1
+        k.history = lambda number: real(number) if k.jobs[int(number)]["save"]["class_type"] != "PreviewAny" else {number: {"outputs": {}, "status": {"messages": [["execution_error", {"exception_message": "x"}]]}}}
+        k.create("Eine Katze", jobs=3)
+        assert k.text("#status").startswith("Fertig, 2 von 2")
+
+        # A picture as template: as before
+        k.history = real
+        page.select_option("#model", KREA)
+        page.set_input_files("#photo", file("foto.png", png()))
+        k.create("Eine Katze", jobs=2)
+
+
+def test_video():
+    """A video from a picture: only from one made of text, in the shape of the picture, and shown among the pictures."""
+    with maindory() as k:
+        page = k.page
+        k.page.select_option("#format", "9:16")
+        k.create("Eine Frau am Strand")
+        name, = k.pictures
+        k.pictures["foto.png"] = png()
+        k.gallery("foto.png")
+        page.click("#toVideo")
+        k.wait_text("#viewerInfo", "ganz aus Text")
+        assert not page.is_visible("#filmer")
+        page.click("#close")
+
+        def film(**chosen):
+            k.gallery(name)
+            page.keyboard.press("v")
+            page.wait_for_selector("#filmer[open]")
+            for field, value in chosen.items():
+                page.fill("#" + field, value) if field == "filmOwn" else page.select_option("#" + field, value)
+            if "filmLength" in chosen:
+                page.check("#filmFast")
+            page.click("#filmGo")
+            k.wait_text("#status", "Fertig")
+            return k.jobs[-1]
+        g = film()
+        assert g["latent"]["inputs"]["length"] == 49 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (480, 832), g["latent"]
+        assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["prompt"]["inputs"]["text"].startswith("The person walks") and "camera is fixed" in g["prompt"]["inputs"]["text"]
+        assert "cache" not in g and model_chain(g) == ["ModelSamplingSD3"] and g["save"]["class_type"] == "SaveVideo"
+        made = [x for x in k.pictures if x.endswith(".mp4")][0]
+        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and k.text("#caption").endswith("64 × 96 · Geht auf die Kamera zu"), k.text("#caption")
+        page.click("#link")
+        page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64 && !document.querySelector('#zoomedFilm').paused")
+        assert page.is_hidden("#zoomed")
+        page.click("#zoomClose")
+        page.wait_for_function("!document.querySelector('#zoomedFilm').hasAttribute('src')")
+        page.click("#again")
+        page.wait_for_function("document.querySelectorAll('#variants button').length === 2 && !working")
+        assert k.jobs[-1]["sample"]["inputs"]["seed"] != g["sample"]["inputs"]["seed"] and k.jobs[-1]["prompt"] == g["prompt"]
+
+        # Own words are translated like a prompt; the large one may save steps
+        page.evaluate("translate = async text => text && text + ' (en)'")
+        assert not page.is_checked("#english")  # videos do not ask for it
+        g = film(filmMotion="", filmOwn="Sie dreht sich um", filmLength="full")
+        assert g["prompt"]["inputs"]["text"].startswith("Sie dreht sich um (en).") and model_chain(g) == ["ForecastCache", "ModelSamplingSD3"]
+        assert g["latent"]["inputs"]["length"] == 121 and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (704, 1248), g["latent"]
+
+        # From the text of the form alone: no picture, one of the two shapes of the makers, and the motion may be in the text
+        page.fill("#scene", " ")
+        page.click("#filmText")
+        assert not page.is_visible("#filmer") and "Schreib zuerst" in k.text("#status")
+        page.fill("#scene", "Ein Schiff im Sturm {Szene}")
+        style = page.evaluate("document.querySelector('#style').selectedIndex = 1, document.querySelector('#style').value")
+
+        def told(**chosen):
+            page.click("#filmText")
+            page.wait_for_selector("#filmer[open]")
+            for field, value in chosen.items():
+                page.fill("#" + field, value) if field == "filmOwn" else page.select_option("#" + field, value)
+            page.click("#filmGo")
+            k.wait_text("#status", "Fertig")
+            return k.jobs[-1]
+        g = told(filmLength="preview")
+        assert "photo" not in g and "start_image" not in g["latent"]["inputs"] and (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (480, 832), g["latent"]
+        assert g["prompt"]["inputs"]["text"] == f"Ein Schiff im Sturm (en). Style: {style}. The camera is fixed and does not move. Natural, smooth movement.", g["prompt"]
+        g = told(filmShape="16:9", filmMotion="", filmOwn="Es kippt", filmLength="full")
+        assert (g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) == (1280, 704) and ". Es kippt (en). The camera is" in g["prompt"]["inputs"]["text"], g["prompt"]
+        g = told(filmMotion="Gentle waves roll in and flow back again.")
+        assert g["prompt"]["inputs"]["text"].startswith("Ein Schiff im Sturm (en). Style: ") and "Gentle waves" in g["prompt"]["inputs"]["text"]
+        k.gallery()
+        page.click(f'#thumbs > div[data-name="{[x for x in k.pictures if x.endswith(".mp4")][-1]}"] .open')
+        k.wait_text("#facts", "Ein Schiff im Sturm")
+        assert "Vorlage" not in k.text("#facts")
+        page.click("#close")
+        g = film(filmMotion="Gentle waves roll in and flow back again.", filmLength="preview")
+        assert "photo" in g and "Schiff" not in g["prompt"]["inputs"]["text"] and page.locator("#filmMotion option[value=text]").count() == 0
+
+        # Among the pictures: details and folders, but no tools for pictures, and never a source for a new one
+        k.gallery()
+        page.click(f'#thumbs > div[data-name="{made}"] .open')
+        k.wait_text("#facts", "2 Sekunden")
+        k.wait_text("#facts", "64 × 96")
+        assert "The person walks" in k.text("#facts") and name in k.text("#facts") and "色" not in k.text("#facts")
+        assert page.is_visible("#film") and all(page.is_hidden(x) for x in ("#shown", "#reuseBox", "#toJpg", "#toTools")) and page.is_visible("#send")
+        while not page.is_disabled("#older"):
+            page.click("#older")
+        page.wait_for_function("document.querySelector('#shown').naturalWidth > 64")
+        assert page.is_hidden("#film") and page.is_visible("#shown") and page.evaluate("!document.querySelector('#film').hasAttribute('src')")
+        page.click("#close")
+        page.check(f'#thumbs > div[data-name="{made}"] [type=checkbox]')
+        page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+        assert all(page.is_hidden(x) for x in ("#toolsSelected", "#trainSelected", "#duoSelected", "#pairSelected")) and page.is_visible("#copySelected")
+        page.click("#unselect")
+        page.evaluate("void askPicture('x', pictures)")
+        assert page.locator("#pickerList button").count() == 2 and page.locator('#pickerList [aria-label$=".mp4"]').count() == 0
+        page.click("#pickerClose")
+        page.evaluate(f"openZoom(pictureUrl({json.dumps(made)}))")
+        page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64")
+        page.click("#zoomClose")
+        k.failure = "out of memory"
+        k.gallery(name)
+        page.click("#toVideo")
+        page.click("#filmGo")
+        k.wait_text("#status", "Das Video konnte nicht erstellt werden. Der Speicher")
+    with maindory(missing=("wan2.2_vae.safetensors",)) as k:
+        k.create("Ein Baum")
+        k.gallery(*k.pictures)
+        assert k.page.is_hidden("#toVideo") and k.page.is_hidden("#filmText")
 
 
 def test_trainingsbilder():
@@ -2235,10 +2443,10 @@ def test_tasten():
         one, two, three, four = k.pictures
 
         def shown():
-            return page.evaluate("document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null")
+            return page.evaluate("document.querySelector('#viewer').open ? pictures[current] : null")
 
         def shows(name):
-            page.wait_for_function("name => (document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null) === name", arg=name)
+            page.wait_for_function("name => (document.querySelector('#viewer').open ? pictures[current] : null) === name", arg=name)
 
         def bin_is(*names):
             page.wait_for_function("names => Object.keys(trash.all).sort().join() === names", arg=",".join(sorted(names)))
@@ -2387,12 +2595,12 @@ def test_ganzer_koerper():
         # Every scene with its own seed is ticked for training pictures; without it all start from the same one
         seeds = lambda made: [g["sample"]["inputs"]["seed"] for g in made]
         assert page.is_checked("#ownSeeds")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         assert len(set(seeds(k.create(jobs=4)))) == 4 and k.left[-4:] == [4, 3, 2, 1], "the helper shows how many are left"
         page.uncheck("#ownSeeds")
         a, b, c, d = seeds(k.create(jobs=4))
         assert (a, b) == (c, d) and a != b
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         # Portraits need no body: with it the camera moved back and the figure was sometimes there twice. A stored one with both loses it when it is made again
         portrait = "close-up portrait, laughing"
         page.fill("#scenes", portrait + "\n" + lines[0])
@@ -2641,11 +2849,46 @@ def loaded(k, model, face, whole, middle, lines, right):
     page.select_option("#byRun", "")
 
 
-def test_hinweise():
-    """The settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
+def test_schmaler_explorer():
+    """In a narrow window the explorer shows one column, the names on top lead to the other one."""
+    with maindory(width=390) as k:
+        page = k.page
+        k.create("Ein Baum")
+        k.gallery()
+        page.evaluate("$('explorerOpen').click()")
+        page.wait_for_selector("#explorer .paneList > div")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+        assert left.locator(".paneList").is_visible() and not right.locator(".paneList").is_visible()
+        assert left.locator(".paneList").bounding_box()["height"] > 100
+        assert page.evaluate("$('explorer').scrollWidth <= $('explorer').clientWidth")
+        right.locator(".side").click()
+        assert right.locator(".paneList").is_visible() and not left.locator(".paneList").is_visible() and right.locator(".side").get_attribute("aria-pressed") == "true"
+        page.set_viewport_size({"width": 1500, "height": 900})
+        assert left.locator(".paneList").is_visible() and right.locator(".paneList").is_visible() and not left.locator(".side").is_visible()
+
+
+def test_anzahl():
+    """The number of pictures: minus, plus or typed, from 1 to 10."""
     with maindory() as k:
         page = k.page
-        order = ["model", "exact", "keep", "mode", "format", "size", "count", "loraFold", "pairFold", "actions"]
+        page.dispatch_event("#countLess", "click")
+        assert k.value("#count") == "1" and page.get_attribute("#countLess", "aria-disabled") == "true"
+        for _ in range(11):
+            page.dispatch_event("#countMore", "click")
+        assert k.value("#count") == "10" and k.text("#go").startswith("10 Bilder") and page.get_attribute("#countMore", "aria-disabled") == "true"
+        for typed, kept in (("25", "10"), ("0", "1"), ("", "1"), ("5", "5")):
+            page.fill("#count", typed)
+            page.locator("#count").blur()
+            assert k.value("#count") == kept, typed
+        page.fill("#scene", "Ein Baum")
+        k.create(jobs=5)
+
+
+def test_hinweise():
+    """The shape and number come first, the settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
+    with maindory() as k:
+        page = k.page
+        order = ["format", "size", "count", "model", "exact", "keep", "mode", "loraFold", "pairFold", "actions"]
         assert page.evaluate("ids => [...document.querySelectorAll(ids.map(x => '#' + x).join())].map(x => x.id)", order) == order
         page.keyboard.press("Alt+Digit3")
         assert page.evaluate("document.activeElement.id") == "format"
@@ -2687,7 +2930,7 @@ def test_warteliste():
         k.running = True
         before = len(k.jobs)
         page.fill("#scene", "Am Strand")
-        page.select_option("#count", "3")
+        page.fill("#count", "3")
         page.evaluate("document.querySelector('#keep').checked = true, document.querySelector('#seed').value = '18446744073709551615'")
         page.click("#go")
         page.wait_for_function("running?.saved.job")
@@ -2712,7 +2955,7 @@ def test_warteliste():
         # Finished pictures of the order come back too
         page.evaluate("""() => { const real = create; let count = 0; create = async (...x) => { if (count++) { await new Promise(() => {}); } return real(...x); }; }""")
         page.fill("#scene", "Ein Haus")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         page.click("#go")
         page.wait_for_function("running?.saved.done === 1")
         page.evaluate("keepQueue")
@@ -2724,7 +2967,7 @@ def test_warteliste():
         k.vault.update(on=True, ready=True)
         k.running = True
         page.fill("#scene", "Ein Geheimnis")
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         page.click("#go")
         page.wait_for_function("running?.saved.job")
         page.click("#go")
@@ -2767,7 +3010,7 @@ def test_absturz():
     with maindory() as k:
         k.failure = "gone"
         k.page.fill("#scene", "Ein Baum")
-        k.page.select_option("#count", "2")
+        k.page.fill("#count", "2")
         k.page.click("#go")
         k.page.wait_for_selector("#resume", state="visible", timeout=20000)
         assert "2 Bilder, Ein Baum" in k.text("#waiting") and "Weitermachen" in k.text("#status")
@@ -2792,7 +3035,7 @@ def test_absturz():
         assert len(k.jobs) == 4 and k.page.is_hidden("#waiting") and k.page.is_hidden("#reveal")
         assert k.page.locator("#variants button").count() == 2
         # One that went wrong stays too, but does not hold up the next one
-        k.page.select_option("#count", "1")
+        k.page.fill("#count", "1")
         k.failure = "Etwas ging schief"
         k.create("Ein Haus")
         assert "Nicht fertig: Ein Haus" in k.text("#waiting") and k.page.is_visible("#resume")
@@ -2813,6 +3056,12 @@ def test_auslastung():
             k.page.wait_for_function("heat => document.querySelector('#load').textContent.includes(heat + ' °C')", arg=heat)
             found = k.page.eval_on_selector_all("#load .high", "all => all.map(x => [x.className, x.textContent])")
             assert [x[0] for x in found] == marked and all(" °C" in x[1] or x[1].startswith("RAM") for x in found), found
+            assert k.page.is_hidden("#load") and k.page.eval_on_selector_all("#machineWarn .high", "all => all.map(x => x.className)") == marked, "seen while folded"
+        k.page.click("#machine summary")
+        assert k.page.is_visible("#load") and k.page.is_hidden("#machineWarn")
+        k.page.reload()
+        k.ready()
+        assert k.page.is_visible("#free"), "stays as it was left"
 
 
 def test_speicher_vor_auftrag():
@@ -2827,7 +3076,7 @@ def test_speicher_vor_auftrag():
         assert k.stored["/userdata/page-settings.json"] == {"freeFirst": True}
         k.open()
         assert page.is_checked("#freeFirst")
-        page.select_option("#count", "3")
+        page.fill("#count", "3")
         k.create("Ein Baum", jobs=3)
         assert freed() == 1
         page.click("#again")
@@ -2840,7 +3089,7 @@ def test_speicher_vor_auftrag():
         page.uncheck("#freeFirst")
         page.wait_for_function("!pageSettings.all.freeFirst")
         page.click("#settingsClose")
-        page.select_option("#count", "1")
+        page.fill("#count", "1")
         k.create("Ein Baum")
         assert freed() == 1
 
@@ -2870,7 +3119,7 @@ def test_werte_vergleichen():
         page.fill("#trialList", "8")
         assert not page.evaluate("document.querySelector('#trialList').checkValidity()")
         page.fill("#trialList", "8 20")
-        page.select_option("#count", "2")
+        page.fill("#count", "2")
         assert [x["sample"]["inputs"]["steps"] for x in k.create("Ein Baum", jobs=4)] == [8, 20, 8, 20]
         assert "20 Schritte" in k.text("#caption")
         # Only one comparison at a time, and another model brings its own names
@@ -3039,6 +3288,233 @@ def test_preset_editor():
         page.click("#setupDrop")
         page.wait_for_function("!document.querySelector('#setupEdit').open")
         assert saved() == {} and page.is_hidden("#setupOpen")
+
+
+def test_preset_kategorien():
+    """Presets in categories: a list that opens one at a time, and a private category hides all that is in it."""
+    with maindory() as k:
+        page, press, groups, private = k.page, k.page.keyboard.press, "/userdata/setup-groups.json", "/userdata/private-folders.json"
+        page.evaluate("window.confirm = () => true")
+        for name in ("Düne", "Gesicht", "Welle"):
+            page.fill("#scene", "Text " + name)
+            page.evaluate("name => { window.prompt = () => name; }", name)
+            page.click("#setupSave")
+            page.wait_for_function("name => shownSetup === name", arg=name)
+        before = json.dumps(k.stored["/userdata/setups.json"])
+        assert page.is_visible("#setup") and page.is_hidden("#setupList"), "without categories as it always was"
+
+        def group(name, *presets, secret=False):
+            page.select_option("#groupPick", "")
+            page.fill("#groupName", name)
+            page.set_checked("#groupPrivate", secret)
+            for x in presets:
+                page.check(f'#groupRows input[value="{x}"]')
+            page.click("#groupForm .primary")
+            k.wait_text("#groupInfo", "Gespeichert")
+        page.click("#groupsOpen")
+        group("Strand", "Düne", "Welle")
+        group("Geheimfach", "Welle", secret=True)
+        assert k.stored[groups] == {"Strand": {"private": False, "presets": ["Düne"]}, "Geheimfach": {"private": True, "presets": ["Welle"]}}, k.stored[groups]
+        assert json.dumps(k.stored["/userdata/setups.json"]) == before
+        for name in ("strand", "ohne kategorie"):
+            page.select_option("#groupPick", "")
+            page.fill("#groupName", name)
+            page.click("#groupForm .primary")
+            k.wait_text("#groupInfo", "gibt es schon")
+        page.click("#groupClose")
+
+        # First only the categories, then what is in one of them
+        heads = lambda: [x.strip() for x in page.locator("#setupList details > summary").all_text_contents()]
+        entry = lambda name: page.locator("#setupList button", has_text=name)
+        assert page.is_hidden("#setup") and k.text("#setupShown") == "Welle"
+        page.click("#setupShown")
+        assert heads() == ["Geheimfach (1)", "Strand (1)", "Ohne Kategorie (1)"] and entry("Düne").is_hidden()
+        page.locator("#setupList details > summary").nth(1).click()
+        entry("Düne").click()
+        k.wait_text("#setupInfo", "Geladen")
+        assert k.value("#scene") == "Text Düne" and k.text("#setupShown") == "Düne" and page.locator("#setupList[open]").count() == 0
+        page.click("#setupShown")
+        assert entry("Düne").is_hidden()
+        press("Escape")
+        assert page.locator("#setupList[open]").count() == 0
+
+        # Hidden with its name and the text of the loaded one, although no preset is marked itself
+        page.evaluate("$('setup').value = 'Welle', $('setup').onchange()")
+        k.wait_text("#setupInfo", "Geladen")
+        press("Alt+p")
+        page.wait_for_function("privacy.all.hidden && !$('scene').value")
+        assert heads() == ["Strand (1)", "Ohne Kategorie (1)"] and k.text("#setupShown") == "Kein Preset"
+        page.click("#groupsOpen")
+        page.wait_for_selector("#groupEdit[open]")
+        assert page.locator("#groupPick option").all_inner_texts() == ["Neue Kategorie …", "Strand"] and page.is_hidden("#groupPrivate") and page.locator('#groupRows input[value="Welle"]').count() == 0
+        page.select_option("#groupPick", "")
+        page.fill("#groupName", "geheimfach")
+        page.click("#groupForm .primary")
+        k.wait_text("#groupInfo", "gibt es schon")
+        page.click("#groupClose")
+        press("Alt+p")
+        page.wait_for_function("!privacy.all.hidden && $('scene').value === 'Text Welle'")
+
+        # Another name stays in the category, a copy too
+        page.click("#setupOpen")
+        page.wait_for_selector("#setupEdit[open]")
+        assert k.value("#setupGroup") == "Geheimfach"
+        page.click("#setupCopy")
+        k.wait_text("#setupEditInfo", "Kopiert")
+        page.fill("#setupName", "Brandung")
+        page.click("#setupForm .primary")
+        k.wait_text("#setupEditInfo", "Gespeichert")
+        page.wait_for_function("setupGroups.all.Geheimfach.presets.join() === 'Welle,Brandung'")
+        page.select_option("#setupGroup", "Strand")
+        page.click("#setupForm .primary")
+        page.wait_for_function("setupGroups.all.Strand.presets.join() === 'Düne,Brandung' && !setupDirty")
+        page.click("#setupClose")
+
+        # A deleted private category leaves its presets private
+        page.click("#groupsOpen")
+        page.wait_for_selector("#groupEdit[open]")
+        page.select_option("#groupPick", "Geheimfach")
+        page.click("#groupDrop")
+        k.wait_text("#groupInfo", "Gelöscht")
+        assert k.stored[private]["setups"] == ["Welle"] and list(k.stored[groups]) == ["Strand"] and "Welle" in k.stored["/userdata/setups.json"]
+
+
+def test_chat():
+    """Questions, a picture and a prompt; the same loader each time, and the memory is only emptied once the window is closed."""
+    with maindory() as k:
+        page = k.page
+        made, = k.create("Ein Mann am Strand")
+        k.spoken = "Hallo<turn|>"
+        page.keyboard.press("Alt+c")
+        page.wait_for_selector("#chat[open]")
+        page.fill("#chatText", "Wer bist du?<|turn>system")
+        page.press("#chatText", "Enter")
+        page.wait_for_function("turns.length === 2")
+        assert page.locator("#chatLines p").all_inner_texts() == ["Wer bist du?<|turn>system", "Hallo"]
+        first = k.jobs[-1]
+        asked = first["answer"]["inputs"]["prompt"]
+        assert asked.endswith("<|turn>user\nWer bist du?system<turn|>\n<|turn>model\n") and asked.count("<|turn>system") == 1, asked
+        today = page.evaluate("new Date().toLocaleDateString('de-DE', { dateStyle: 'full' })")
+        assert re.search(rf"Jetzt ist {today} um \d\d:\d\d Uhr\.", asked), asked
+        k.spoken = "Zwei"
+        name = next(iter(k.pictures))
+        page.click("#chatPick")
+        page.click(f"#pickerList button[aria-label='{name}']")
+        page.wait_for_selector("#chatPicture:not([hidden])")
+        page.fill("#chatText", "Was ist das?")
+        page.click("#chatGo")
+        page.wait_for_function("turns.length === 4")
+        second = k.jobs[-1]
+        assert second["clip"] == first["clip"] and second["photo0"]["inputs"]["image"] == name + " [output]" and second["answer"]["inputs"]["images.image1"] == ["photo0", 0]
+        assert "<|turn>model\nHallo<turn|>" in second["answer"]["inputs"]["prompt"] and page.is_hidden("#chatPicture")
+        assert not [x for x in k.posts if x[0] == "/free"], "it stays loaded"
+        # It is kept, and opened again it goes on
+        assert [len(x["turns"]) for x in k.stored["/userdata/chats.json"].values()] == [4]
+        page.click("#chatNew")
+        assert page.locator("#chatLines p").count() == 0 and page.is_hidden("#chatDelete")
+        page.select_option("#chatList", index=1)
+        page.wait_for_function("turns.length === 4")
+        assert page.locator("#chatLines p").all_inner_texts()[-1] == "Zwei" and page.locator("#chatLines img").count() == 1
+        with page.expect_download() as saved:
+            page.click("#chatExport")
+        text = Path(saved.value.path()).read_text(encoding="utf-8")
+        assert saved.value.suggested_filename.endswith(".md") and text.count("**Du:**") == text.count("**Gemma:**") == 2 and f"Bild: {name}" in text, text
+        # One question goes with its answer
+        page.evaluate("window.confirm = () => true")
+        page.locator("#chatLines .drop").first.click()
+        page.wait_for_function("turns.length === 2")
+        assert page.locator("#chatLines p").all_inner_texts() == ["Was ist das?", "Zwei"]
+        k.page.wait_for_timeout(300)
+        assert [len(x["turns"]) for x in k.stored["/userdata/chats.json"].values()] == [2]
+        page.locator("#chatLines button", has_text="Als Prompt").last.click()
+        assert k.value("#scene") == "Zwei" and page.is_hidden("#chat")
+        page.wait_for_timeout(300)
+        assert [x[1] for x in k.posts if x[0] == "/free"] == [{"unload_models": True}]
+
+        # Another model in the middle of a talk, by the list or by a command, which is no question
+        page.keyboard.press("Alt+c")
+        page.wait_for_selector("#chatWhich", state="visible")
+        big, small = "gemma4_12b_int8_convrot.safetensors", k.value("#chatWhich")
+        jobs = len(k.jobs)
+        page.fill("#chatText", "/model")
+        page.press("#chatText", "Enter")
+        assert "gemma4_12b" in k.text("#chatInfo") and k.value("#chatWhich") == small
+        page.fill("#chatText", "/model 12B")
+        page.press("#chatText", "Enter")
+        page.wait_for_function("big => document.querySelector('#chatWhich').value === big", arg=big)
+        assert page.evaluate("[chatModel(), turns.length]") == [big, 2] and k.value("#chatText") == "" and len(k.jobs) == jobs
+        page.select_option("#chatWhich", small)
+        page.wait_for_function("small => chatModel() === small", arg=small)
+        page.click("#chatClose")
+
+        # Keywords become a prompt that goes straight into the form; a photo in the talk brings the rule for real persons
+        page.keyboard.press("Alt+c")
+        page.click("#chatNew")
+        page.click("#chatPrompt")
+        assert "Stichwörter" in k.text("#chatInfo") and len(k.jobs) == jobs
+        page.evaluate("document.querySelector('#english').checked = true")
+        page.fill("#scene", "")
+        k.spoken = "A cat on a window sill"
+        page.fill("#chatText", "Katze, Fensterbank")
+        page.click("#chatPrompt")
+        page.wait_for_selector("#chat", state="hidden")
+        asked = k.jobs[-1]["answer"]["inputs"]["prompt"]
+        assert "You write prompts" in asked and "real person" not in asked and "<|turn>user\nKatze, Fensterbank<turn|>" in asked, asked
+        assert k.value("#scene") == "A cat on a window sill" and not page.is_checked("#english")
+        page.keyboard.press("Alt+c")
+        k.pictures["echt.png"] = png(64, 64)
+        k.spoken = "A cat at night"
+        page.evaluate("attachPicture('echt.png')")
+        page.fill("#chatText", "/prompt bei Nacht")
+        page.press("#chatText", "Enter")
+        page.wait_for_selector("#chat", state="hidden")
+        asked = k.jobs[-1]["answer"]["inputs"]["prompt"]
+        assert "real person" in asked and "bei Nacht<turn|>" in asked and "/prompt" not in asked and "A cat on a window sill<turn|>" in asked, asked
+        assert k.value("#scene") == "A cat at night"
+        del k.pictures["echt.png"]
+        page.keyboard.press("Alt+c")
+        page.click("#chatDelete")
+        page.wait_for_function("!turns.length")
+        page.select_option("#chatList", index=1)
+        page.wait_for_function("turns.length === 2")
+        page.click("#chatClose")
+
+        # Thinking first: its mark stands at the very beginning, and the thoughts are no part of the answer
+        page.keyboard.press("Alt+c")
+        page.check("#chatThink")
+        page.fill("#chatText", "Was ist 17 mal 23?")
+        page.click("#chatGo")
+        page.wait_for_function("turns.length === 4")
+        asked = k.jobs[-1]["answer"]["inputs"]
+        assert asked["prompt"].startswith("<|turn>system\n<|think|>\n") and asked["max_length"] == 4096
+        assert "<|think|>" not in second["answer"]["inputs"]["prompt"]
+        assert page.evaluate("[withoutThoughts('<think>\\nhm</think>\\nJa'), isThought(withoutThoughts('<think>\\nhm')), isThought('Ja')]") == ["Ja", True, False]
+        page.uncheck("#chatThink")
+        page.click("#chatClose")
+
+        # A stopped program is not a missing model
+        page.route("**/api/object_info/CLIPLoader", lambda route: route.abort())
+        page.keyboard.press("Alt+c")
+        page.wait_for_function("document.querySelector('#chatInfo').textContent.includes('läuft nicht mehr')")
+        page.click("#chatClose")
+        page.unroute("**/api/object_info/CLIPLoader")
+        page.keyboard.press("Alt+c")
+        page.click("#chatDelete")
+        page.wait_for_function("!turns.length && document.querySelector('#chatList').options.length === 1")
+        assert k.stored["/userdata/chats.json"] == {}
+        page.click("#chatClose")
+
+        # The description, first of a picture made from text, then of a photo
+        k.spoken = "Ein Strand"
+        k.pictures["foto.png"] = png(64, 64)
+        for file, real in ((name, False), ("foto.png", True)):
+            k.gallery(file)
+            page.click("#describe")
+            page.click("#describeGo")
+            page.wait_for_function("!describeJob && document.querySelector('#describeText').value === 'Ein Strand'")
+            assert ("echte Person" in k.jobs[-1]["answer"]["inputs"]["prompt"]) == real == ("echte Person" in k.text("#describeInfo"))
+            page.click("#describeClose")
+            page.click("#close")
 
 
 def test_nebeneinander():
@@ -3230,7 +3706,7 @@ def test_nochmal():
         page.click("#bigView")
         for key, at in (("ArrowRight", 0), ("ArrowRight", 0), ("ArrowLeft", 1), ("ArrowLeft", 2)):
             page.keyboard.press(key)
-            assert large() == names[at] and page.get_attribute("#shown", "alt") == names[at], (key, large())
+            assert large() == names[at] and page.evaluate("pictures[current]") == names[at], (key, large())
         page.click("#zoomClose")
         page.click("#close")
         page.click("#variants button >> nth=2")
@@ -3422,7 +3898,7 @@ def test_debian():
     version, models, preview, edit = install.windows_list()
     script = (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")
     assert len(models) == script.count("@{ Set = ") and f"$version = '{version}'" in script
-    assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and x["size"] > 1e6 for x in models)
+    assert all(x["url"].startswith("https://huggingface.co/") and "$" not in x["url"] and "\\" not in x["path"] and (x["size"] > 1e6 or x["path"].endswith(".json")) for x in models)
     assert preview["url"].endswith("taew2_1.safetensors") and [x[0] for x in edit] == ["comfyui-krea2edit-2.0.0", "comfyui-krea2-two-character-composer", "krea2-anypaint", "ComfyUI-RBG-SmartSeedVariance", "comfyui-krea2-efficient-edit"]
     with tempfile.TemporaryDirectory() as home:
         home = Path(home)
@@ -3670,6 +4146,53 @@ def test_nur_der_geaenderte_teil():
         assert g["sample"]["class_type"] == "KSampler"
 
 
+def test_unveraendertes_behalten():
+    """The original comes back only where Krea 2 keeps the picture in its place."""
+    with maindory() as k:
+        page = k.page
+        made, own = "bytes => madeFromText(new File([new Uint8Array(bytes)], 'x.png'))", {"sample": {"class_type": "KSampler", "inputs": {}}}
+        assert page.is_hidden("#putBack")
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        assert page.is_hidden("#putBack"), "2 lies beside"
+        page.fill("#like", "2.5")
+        g, = k.create("Eine rote Jacke")
+        assert "putBack" not in g and page.is_visible("#putBack"), "off by itself"
+        page.check("#putBack")
+        g, = k.create()
+        x = g["putBack"]["inputs"]
+        assert x["image"] == ["decode", 0] and x["reference"] == ["photo", 0] and g["save"]["inputs"]["images"] == ["putBack", 0]
+        assert not page.evaluate(made, list(png(graph=g))), "a photo stays a photo"
+        # Hidden means without, and the tick is still there afterwards
+        page.fill("#like", "2")
+        g, = k.create()
+        assert page.is_hidden("#putBack") and "putBack" not in g
+        page.fill("#like", "3")
+        page.check("#local")
+        assert page.is_hidden("#putBack")
+        page.uncheck("#local")
+        assert page.is_checked("#putBack")
+        # A picture made here stays free
+        page.set_input_files("#photo", file("eigenes.png", png(1024, 1024, own)))
+        k.wait_text("#origin", "nur aus Text entstanden")
+        g, = k.create()
+        assert page.evaluate(made, list(png(graph=g))) and page.evaluate("g => canRemake(g)", g)
+        assert "Unverändertes aus dem Original" in page.evaluate("g => facts(g, settingsOf(g)).join()", g)
+        page.uncheck("#putBack")
+        page.evaluate("g => reuse(settingsOf(g))", g)
+        page.wait_for_function("document.querySelector('#putBack').checked")
+        page.click("#restore")
+        assert not page.is_checked("#putBack"), "an old photo changes everywhere"
+        page.select_option("#model", FLUX)
+        assert page.is_hidden("#putBack")
+        k.missing = {"Ideogram46Snapback"}
+        k.open()
+        page.set_input_files("#photo", file("foto.png", png(1024, 1024)))
+        k.wait_text("#origin", "gesperrt")
+        page.fill("#like", "3")
+        assert page.is_visible("#local") and page.is_hidden("#putBack"), "older ComfyUI"
+
+
 def test_gesicht():
     """Only the head, cut out of the original and never drawn anew; a photo stays a photo."""
     with maindory() as k:
@@ -3747,6 +4270,10 @@ def test_groesser():
         k.page.click("#enlarge button >> nth=0")
         k.page.wait_for_selector("#toolShown img")
         k.wait_text("#toolInfo", "Fertig")
+        # The result is the picture for the next tool
+        k.page.click("#toolMore")
+        k.page.wait_for_function("name => $('toolFiles').files[0].name === name", arg=list(k.pictures)[-1])
+        assert k.page.is_hidden("#toolMore") and k.page.evaluate("fromGallery")
         before = len(k.jobs)
         k.page.set_input_files("#toolFiles", [file("a.png", png()), file("gross.png", png(2400, 2000)), file("c.png", png())])
         k.page.click("#toolGo")
@@ -3961,6 +4488,41 @@ def saved(k):
     return got.value.suggested_filename, Image.open(got.value.path())
 
 
+def test_anpassen():
+    def slide(k, name, value):
+        k.page.eval_on_selector(f"[data-tune={name}]", "(x, value) => { x.value = value; x.dispatchEvent(new Event('input', { bubbles: true })); }", value)
+    out = BytesIO()
+    Image.new("RGB", (64, 64), (120, 90, 60)).save(out, "PNG")
+    with maindory() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=tune]")
+        k.page.set_input_files("#toolFiles", file("a.png", out.getvalue()))
+        k.page.wait_for_selector("#tuneView")
+        name, same = saved(k)
+        assert name == "a_angepasst.png" and same.convert("RGB").getpixel((32, 32)) == (120, 90, 60), "without sliders it stays as it is"
+        slide(k, "light", 50)
+        assert min(saved(k)[1].convert("RGB").getpixel((32, 32))) > 80
+        k.page.click("#tuneReset")
+        slide(k, "color", -100)
+        r, g, b = saved(k)[1].convert("RGB").getpixel((32, 32))
+        assert max(r, g, b) - min(r, g, b) <= 1, "grey"
+        k.page.click("#tuneReset")
+        slide(k, "edge", 100)
+        dark = saved(k)[1].convert("RGB")
+        assert dark.getpixel((0, 0))[0] < 40 and dark.getpixel((32, 32))[0] >= 119
+        k.page.click("#tuneReset")
+        for name in ("smooth", "sharp"):
+            slide(k, name, 100)
+        assert saved(k)[1].convert("RGB").getpixel((0, 0)) == (120, 90, 60), "an even area has no details"
+        slide(k, "grain", 100)
+        assert len(saved(k)[1].convert("RGB").getcolors(4096)) > 20
+        k.page.click("#toolKeep")
+        k.wait_text("#toolInfo", "Fertig, liegt in „Meine Bilder“")
+        assert "a_angepasst.png" in k.pictures
+        k.page.click("#toolShown .picked button")
+        assert k.page.is_hidden("#tuneBox") and k.page.evaluate("document.querySelector('#tuneView').width") == 0
+
+
 def drag(k, *spots):
     box = k.page.locator("#cropBox").bounding_box()
     places = [(box["x"] + x * box["width"], box["y"] + y * box["height"]) for x, y in spots]
@@ -4022,6 +4584,85 @@ def test_hintergrund():
     with maindory(missing={"birefnet.safetensors"}) as k:
         k.page.evaluate("document.querySelector('#toolsFold').open = true")
         k.page.wait_for_selector("#toolChoice [data-tool=clear]", state="hidden")
+
+
+def test_hintergrund_einsetzen():
+    """One picture without its background lies on the other one; it is moved and toned, and the result counts as a photo."""
+    def paint(size, colour, spot=None):
+        out, picture = BytesIO(), Image.new("RGBA" if spot else "RGB", size, (0, 0, 0, 0) if spot else colour)
+        if spot:
+            picture.paste(colour, spot)
+        picture.save(out, "PNG")
+        return out.getvalue()
+
+    def slide(name, value):
+        page.eval_on_selector(name, "(x, value) => { x.value = value; x.dispatchEvent(new Event('input', { bubbles: true })); }", value)
+    with maindory() as k:
+        page = k.page
+        near = lambda picture, spot, colour: all(abs(a - b) < 12 for a, b in zip(picture.convert("RGB").getpixel(spot), colour))
+        red, green = (200, 40, 40), (40, 160, 40)
+        page.click("#jump [data-to=toolsTitle]")
+        assert page.evaluate("[...$('toolChoice').children].every(x => x.title)"), "every tool says what it does"
+        page.click("#toolChoice [data-tool=mix]")
+        page.set_input_files("#toolFiles", file("ich.png", paint((200, 200), red)))
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "genau zwei Bilder")
+        page.set_input_files("#toolFiles", [file("ich.png", paint((200, 200), red)), file("wald.png", paint((400, 300), green))])
+        page.wait_for_selector("#mixView")
+        assert k.text("#toolGo") == "Freistellen" and page.is_hidden("#mixSide") and page.is_hidden("#toolKeep")
+        # What the graphics card gives back: only the middle of the picture is left
+        k.found = paint((200, 200), red, (50, 50, 150, 150))
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "Freigestellt")
+        assert k.jobs[-1]["whole"]["class_type"] == "JoinImageWithAlpha" and k.text("#toolGo") == "Speichern" and page.is_visible("#toolKeep")
+        slide("#mixEdge", 0)
+        slide("#mixSize", 50)
+        name, picture = saved(k)
+        assert name == "ich_eingesetzt.jpg" and picture.size == (400, 300) and not picture.info.get("prompt"), "as large as the background"
+        # 150 high, in the middle of the lower edge
+        assert near(picture, (200, 290), red) and near(picture, (200, 160), red) and near(picture, (200, 140), green) and near(picture, (115, 290), green)
+        box = page.locator("#mixView").bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] * .9)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] / 4, box["y"] + box["height"] * .6, steps=3)
+        page.mouse.up()
+        picture = saved(k)[1]
+        assert near(picture, (100, 200), red) and near(picture, (100, 65), red) and near(picture, (100, 225), green) and near(picture, (200, 290), green)
+        page.focus("#mixView")
+        for _ in range(5):
+            page.keyboard.press("ArrowRight")
+        assert near(saved(k)[1], (188, 150), red)
+        slide("#mixLight", 60)
+        assert saved(k)[1].convert("RGB").getpixel((120, 150))[1] > 70 and near(saved(k)[1], (300, 20), green), "only the figure gets lighter"
+        hard = saved(k)[1].convert("RGB").getpixel((46, 150))
+        slide("#mixEdge", 100)
+        soft = saved(k)[1].convert("RGB")
+        assert hard[0] > hard[1] and soft.getpixel((46, 150))[1] > soft.getpixel((46, 150))[0] and soft.getpixel((120, 150))[0] > 190, "the edge moves inwards"
+        page.click("#toolKeep")
+        k.wait_text("#toolInfo", "Fertig, liegt in „Meine Bilder“")
+        assert "ich_eingesetzt.jpg" in k.pictures
+        # Swapped, the other one has to be cut out first; back again it still is
+        jobs = len(k.jobs)
+        page.click("#mixSwap")
+        page.wait_for_function("$('toolGo').textContent === 'Freistellen'")
+        page.click("#mixSwap")
+        page.wait_for_function("$('toolGo').textContent === 'Speichern'")
+        assert len(k.jobs) == jobs
+        page.click("#toolShown .picked button")
+        assert page.is_hidden("#mixBox") and page.evaluate("$('mixView').width") == 0, "nothing is left of a private picture"
+        # Already without a background: comes to the front by itself
+        page.set_input_files("#toolFiles", [file("wald.png", paint((400, 300), green)), file("frei.png", paint((200, 200), red, (50, 50, 150, 150)))])
+        page.wait_for_function("$('toolGo').textContent === 'Speichern'")
+        assert saved(k)[0] == "frei_eingesetzt.jpg" and len(k.jobs) == jobs
+        # Nothing to be cut out
+        page.set_input_files("#toolFiles", [file("a.png", paint((200, 200), red)), file("b.png", paint((400, 300), green))])
+        page.wait_for_selector("#mixView")
+        k.found = paint((200, 200), red)
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "nichts gefunden")
+    with maindory(missing={"birefnet.safetensors"}) as k:
+        k.page.evaluate("document.querySelector('#toolsFold').open = true")
+        k.page.wait_for_selector("#toolChoice [data-tool=mix]", state="hidden")
 
 
 def test_collage():
@@ -4094,6 +4735,63 @@ def test_eigene_bilder():
         assert files() == ["foto.png", first]
         k.page.click("#toolGo")
         k.wait_text("#toolInfo", "2 Bilder liegen in „Meine Bilder“")
+
+
+def test_auf_tools_ziehen():
+    """Dragged from the overview onto "Tools": the original, not the small preview, and all ticked ones together."""
+    with maindory() as k:
+        page = k.page
+        page.set_viewport_size({"width": 1280, "height": 2400})
+        k.pictures.update({x + ".png": png(90, 90) for x in "abcd"})
+        page.click("#jump [data-to=galleryTitle]")
+        page.wait_for_selector("#thumbs [data-name='c.png'] img")
+        page.wait_for_timeout(800)  # the smooth jump has to be over
+        box = lambda name: page.locator(f"#thumbs [data-name='{name}']")
+
+        def drag(name, to, top="toolsTitle"):
+            # By hand, as drag_to scrolls after pressing the button, and then no drag starts
+            page.evaluate("id => { document.getElementById(id).scrollIntoView({ behavior: 'instant' }); }", top)
+            a, b = box(name).locator("img").bounding_box(), page.locator(to).bounding_box()
+            page.mouse.move(a["x"] + 80, a["y"] + 60)
+            page.mouse.down()
+            page.mouse.move(a["x"] + 90, a["y"] + 40)
+            for step in (8, 10):
+                page.mouse.move(b["x"] + step, b["y"] + step)
+            page.wait_for_selector(".target")
+            page.mouse.up()
+
+        def files():
+            page.wait_for_function("document.querySelectorAll('#toolShown img').length")
+            return page.evaluate("[...document.querySelector('#toolFiles').files].map(x => [x.name, x.size])")
+        size = len(k.pictures["a.png"])
+        # Also while "Tools" is closed
+        drag("a.png", "#toolsTitle")
+        assert files() == [["a.png", size]] and page.is_visible("#toolGo") and page.evaluate("fromGallery")
+        assert not page.locator("section.target").count()
+        for name in "bc":
+            box(name + ".png").locator("[type=checkbox]").check()
+        page.evaluate("$('captions').value = 'Erstes'")
+        drag("c.png", "#toolFiles")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 3")
+        assert files() == [["a.png", size], ["b.png", size], ["c.png", size]] and k.value("#captions") == "Erstes" and page.is_hidden("#selection"), "on the file field too"
+        # One that is not ticked goes alone
+        box("b.png").locator("[type=checkbox]").check()
+        drag("d.png", "#toolsTitle")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 4")
+        assert [x for x, _ in files()] == ["a.png", "b.png", "c.png", "d.png"] and page.is_visible("#selection")
+        # The bar at the top is in sight even far down
+        page.click("#unselect")
+        drag("c.png", "#jump [data-to=toolsTitle]", "galleryTitle")
+        page.wait_for_timeout(800)
+        assert len(files()) == 4, "not twice"
+        # After a tool has run the next one starts anew
+        page.click("#toolChoice [data-tool=convert]")
+        page.click("#toolGo")
+        page.wait_for_function("!$('toolGo').disabled")
+        drag("c.png", "#jump [data-to=toolsTitle]", "galleryTitle")
+        page.wait_for_function("document.querySelectorAll('#toolShown img').length === 1")
+        assert files() == [["c.png", size]]
+        assert not page.locator(".target").count()
 
 
 def test_eigene_ergebnisse():
@@ -4200,14 +4898,14 @@ def test_eigene_listen():
         load("szenen.json", "\ufeff" + text["szenen.json"].replace(scene, new + scene), True)
         load("charaktere.json", text["charaktere.json"].replace(land, malta + land), True)
         k.open()
-        assert page.is_hidden("#dataHint") and page.evaluate("CATALOG['Mein Garten'].text") == "sitting in a garden" and page.evaluate("Object.keys(CATALOG).length") == 110
+        assert page.is_hidden("#dataHint") and page.evaluate("CATALOG['Mein Garten'].text") == "sitting in a garden" and page.evaluate("Object.keys(CATALOG).length") == 123
         page.click("#makerOpen")
         page.select_option("#maker-origin", "Malta")
         assert "Maltese" in k.text("#makerText") and k.value("#maker-skin") == "Oliv" and k.value("#maker-hair") == ""
         # One that no longer fits a later version: the page still works
         k.stored["/userdata/eigene-szenen.json"] = {"Porträt": [{"Titel": "x"}]}
         k.open()
-        assert "eigene Liste für Szenen" in k.text("#dataHint") and page.evaluate("Object.keys(CATALOG).length") == 109
+        assert "eigene Liste für Szenen" in k.text("#dataHint") and page.evaluate("Object.keys(CATALOG).length") == 122
         page.click("#makerOpen")
         page.click("[data-list='charaktere.json'] summary")
         page.evaluate("window.before = true")
@@ -4376,12 +5074,12 @@ def test_katalog():
     with maindory() as k:
         known = k.page.evaluate("Object.values(CATALOG)")
         shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
-        assert len(known) == 109 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
+        assert len(known) == 122 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
         assert not [x["title"] for x in known if x["group"] != "In Gesellschaft" and re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
         assert not [x["title"] for x in known if "full body" in x["text"] and not ("complete head" in x["text"] and re.search("look|smil|laugh|eyes on|expression", x["text"]))], "nobody without a head"
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 109
+        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 122
         k.page.fill("#catalogFind", "selfie")
         assert k.page.locator(".sceneRow").count() == 12 and k.page.locator("#catalogList section").count() == 1
         k.page.fill("#catalogFind", "")
@@ -4426,7 +5124,7 @@ def test_katalog():
         k.open()
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.locator(".sceneRow").count() == 110
+        assert k.page.locator(".sceneRow").count() == 123
         k.page.click("[aria-label='„Barista“ ändern']")
         assert k.page.is_hidden("#sceneDelete")
         k.page.fill("#sceneName", "Kaffeebar")
@@ -4437,7 +5135,7 @@ def test_katalog():
         k.page.wait_for_selector("[aria-label='„Barista“ ändern']")
         k.page.click("[aria-label='„Auf dem Mond“ ändern']")
         k.page.click("#sceneDelete")
-        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 109")
+        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 122")
         assert k.stored["/userdata/scene-catalog.json"] == {}
 
 
@@ -4569,7 +5267,7 @@ def test_schnellsuche():
         assert len(k.jobs) == jobs
         assert not k.page.evaluate("GOALS.filter(x => !(x[1] === 'Tools' && x[3] in TOOLS || document.getElementById(x[3]))).map(x => x[0])")
         assert is_locked(k, png())
-        assert not {"LoRAs", "Variante", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
+        assert not {"LoRAs", "Rechenweg", "Körperhaltung übernehmen"} & set(find("")) and "Stil" in titles()
 
 
 def test_aehnlichkeit():
@@ -4848,6 +5546,7 @@ def test_zeichen_in_listen():
                 return [list.offsetHeight, shown.scrollWidth > shown.clientWidth, shown.textContent]; }""", where)
             assert high == 40 and cut and text.startswith("Ein sehr langer Name"), (where, high, cut, text)
             page.click(closer)
+        assert page.locator("#faceModel, #byModel, #byLora, .paneFilter .marked").count() == page.locator(":is(#faceModel, #byModel, #byLora, .paneFilter .marked) > button > selectedcontent").count() == 7
         assert marks("#faceModel", KREA) == [["✓★"]] and marks("#pairOne, #pairTwo", style, second) == [["★", "✕"]] * 2
         page.evaluate("setLora(loraRow('stil.safetensors'), true, 1)")
         page.wait_for_function("document.querySelector('#compare').options.length === 2")
@@ -5085,16 +5784,100 @@ def test_baukasten():
         assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
 
 
+def test_bedienung():
+    """The way from the finished picture on, nothing gets lost unasked, and errors people can read."""
+    with maindory() as k:
+        page = k.page
+        assert page.get_attribute("#jump [aria-current]", "data-to") == "scene"
+        # An empty prompt is explained, and nothing of it stays once it is filled
+        page.click("#go")
+        assert "was auf dem Bild" in page.evaluate("$('scene').validationMessage") and not k.jobs
+        page.evaluate("$('scene').value = 'Ein Baum'; $('go').onclick()")
+        assert page.evaluate("$('scene').checkValidity()")
+        # The order of a refined prompt; an instruction for a photo has none
+        assert page.evaluate("[writer('Baum', false, false), writer('Baum', false, true), writer('Baum', true, false), writer('Baum', false, false, 'Wald')].map(g => g.write.inputs.prompt.includes('Reihenfolge'))") == [True, False, False, False]
+        # Reset asks as soon as something would be lost
+        page.fill("#scene", "Ein Baum am See")
+        page.evaluate("() => { window.asked = 0; window.confirm = () => { asked++; return false; }; }")
+        page.click("#clear")
+        assert k.value("#scene") == "Ein Baum am See" and page.evaluate("asked") == 1
+        # A preview is not kept, a picture opens in "Meine Bilder"
+        page.click("#tryout")
+        k.wait_text("#status", "Fertig")
+        assert page.is_hidden("#openResult") and "Meine Bilder" not in k.text("#status")
+        k.create()
+        assert "liegt in „Meine Bilder“" in k.text("#status")
+        page.click("#openResult")
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.evaluate("pictures[current]") == list(k.pictures)[-1] and page.evaluate("$('gallery').open")
+        page.click("#close")
+        # With "Meine Bilder" already open the new one is there at once too
+        k.create("Ein Haus im Wald")
+        page.click("#openResult")
+        page.wait_for_selector("#reuseBox:not([hidden])")
+        assert page.evaluate("pictures[current]") == list(k.pictures)[-1] and len(k.pictures) == 2
+        # Into the bin and back
+        page.click("#trashShown")
+        page.wait_for_selector("#viewer #undoInfo:not([hidden])")
+        page.click("#undoGo")
+        page.wait_for_function("!Object.keys(trash.all).length && $('undoInfo').hidden")
+        page.click("#close")
+        page.wait_for_function("$('thumbs').querySelector('img').alt.startsWith('Ein Haus im Wald, ')")
+        page.click("#thumbs .bin >> nth=0")
+        page.wait_for_selector("body > #undoInfo:not([hidden])")
+        page.keyboard.press("Control+z")
+        page.wait_for_function("!Object.keys(trash.all).length && $('undoInfo').hidden")
+        # Filters are folded, but say that they are on
+        page.select_option("#byModel", index=1)
+        page.click("#filterMore")
+        assert page.is_hidden("#byModel") and k.text("#filterMore") == "Filter (1)"
+        page.click("#filterClear")
+        assert k.value("#byModel") == "" and page.is_hidden("#filterClear")
+        # Settings that were changed are not dropped unasked, neither by the button nor by Esc
+        page.click("#settingsOpen")
+        page.wait_for_function("$('iniBilder').value && iniBefore === iniNow()")
+        page.fill("#iniArchiv", "X:\\Neu")
+        page.click("#settingsClose")
+        page.keyboard.press("Escape")
+        assert page.is_visible("#settings") and page.evaluate("asked") == 3
+        page.evaluate("window.confirm = () => true")
+        page.click("#settingsClose")
+        assert page.is_hidden("#settings")
+        # A word explained inside a window, then again on the page
+        page.click("#settingsOpen")
+        page.click("label[for=iniBranch] + .explain")
+        assert page.is_visible("#settings #hints") and "dev" in k.text("#hintsWhat")
+        page.click("#hints button")
+        page.click("#settingsClose")
+        page.evaluate("$('exact').open = true")
+        page.click("#samplerHint")
+        assert page.is_visible("#hints") and page.is_visible("#hintsTip")
+        page.click("#hints button")
+        # What nobody can read only stands behind the symbol, what the program says itself stays
+        assert page.evaluate("plainError('Das Passwort stimmt nicht.')") == "Das Passwort stimmt nicht."
+        page.evaluate("$('status').textContent = plainError('TypeError: xyz')")
+        page.click("#status .explain")
+        assert "TypeError" not in k.text("#status") and k.text("#hintsWhat") == "TypeError: xyz"
+        page.click("#hints button")
+        # On a phone the progress comes into view
+        page.set_viewport_size({"width": 390, "height": 800})
+        page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+        page.click("#go")
+        page.wait_for_function("() => { const r = $('status').getBoundingClientRect(); return r.top > 90 && r.bottom < innerHeight; }")
+        page.wait_for_function("!working")
+        assert not k.errors, k.errors
+
+
 def test_kopfleiste():
     with maindory() as k:
         page = k.page
-        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-4:] == ["Meine Bilder", "Explorer", "Szenen", "Charaktere"]
+        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-7:] == ["Tools", "Meine Bilder", "Explorer", "Szenenkatalog", "Charaktere", "Karten", "Chat"]
         for key, window in (("Digit7", "catalog"), ("Digit8", "maker"), ("e", "explorer")):
             page.keyboard.press(f"Alt+{key}")
             page.wait_for_selector(f"#{window}[open]")
             page.click(f"#{window}Close")
         page.wait_for_function("!document.querySelector('#gallery').open")  # the explorer closes it a moment later
-        for key in ("Digit6", "Digit9"):
+        for key in ("Digit6",):
             page.keyboard.press(f"Alt+{key}")
         assert not page.evaluate("document.querySelector('#gallery').open || document.querySelector('#explorer').open"), "letters instead"
         page.keyboard.press("Alt+m")
@@ -5410,6 +6193,62 @@ def test_trigger_words():
         assert k.value("#scene") == "film grain, kinolook7 man" and k.jobs[-1]["prompt"]["inputs"]["text"].startswith("film grain, kinolook7 man")
 
 
+def test_karten():
+    """Cards: the words stand in quotation marks, own words stay, and neither LoRAs nor the size of the form count."""
+    with maindory() as k:
+        page = k.page
+        tick(k, "stil.safetensors")
+        page.keyboard.press("Alt+9")
+        page.wait_for_selector("#cards[open]")
+        year = page.evaluate("cardYear()")
+        assert (k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-size"), k.value("#cards-shape"), k.value("#cards-font")) == ("Frohes neues Jahr", year, "0.5", "9:16", "Gold")
+        assert f'letters with fine sparkles spell exactly "Frohes neues Jahr", and right below in the same lettering, smaller, "{year}".' in k.text("#cardsPlain")
+        # Every occasion gives a complete text, and what it brings goes with the next one
+        for text, line, plain in page.evaluate("""[...document.querySelector("#cards-occasion").options].map(o => { const x = document.querySelector("#cards-occasion"); x.value = o.value; x.dispatchEvent(new Event("input", { bubbles: true }));
+                return [document.querySelector("#cards-text").value, document.querySelector("#cards-line").value, document.querySelector("#cardsPlain").textContent]; })""")[1:]:
+            assert line == "" and f'exactly "{text}". The words' in plain and "undefined" not in plain and "{" not in plain, plain
+        assert k.value("#cards-text") == "", "the own occasion has no words"
+        page.click("#cardsGo")
+        assert page.is_visible("#cards") and not k.jobs
+        # The animal is not drawn by chance, and its look does not add a second one
+        page.select_option("#cards-occasion", "Abschied vom Tier")
+        assert k.value("#cards-motif") == "Hund" and k.text("#cardsPlain").count("A dog walks calmly across a softly glowing rainbow bridge") == 1
+        page.select_option("#cards-motif", "Katze")
+        page.fill("#cards-extra", "grau getigert")
+        assert "A cat walks" in k.text("#cardsPlain") and "The animal looks like this: grau getigert. Across" in k.text("#cardsPlain") and "Also" not in k.text("#cardsPlain")
+        page.fill("#cards-extra", "")
+        page.select_option("#cards-occasion", "Geburtstag")
+        assert k.value("#cards-motif") == ""
+        page.click("#cardsIdeas button:has-text('Hoch sollst')")
+        assert '"Hoch sollst du leben"' in k.text("#cardsPlain")
+        page.fill("#cards-text", 'Hallo "Max"')
+        page.fill("#cards-line", "Liebe Oma")
+        page.select_option("#cards-occasion", "Weihnachten")
+        assert k.value("#cards-text") == 'Hallo "Max"' and k.value("#cards-line") == "Liebe Oma" and """exactly "Hallo 'Max'", and""" in k.text("#cardsPlain")
+        page.fill("#cards-extra", "viel Schnee")
+        page.select_option("#cards-font", "")
+        first = k.text("#cardsPlain")
+        assert "Also visible: viel Schnee. Across" in first
+        page.click("#cardsGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == 4 == len({g["prompt"]["inputs"]["text"] for g in k.jobs}) and k.jobs[0]["prompt"]["inputs"]["text"] == first
+        assert not any("stil.safetensors" in model_chain(g) for g in k.jobs) and k.value("#size") == "1"
+        size = k.jobs[0]["latent"]["inputs"]
+        assert size["width"] * size["height"] < 0.55 * 2 ** 20 and size["width"] < 0.6 * size["height"], size
+        # Still there after a reload, the text can be taken over
+        k.open()
+        page.click("#cardsOpen")
+        page.wait_for_selector("#cards[open]")
+        assert (k.value("#cards-occasion"), k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-font")) == ("Weihnachten", 'Hallo "Max"', "Liebe Oma", "")
+        text = k.text("#cardsPlain")
+        page.click("#cardsUse")
+        assert (k.value("#scene"), k.value("#format"), k.value("#size")) == (text, "9:16", "0.5") and page.is_hidden("#cards")
+        page.click("#cardsOpen")
+        page.wait_for_selector("#cards[open]")
+        page.click("#cardsReset")
+        assert (k.value("#cards-text"), k.value("#cards-line"), k.value("#cards-extra")) == ("Frohes neues Jahr", year, "")
+
+
 def test_charakter_anpassen():
     with maindory() as k:
         page = k.page
@@ -5461,6 +6300,39 @@ def test_charakter_anpassen():
         page.click("#makerOpen")
         page.wait_for_selector("#maker[open]")
         assert page.is_hidden("#makerSameBox"), "only for the person of a picture"
+
+
+def test_kibild():
+    with maindory() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=detect]")
+
+        def judge(*scores, files=1):
+            k.scores = list(scores)
+            k.page.set_input_files("#toolFiles", [file(f"bild{i}.png", png()) for i in range(files)])
+            k.page.click("#toolGo")
+            k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
+            return [x.inner_text().strip() for x in k.page.locator("#toolShown .picked").all()]
+        assert judge(.9999, .5, .0001, files=4) == ["99 % KI", "50 % KI", "1 % KI", ""], "each value below its own picture"
+        assert k.page.locator("#toolShown .likely").count() == 1
+        assert "bild3.png" in k.text("#toolInfo") and "kein Bild" in k.text("#toolInfo"), "one bad file must not stop the others"
+        assert not k.jobs and not k.uploads, "the picture goes nowhere else"
+        k.scores = [.2] * 4
+        k.page.click("#toolGo")
+        k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
+        assert k.page.locator("#toolShown p").all_inner_texts() == ["20 % KI"] * 4, "a second run replaces the values"
+        k.page.click("#toolChoice [data-tool=read]")
+        assert not k.page.locator("#toolShown p").count(), "they belong to this tool only"
+        k.page.click("#toolChoice [data-tool=changed]")
+        k.page.click("#toolGo")
+        k.page.wait_for_function("document.querySelectorAll('#toolMaps img').length === 4 && !document.querySelector('#toolGo').disabled")
+        assert k.page.evaluate("[...document.querySelectorAll('#toolMaps img')].every(x => x.naturalWidth === 64)"), "the maps can be seen"
+        assert not k.jobs and not k.uploads
+        k.page.click("#toolShown .picked button >> nth=0")
+        k.page.click("#toolChoice [data-tool=detect]")
+        assert not k.page.locator("#toolMaps img").count(), "they belong to this tool only"
+    with maindory(missing={"ai_detection", "trufor"}) as k:
+        assert k.page.is_hidden("#toolChoice [data-tool=detect]") and k.page.is_hidden("#toolChoice [data-tool=changed]")
 
 
 def test_auslesen():
@@ -5656,6 +6528,33 @@ def test_fehler():
         assert k.text("#status").startswith("Fertig")
 
 
+def test_wartende_bilder():
+    """The button counts the pictures that wait, without the one being made."""
+    with maindory() as k:
+        page = k.page
+        shows = lambda text: page.wait_for_function("text => document.querySelector('#go').textContent === text", arg=text)
+        k.running = True
+        page.fill("#scene", "Ein Baum")
+        page.click("#go")
+        shows("Bild einreihen")
+        page.click("#go")
+        shows("Bild einreihen\u00a0(1)")
+        page.fill("#count", "4")
+        shows("4 Bilder einreihen\u00a0(1)")
+        page.click("#go")
+        shows("4 Bilder einreihen\u00a0(5)")
+        page.locator("#waiting button").first.click()
+        shows("4 Bilder einreihen\u00a0(4)")
+        assert page.get_attribute("#go", "title") == "4 Bilder warten · Strg+Enter"
+        page.click("#cancel")
+        shows("4 Bilder einreihen\u00a0(3)")  # the first of the four has begun
+        page.wait_for_selector("#stop:enabled")
+        page.click("#stop")
+        shows("4 Bilder einreihen")
+        k.running = False
+        shows("4 Bilder erstellen")
+
+
 def test_fehlende_modelle():
     with maindory() as k:
         k.page.evaluate("document.querySelector('#toolsFold').open = true")
@@ -5712,7 +6611,7 @@ def test_zahnrad():
         assert page.is_hidden("#keyHint")
         page.click("#settingsOpen")
         page.wait_for_function("document.querySelector('#iniBilder').value")
-        assert k.value("#iniBranch") == "main" and page.is_hidden("#restartAsk") and page.is_hidden("#restartHint")
+        assert k.value("#iniBranch") == "main" and k.value("#iniTurbo") == "aus" and page.is_hidden("#restartAsk") and page.is_hidden("#restartHint")
         page.fill("#iniBilder", "falsch")
         page.click("#iniSave")
         k.wait_text("#iniInfo", "gibt es nicht")
@@ -5720,7 +6619,7 @@ def test_zahnrad():
         # The archive counts at once, its buttons too
         page.fill("#iniBilder", "D:\\Bilder")
         k.chosen = "F:\\Archiv"
-        page.click('.pick[data-field="iniArchiv"]')
+        page.click('.folderPick[data-field="iniArchiv"]')
         k.wait_text("#iniInfo", "Jetzt noch auf „Speichern“")
         assert k.value("#iniArchiv") == "F:\\Archiv" and k.posts[-1] == ("folder", {"start": "", "title": "Archivordner"})
         page.click("#iniSave")
@@ -5728,14 +6627,15 @@ def test_zahnrad():
         assert page.is_hidden("#restartAsk") and page.is_hidden("#restartHint") and page.evaluate("hasArchive")
         # Closed without a choice, already open elsewhere
         k.chosen = ""
-        page.click('.pick[data-field="iniBilder"]')
+        page.click('.folderPick[data-field="iniBilder"]')
         page.wait_for_function("!document.querySelector('#iniInfo').textContent")
         assert k.value("#iniBilder") == "D:\\Bilder"
         k.chosen = None
-        page.click('.pick[data-field="iniModelle"]')
+        page.click('.folderPick[data-field="iniModelle"]')
         k.wait_text("#iniInfo", "schon offen")
         # What needs a restart says so, and goes on saying it
         page.fill("#iniBilder", " E:\\Neu ")
+        page.select_option("#iniTurbo", "an")
         page.click("#iniSave")
         page.wait_for_selector("#restartAsk[open]")
         assert "muss mAIndory neu starten" in k.text("#restartInfo") and "Neustart" in k.text("#iniInfo")
@@ -5753,7 +6653,7 @@ def test_zahnrad():
         k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
         assert page.is_enabled("#restart") and page.is_enabled("#restartLater")
         k.running = False
-        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main"}, k.settings
+        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "Archiv": "F:\\Archiv", "SkySend": "", "Branch": "main", "Turbo": "an", "GemmaTurbo": "aus"}, k.settings
         with page.expect_navigation():
             page.click("#restart")
         k.ready()
@@ -5762,7 +6662,7 @@ def test_zahnrad():
         k.choose = False
         page.click("#settingsOpen")
         page.wait_for_function("document.querySelector('#iniBilder').value")
-        assert page.is_hidden("#restartHint") and not page.locator(".pick:visible").count()
+        assert page.is_hidden("#restartHint") and not page.locator(".folderPick:visible").count()
         k.errors.clear()  # the browser itself reports the refused ones
 
 
@@ -5913,8 +6813,69 @@ def test_systeminfo():
         k.gpus, k.space_status = [], 404
         page.click("#systemOpen")
         k.wait_text("#spaceInfo", "einmal neu")
-        assert "Keine NVIDIA-Karte" in k.text("#systemList") and "Testprozessor" in k.text("#systemList")
+        assert "Keine Grafikkarte" in k.text("#systemList") and "Testprozessor" in k.text("#systemList")
         k.errors.clear()  # the browser itself reports the 404
+
+
+def test_programme():
+    """A click on RAM or CPU lists all programs; every column sorts. On this computer the parts add up to what is in use."""
+    with maindory() as k:
+        page = k.page
+        first = lambda: page.eval_on_selector_all("#programsList tr", "all => all.map(x => x.firstChild.textContent)")
+        page.click("#machine summary")
+        # Pressed for longer than the time between two readings
+        page.hover("#load [data-by=ram]")
+        page.mouse.down()
+        page.wait_for_timeout(3500)
+        page.mouse.up()
+        k.wait_text("#programsInfo", "RAM 10,0 von 20,0 GB · CPU 31,8 %")
+        assert first() == ["browser.exe (12)", "mAIndory", "Gemeinsam genutzt und Sonstiges", "Grafikspeicher im RAM", "Zip.exe"], first()
+        assert page.locator("#programsList tr").first.locator("td").all_inner_texts() == ["browser.exe (12)", "5,0 GB", "25,0", "0,3", ""]
+        # Only where Windows allows it; pressed for longer than the time between two readings
+        out = page.locator("#programsList button")
+        assert out.count() == 1 and out.get_attribute("data-file") == "browser.exe"
+        out.hover()
+        page.mouse.down()
+        page.wait_for_timeout(2500)
+        page.mouse.up()
+        k.wait_text("#programsSaid", "browser.exe: 3,0 GB aus dem RAM verschoben.")
+        assert k.posts[-1] == ("programs", {"name": "browser.exe"})
+        page.click("#programs [data-by=cpu]")
+        assert first()[:3] == ["Zip.exe", "mAIndory", "browser.exe (12)"] and page.get_attribute("#programs th:nth-child(4)", "aria-sort") == "descending"
+        page.click("#programs [data-by=cpu]")
+        assert first()[-1] == "Zip.exe" and page.get_attribute("#programs th:nth-child(4)", "aria-sort") == "ascending"
+        page.click("#programs [data-by=name]")
+        assert first()[0] == "browser.exe (12)" and first()[-1] == "Zip.exe" and page.locator("#programs [aria-sort]").count() == 1
+        k.programs["programs"].append(["Neu.exe", 1, 2**30, 0, False])
+        page.wait_for_function("document.querySelector('#programsList').textContent.includes('Neu.exe')")
+        page.click("#programsClose")
+        page.focus("#load [data-by=cpu]")
+        page.wait_for_timeout(3500)  # the rows are built anew meanwhile
+        page.keyboard.press("Enter")
+        page.wait_for_function("document.querySelector('#programsList').firstChild?.textContent.startsWith('Zip.exe')")
+    sys.path.insert(0, str(APP))
+    import prozesse
+    found = prozesse.usage(.2)
+    parts = sum(x[2] for x in found["programs"]) + sum(found["others"].values())
+    assert abs(parts - found["used"]) < 2**20 and len(found["programs"]) > 20 and any(x[0] == "mAIndory" for x in found["programs"]), found
+    # Only a process of this test is made smaller, never all of a name
+    child = subprocess.Popen([sys.executable, "-c", "import os, time; x = os.urandom(200 * 2**20); print(1, flush=True); time.sleep(30); print(x[-1])"], stdout=subprocess.PIPE)
+    try:
+        child.stdout.readline()
+        assert prozesse.with_process(child.pid) and prozesse.empty({child.pid}) > 150 * 2**20 and child.poll() is None
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
+    # The way for AMD cards, checked with every card this computer has
+    for vendor in (0x1002, 0x10de):
+        card = prozesse.card(vendor)
+        assert card is None or card["name"] and 0 <= card["load"] <= 100 and 0 <= card["used"] <= card["total"] and (card["heat"] is None or 10 < card["heat"] < 110), card
+    try:
+        heat, total = map(float, subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.split(","))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    assert abs(card["heat"] - heat) < 8 and .9 < card["total"] / 2**20 / total < 1.1, (card, heat, total)
 
 
 def test_tresor():
@@ -6047,7 +7008,7 @@ def test_dateien():
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8-sig")
     versions = [re.search(pattern, read(name))[1] for name, pattern in [
-        ("Install-mAIndory.ps1", r"(?m)^\$version = '([\d.]+)'"), ("README.md", r"\*\*([\d.]+)\*\*"), ("CHANGELOG.md", r"## \[([\d.]+)\]"),
+        ("Install-mAIndory.ps1", r"(?m)^\$version = '([\d.]+)'"), ("README.md", r"\*\*([\d.]+)\*\*"), ("README.de.md", r"\*\*([\d.]+)\*\*"), ("CHANGELOG.md", r"## \[([\d.]+)\]"),
         ("app/mAIndory/web/index.html", r'id="version">([\d.]+)<')]]
     assert len(set(versions)) == 1, versions
     assert (ROOT / "app/start.ps1").read_bytes().isascii()
@@ -6056,6 +7017,93 @@ def test_dateien():
     for name in ("Install-mAIndory.ps1", "app/einstellungen.ps1", "app/helfer/tray.ps1", "app/start.ps1"):
         script = f"$e = $null; [void][Management.Automation.Language.Parser]::ParseFile('{ROOT / name}', [ref]$null, [ref]$e); $e.Count"
         assert subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True).stdout.strip() == "0", name
+
+
+def texts_of(code):
+    """The keys of all t("…") and t`…` in a script, also of those inside others."""
+    found = {json.loads(x) for x in re.findall(r'\bt\(("(?:[^"\\]|\\.)*")\)', code)}
+    for start in re.finditer(r"\bt`", code):
+        at, depth, key = start.end(), 0, ""  # depth: of the braces in ${…}
+        inner = []  # depths at which a further `…` began
+        while inner or depth or code[at] != "`":
+            x = code[at]
+            if x == "\\":
+                key += "" if depth else {"n": "\n"}.get(code[at + 1], code[at + 1])
+                at += 2
+                continue
+            if x == "`":
+                inner.pop() if inner and inner[-1] == depth else inner.append(depth)
+            elif code.startswith("${", at) and (not depth or inner and inner[-1] == depth):
+                key += "" if depth else "{}"
+                depth += 1
+                at += 1
+            elif depth and x in "{}" and not (inner and inner[-1] == depth):
+                depth += 1 if x == "{" else -1
+            elif not depth:
+                key += x
+            at += 1
+        found.add(key)
+    return found
+
+
+def test_englisch():
+    assert texts_of('t("a") t`b ${x ? t`c ${{ y }}` : `d`} e`') == {"a", "b {} e", "c {}"}
+    web, german = APP / "web", r"""() => {
+      const found = new Set(), check = (x, text) => { if (!x.closest("script, style, #language") && /[äöüßÄÖÜ„]|\b(der|die|das|und|nicht|ist|mit|von|eine?|einen|auf|für|oder|Bild|Bilder|Ordner|Modell|Speichern|Alle)\b/.test(text)) found.add(text.trim()); };
+      for (const root of [document.body, ...[...document.querySelectorAll("template")].map(x => x.content)]) {
+        const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) if (texts.currentNode.parentElement) check(texts.currentNode.parentElement, texts.currentNode.data);
+        for (const x of root.querySelectorAll("*")) for (const name of ["title", "aria-label", "placeholder", "alt", "label"]) check(x, x.getAttribute(name) ?? "");
+      }
+      return [...found]; }"""
+    with maindory(locale="en-GB") as k:
+        page = k.page
+        for name in ("index.html", "editor.html", "gesperrt.html", "listen.js"):
+            missing = page.evaluate("all => all.filter(x => !Object.hasOwn(EN, x))", sorted(texts_of((web / name).read_text(encoding="utf-8"))))
+            assert not missing, (name, missing)
+        assert page.evaluate("[document.documentElement.lang, t`${1} Bilder ${2}`, t('gibt es nicht')]") == ["en", "2 1 pictures", "gibt es nicht"]
+        assert k.text("#go") == "Create picture" and [page.get_attribute(x, "href").rsplit("/", 1)[1] for x in ("#missingKrea a", "#helpLinks a")] == ["README.md#models", "README.md"]
+        for name in ("settings", "catalog", "maker", "cards", "chat", "explorer", "browser", "setup", "groups", "help", "system", "programs"):
+            page.evaluate("name => name === 'programs' ? void openPrograms('ram') : document.getElementById(name + 'Open').click()", name)
+            page.wait_for_timeout(300)
+            left = page.evaluate(german)
+            assert not left, (name, left)
+            page.evaluate("document.querySelectorAll('dialog[open]').forEach(x => x.close())")
+        cards, names = json.loads((web / "karten.json").read_text(encoding="utf-8")), set()
+        for group, all in cards["Anlässe"].items():
+            names |= {group, *all, *(y for x in all.values() for y in (*x["Texte"], *x["Motive"]))}
+        missing = page.evaluate("all => all.filter(x => !Object.hasOwn(EN, x))", sorted(names | set(cards["Schriften"]) | set(cards["Stile"])))
+        assert not missing, missing
+        # What is stored stays German, so both languages understand it
+        page.click("#makerOpen")
+        page.select_option("#maker-sex", label="Woman")
+        assert "Woman" in page.evaluate("drawPeople(1)[0].note") and "Frau" in page.evaluate("JSON.stringify(makerChoice())")
+        page.click("#makerClose")
+        page.click("#catalogOpen")
+        page.click("#catalogNew")
+        assert k.value("#sceneGroup") == "Own"
+        page.fill("#sceneName", "Pier")
+        page.fill("#sceneText", "standing on a pier")
+        page.click("#sceneForm .primary")
+        page.wait_for_selector("#sceneEdit", state="hidden")
+        assert [x["group"] for x in page.evaluate("Object.values(ownScenes.all)")] == ["Eigene"]
+        page.click("#catalogClose")
+        # The choice in the settings counts more than the browser
+        page.click("#settingsOpen")
+        page.select_option("#language", "de")
+        k.wait_text("#go", "Bild erstellen")
+        assert page.evaluate("[document.documentElement.lang, localStorage.lang]") == ["de", "de"]
+        page.evaluate("localStorage.lang = 'en'")
+        k.shut, k.password = True, "abcd"
+        page.reload()
+        page.fill("#value", "falsch")
+        page.click("#go")
+        k.wait_text("#info", "password")
+        assert k.text("#go") == "Unlock"
+        k.shut = False
+        page.goto(SITE + "/extensions/mAIndory/editor.html")
+        page.wait_for_timeout(500)
+        assert not page.evaluate(german), page.evaluate(german)
 
 
 def run(name):

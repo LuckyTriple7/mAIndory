@@ -29,16 +29,18 @@ p { min-height: 20px; margin: 12px 0 0; }
 <button type="button" id="other">Passwort vergessen?</button>
 <p id="info" role="alert"></p>
 </main>
+<script src="sprache.js"></script>
 <script>
+translatePage(document.body);
 const $ = id => document.getElementById(id);
 let code = false;
 $("other").onclick = () => {
   code = !code;
   $("value").type = code ? "text" : "password";
   $("value").value = "";
-  document.querySelector("label").textContent = code ? "Wiederherstellungsschlüssel" : "Passwort";
-  $("other").textContent = code ? "Zurück zum Passwort" : "Passwort vergessen?";
-  $("info").textContent = code ? "Mit dem Schlüssel für deine Bilder geht es auch. Das alte Passwort wird dabei entfernt, ein neues legst du danach über das Zahnrad fest." : "";
+  document.querySelector("label").textContent = code ? t("Wiederherstellungsschlüssel") : t("Passwort");
+  $("other").textContent = code ? t("Zurück zum Passwort") : t("Passwort vergessen?");
+  $("info").textContent = code ? t("Mit dem Schlüssel für deine Bilder geht es auch. Das alte Passwort wird dabei entfernt, ein neues legst du danach über das Zahnrad fest.") : "";
   $("value").focus();
 };
 $("form").onsubmit = async e => {
@@ -48,9 +50,9 @@ $("form").onsubmit = async e => {
   try {
     const r = await fetch("/api/mAIndory/unlock", { method: "POST", body: JSON.stringify(code ? { code: $("value").value } : { password: $("value").value }) });
     if (r.ok) return location.reload();
-    $("info").textContent = (await r.json()).error;
+    $("info").textContent = told((await r.json()).error);
     $("value").select();
-  } catch { $("info").textContent = "Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."; }
+  } catch { $("info").textContent = t("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."); }
   $("go").disabled = false;
 };
 </script>

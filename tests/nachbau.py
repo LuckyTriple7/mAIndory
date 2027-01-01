@@ -21,10 +21,13 @@ FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", Z
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
 LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", "krea2_anypaint_rank32.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
+FILM = (Path(__file__).parent / "film.mp4").read_bytes()  # 64 x 96, half a second
+GEMMA = "gemma4_e4b_it_int8_convrot.safetensors"
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
-    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
-    "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors"]),
+    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors", "wan2.2_ti2v_5B_fp16.safetensors"]),
+    "CLIPLoader": ("clip_name", ["qwen3vl_4b_fp8_scaled.safetensors", GEMMA, GEMMA.replace("e4b_it", "12b"), "umt5_xxl_fp8_e4m3fn_scaled.safetensors"]),
+    "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors", "wan2.2_vae.safetensors"]),
     "CheckpointLoaderSimple": ("ckpt_name", [SDXL, "sam3.1_multiplex_fp16.safetensors", "sdpose_wholebody_fp16.safetensors"]),
     "LoadBackgroundRemovalModel": ("bg_removal_name", ["birefnet.safetensors"]),
 }
@@ -53,10 +56,12 @@ class Maindory:
         self.page, self.missing = page, missing
         self.jobs, self.left, self.pictures, self.stored, self.uploads, self.errors = [], [], {}, {}, {}, []
         self.deleted, self.posts = [], []
+        self.films = {}  # name of a video: its graph
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
+        self.spoken = ""  # what the language model says
         self.failure = None  # what the next job reports instead of a picture
-        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": ""}
+        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": "", "Turbo": "", "GemmaTurbo": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
@@ -64,6 +69,7 @@ class Maindory:
         self.archive_error = ""
         self.restart, self.choose, self.chosen = False, True, ""  # chosen: the folder someone picks in the window of Windows
         self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
+        self.programs = {"used": 10 * 2**30, "total": 20 * 2**30, "programs": [["mAIndory", 1, 2**31, 1.5, False], ["browser.exe", 12, 5 * 2**30, 0.25, True], ["Zip.exe", 1, 2**20, 30, False]], "others": {"graphics": 2**30, "rest": 2**31}}
         self.shut = False  # asks for the password first, as after a start
         self.storage = {"second": "", "places": {"loras": {}, "models": {}}}
         self.moves = []  # what the next questions about a moving file are answered with
@@ -71,6 +77,8 @@ class Maindory:
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
+        self.options = []  # how ComfyUI was started
+        self.scores = []  # how much the next pictures look like AI
 
     def answer(self, route):
         request, url = route.request, urlsplit(route.request.url)
@@ -89,6 +97,8 @@ class Maindory:
                 return reply({"error": "Das Passwort stimmt nicht."}, 400)
             self.shut = False
             return reply({})
+        if path == "/extensions/mAIndory/sprache.js":  # also while it is locked
+            return route.fulfill(path=APP / "web" / "sprache.js", content_type="text/javascript; charset=utf-8")
         if self.shut and not path.endswith(".html"):
             return route.fulfill(status=423, body="mAIndory ist gesperrt. Lade die Seite neu und gib dein Passwort ein.", content_type="text/plain; charset=utf-8")
         if path == "/extensions/mAIndory/index.html":
@@ -99,13 +109,27 @@ class Maindory:
             return route.fulfill(path=APP / "web" / "listen.js", content_type="text/javascript; charset=utf-8")
         if path == "/extensions/mAIndory/logo.webp":
             return route.fulfill(path=APP / "web" / "logo.webp", content_type="image/webp")
-        if path in ("/extensions/mAIndory/szenen.json", "/extensions/mAIndory/charaktere.json"):
+        if path in ("/extensions/mAIndory/szenen.json", "/extensions/mAIndory/charaktere.json", "/extensions/mAIndory/karten.json"):
             return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/mAIndory/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
             return reply(self.load)
+        if path == "/mAIndory/programs":
+            if request.method == "POST":
+                self.posts.append(("programs", request.post_data_json))
+                return reply({"freed": 3 * 2**30})
+            return reply(self.programs)
+        if path == "/mAIndory/detect":
+            if request.method == "GET":
+                return reply({"ready": "ai_detection" not in self.missing})
+            self.posts.append((path, len(request.post_data_buffer)))
+            return reply({"score": self.scores.pop(0)}) if self.scores else reply({"error": "Das ist kein Bild als PNG, JPG oder WebP."}, 400)
+        if path == "/mAIndory/changed":
+            if request.method == "GET":
+                return reply({"ready": "trufor" not in self.missing})
+            return reply({"picture": "data:image/png;base64," + base64.b64encode(png()).decode()})
         if path == "/mAIndory/system":
             return reply({"gpus": self.gpus, "cpu": "Testprozessor", "cores": [8, 16], "ram": 32 * 2**30, "system": "Windows 11", "comfy": "0.50.0", "python": "3.13.1", "torch": "2.14.1", "cuda": "13.0"})
         if path == "/mAIndory/space":
@@ -173,7 +197,7 @@ class Maindory:
             return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
-        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare"):
+        if path.removeprefix("/object_info/") in ("Krea2TwoCharacterComposer", "RBG_Smart_Seed_Variance", "Krea2EfficientEdit", "Krea2AnyPaintPrepare", "Ideogram46Snapback"):
             node = path.rsplit("/", 1)[1]
             return reply({} if node in self.missing else {node: {}})
         if path == "/object_info/KSampler":
@@ -195,6 +219,8 @@ class Maindory:
             name = re.search(rb'filename="([^"]+)"', body)[1].decode()
             self.uploads[name] = body[body.index(b"\r\n\r\n") + 4:]
             return reply({"name": name})
+        if path == "/system_stats":
+            return reply({"system": {"argv": ["main.py", *self.options]}})
         if path == "/prompt":
             self.jobs.append(request.post_data_json["prompt"])
             self.left.append(request.post_data_json["extra_data"]["mAIndory_left"])
@@ -203,17 +229,19 @@ class Maindory:
             return reply(self.history(path.rsplit("/", 1)[1]))
         if path == "/queue" and request.method == "GET":
             return reply({"queue_running": [[0, str(len(self.jobs) - 1)]] if self.running else [], "queue_pending": []})
-        if path in ("/queue", "/interrupt", "/free"):
+        if path in ("/queue", "/interrupt", "/free", "/history"):
             self.posts.append((path, request.post_data_json))
             return route.fulfill(body="")
         if path == "/internal/files/output":
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
             found = {**(self.archive or {}), **self.pictures}.get(query["filename"]) if query.get("type") == "output" else self.found
+            if found == FILM:
+                return route.fulfill(body=png(64, 96), content_type="image/png") if "small" in query else route.fulfill(body=found, content_type="video/mp4")
             return route.fulfill(body=found, headers={"content-type": "image/png", "last-modified": "Sun, 27 Dec 2026 11:05:00 GMT"}) if found else route.fulfill(status=404)
         if path == "/mAIndory/heads":  # the whole file does as well; the time as in /view
             known = {**(self.archive or {}), **self.pictures}
-            return reply({x: [1798369500, base64.b64encode(known[x]).decode()] for x in request.post_data_json if x in known})
+            return reply({x: [1798369500, base64.b64encode(png(graph=self.films.get(x)) if known[x] == FILM else known[x]).decode()] for x in request.post_data_json if x in known})
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")
@@ -235,7 +263,7 @@ class Maindory:
         if what == "settings":
             if data["Bilder"] == "falsch":
                 return reply({"error": "Diesen Ordner gibt es nicht."}, 400)
-            self.restart = self.restart or any(data[x] != (self.settings[x] or "main" * (x == "Branch")) for x in ("Bilder", "Modelle", "SkySend", "Branch"))
+            self.restart = self.restart or any(data[x] != (self.settings[x] or {"Branch": "main", "Turbo": "aus", "GemmaTurbo": "aus"}.get(x, "")) for x in ("Bilder", "Modelle", "SkySend", "Branch", "Turbo", "GemmaTurbo"))
             if data["Archiv"] != self.settings["Archiv"]:
                 self.archive = {} if data["Archiv"] else None
             self.settings = data
@@ -281,9 +309,15 @@ class Maindory:
             return {number: {"outputs": {}, "status": {"messages": [["execution_error", {"exception_message": self.failure, "exception_type": "torch.OutOfMemoryError"}]]}}}
         graph = self.jobs[int(number)]
         save = graph["save"]
+        if save["class_type"] == "PreviewAny":
+            return {number: {"outputs": {"save": {"text": [self.spoken]}}}}
         if save["class_type"] == "PreviewImage":
             return {number: {"outputs": {"save": {"images": [{"filename": f"probe{number}.png", "subfolder": "", "type": "temp"}]}}}}
         name = f"{save['inputs']['filename_prefix']}_{int(number):05}_.png"
+        if save["class_type"] == "SaveVideo":
+            name = name.replace(".png", ".mp4")
+            self.pictures[name], self.films[name] = FILM, graph
+            return {number: {"outputs": {"save": {"images": [{"filename": name, "subfolder": "", "type": "output"}], "animated": [True]}}}}
         size = graph.get("latent", {}).get("inputs", {})
         self.pictures.setdefault(name, png(size.get("width", 64), size.get("height", 64), graph))
         return {number: {"outputs": {"save": {"images": [{"filename": name, "subfolder": "", "type": "output"}]}}}}
@@ -297,6 +331,7 @@ class Maindory:
         self.page.evaluate("lorasReady")
         self.page.evaluate("samplersReady")
         self.page.wait_for_selector("#splash", state="hidden")
+        self.page.evaluate("$('filterMore').click()")  # folded for people, open for the tests
 
     def clear(self):
         self.page.click("#clear")
@@ -338,10 +373,10 @@ class Maindory:
 
 
 @contextmanager
-def maindory(missing=(), width=1500):
+def maindory(missing=(), width=1500, locale="de-DE"):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")
-        page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+        page = browser.new_context(viewport={"width": width, "height": 900}, locale=locale).new_page()
         page.set_default_timeout(8000)
         k = Maindory(page, missing)
         # The page asks every 1.5 s for the result; here it is there at once

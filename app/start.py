@@ -16,20 +16,20 @@ HOME = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8188/extensions/mAIndory/index.html"
 BROWSERS = "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser"
 KINDS = "background_removal", "checkpoints", "diffusion_models", "loras", "text_encoders", "upscale_models", "vae", "vae_approx"
-TEMPLATE = """; Ordner von mAIndory. Ändern geht in mAIndory über das Zahnrad oder hier: Pfad hinter dem = ändern, speichern, mAIndory neu starten.
+TEMPLATE = """; Folders of mAIndory. Change them in mAIndory with the gear at the top right or here: change the path after the =, save, restart mAIndory.
 
-; Hier landen die fertigen Bilder.
+; The finished pictures go here.
 Bilder=
 
-; Hier liegen die Modelle. Unterordner: background_removal, checkpoints, diffusion_models,
-; loras, text_encoders, upscale_models, vae und vae_approx. LoRAs gehören also in .../loras.
+; The models are here. Subfolders: background_removal, checkpoints, diffusion_models,
+; loras, text_encoders, upscale_models, vae and vae_approx. So LoRAs belong in .../loras.
 Modelle=
 
-; Optional: Adresse eines eigenen SkySend-Servers, um Bilder verschlüsselt per Link zu teilen,
-; zum Beispiel https://share.example.com. Leer heißt aus.
+; Optional: address of your own SkySend server, to share pictures encrypted with a link,
+; for example https://share.example.com. Empty means off.
 SkySend=
 
-; Woher neue Versionen von mAIndory kommen: main (stabil) oder dev (das Neueste, weniger getestet).
+; Where new versions of mAIndory come from: main (stable) or dev (the latest, less tested).
 Branch=main
 """
 
@@ -48,7 +48,7 @@ def entry(home, name):
 def folder(home, name, default):
     path = os.path.expandvars(entry(home, name) or str(default))
     if not re.match("/.", path):
-        raise Problem(f"mAIndory.ini: {name} braucht einen vollständigen Ordner, zum Beispiel /home/ich/mAIndory/{name} (nicht {path})")
+        raise Problem(f"mAIndory.ini: {name} needs a complete folder, for example /home/me/mAIndory/{name} (not {path})")
     return Path(path)
 
 
@@ -73,7 +73,7 @@ def running():
 def open_page():
     """A window of its own without tabs and address bar; without one of these browsers the default one decides."""
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        return print(f"Öffne diese Adresse im Browser: {URL}")
+        return print(f"Open this address in the browser: {URL}")
     browser = next(filter(None, map(shutil.which, BROWSERS)), None)
     if not browser:
         return webbrowser.open(URL)
@@ -87,11 +87,11 @@ def prepare():
     pictures, chosen = folder(HOME, "Bilder", HOME / "Bilder"), folder(HOME, "Modelle", models)
     pictures.mkdir(parents=True, exist_ok=True)
     if not chosen.is_dir():
-        raise Problem(f"Der Modellordner aus mAIndory.ini fehlt: {chosen}")
+        raise Problem(f"The models folder from mAIndory.ini is missing: {chosen}")
     # Optional, so a wrong address must not keep mAIndory from starting
     share, branch = entry(HOME, "SkySend").rstrip("/"), entry(HOME, "Branch").lower()
     if share and not re.fullmatch(r'https://[^\s"/?#]+(/[^\s"?#]*)?', share):
-        print(f"mAIndory.ini: SkySend braucht eine Adresse mit https:// (nicht {share}). Teilen ist aus.")
+        print(f"mAIndory.ini: SkySend needs an address with https:// (not {share}). Sharing is off.")
         share = ""
     env = {**os.environ, "MAINDORY_SKYSEND": share, "MAINDORY_BRANCH": "dev" if branch == "dev" else "main"}
     args = ["--output-directory", pictures]
@@ -100,13 +100,16 @@ def prepare():
         yaml, path = HOME / "modellordner.yaml", str(chosen).replace("'", "''")
         yaml.write_text(f"mAIndory:\n  base_path: '{path}'\n" + "".join(f"  {x}: {x}\n" for x in KINDS), encoding="utf-8")
         args += ["--extra-model-paths-config", yaml]
+    if entry(HOME, "Turbo").lower() in ("an", "ein", "ja"):  # as in start.ps1
+        args += ["--fast", "diffusion_graphs"]
+    args += ["--cache-ram", "3", "6"]  # as in start.ps1
     return args, env
 
 
 def main():
     if running():
         return open_page()
-    print("mAIndory startet, bitte etwa eine halbe Minute warten ...\nDieses Fenster offen lassen. Es schließt sich von selbst, sobald du mAIndory schließt.")
+    print("mAIndory is starting, please wait about half a minute ...\nKeep this window open. It closes by itself as soon as you close mAIndory.")
     opened = False
     while True:
         args, env = prepare()  # also after a restart from the page, which may have changed them
@@ -115,19 +118,19 @@ def main():
         while not running():
             if program.poll() is not None or time.monotonic() > end:
                 program.kill()
-                raise Problem("Start fehlgeschlagen, siehe Meldungen oben.")
+                raise Problem("The start failed, see the messages above.")
             time.sleep(1)
-        print("Bereit.")
+        print("Ready.")
         if not opened:
             open_page()
             opened = True
         code = program.wait()
         if code == 75:  # from mAIndory/__init__.py; the page is still open and works again after the restart
-            print("mAIndory ist abgestürzt, meist weil der Speicher der Grafikkarte nicht gereicht hat. Es startet jetzt neu ...")
+            print("mAIndory has crashed, mostly because the memory of the graphics card was not enough. It is restarting now ...")
         elif code == 76:  # the restart button of the page
-            print("mAIndory startet neu ...")
+            print("mAIndory is restarting ...")
         elif code:
-            raise Problem("mAIndory wurde unerwartet beendet, siehe Meldungen oben.")
+            raise Problem("mAIndory ended unexpectedly, see the messages above.")
         else:
             return
 
@@ -140,5 +143,5 @@ if __name__ == "__main__":
     except (Problem, OSError) as err:
         print(f"\n{err}")
         if sys.stdin.isatty():
-            input("Eingabetaste zum Schließen")  # otherwise the window would close together with the message
+            input("Press Enter to close")  # otherwise the window would close together with the message
         sys.exit(1)

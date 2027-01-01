@@ -1,43 +1,53 @@
 ﻿<#
 .SYNOPSIS
-  Installiert mAIndory: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
+  Installs mAIndory: ComfyUI, the image models, the page and a desktop icon.
 .DESCRIPTION
-  Kann jederzeit erneut gestartet werden: Vorhandenes bleibt, abgebrochene Downloads gehen weiter, die Seite wird aktualisiert.
+  Can be started again at any time: what is there stays, interrupted downloads continue, the page is updated.
 .PARAMETER Target
-  Installationsordner, z. B. D:\mAIndory. Eine vorhandene portable ComfyUI-Installation darin wird weiterbenutzt.
+  Installation folder, e.g. D:\mAIndory. An existing portable ComfyUI in it is used.
 .PARAMETER Modelle
-  Eigener Ordner für die Bildmodelle, z. B. D:\KI\Modelle. Steht danach in mAIndory.ini.
+  Your own folder for the image models, e.g. D:\AI\Models. It is kept in mAIndory.ini.
 .PARAMETER Bilder
-  Eigener Ordner für die fertigen Bilder. Steht danach in mAIndory.ini.
+  Your own folder for the finished pictures. It is kept in mAIndory.ini.
+.PARAMETER KreaInt8
+  Also installs Krea 2 Turbo INT8, the more precise version of Krea 2 (12.6 GB).
 .PARAMETER ZImage
-  Installiert zusätzlich Z-Image-Turbo (10 GB).
+  Also installs Z-Image-Turbo (10 GB).
 .PARAMETER Chroma
-  Installiert zusätzlich Chroma1-HD (14 GB).
+  Also installs Chroma1-HD (14 GB).
 .PARAMETER SDXL
-  Installiert zusätzlich SDXL 1.0 (6,5 GB).
+  Also installs SDXL 1.0 (6.5 GB).
 .PARAMETER Extras
-  Installiert zusätzlich SeedVR2 (Fotos schärfen), SAM 3.1 (Stelle suchen) und SDPose (Körperhaltung übernehmen), zusammen 7,4 GB.
+  Also installs SeedVR2 (sharpen photos), SAM 3.1 (find things), SDPose (copy poses) and a detector for AI pictures, 8.2 GB together.
+.PARAMETER Chat
+  Also installs Gemma 4 E4B for the chat and "Describe picture" (7.5 GB).
+.PARAMETER Video
+  Also installs Wan 2.2 5B for short videos from pictures or text (18.1 GB).
 .PARAMETER Yes
-  Fragt nicht nach.
+  Asks no questions.
 .PARAMETER NoShortcut
-  Legt kein Desktop-Symbol an.
+  Creates no desktop icon.
 #>
 [CmdletBinding()]
-param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
+param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.84.2.3'
+$version = '0.117.1.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
 $comfy = @{ Name = 'ComfyUI 0.50.0'; Size = 1970315900; Hash = 'ee186ed7678eba4ce4afde6c1d4c0ff8eff708043fa7bf926c2bdb28e7b59f1d'
   Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_nvidia.7z' }
+$comfyAmd = @{ Name = 'ComfyUI 0.50.0 for AMD'; Size = 1587621825; Hash = 'e225d57f159956f0625d7118ce92f6a370e01d71751b7440c55cb3ed8baf7563'
+  Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_amd.7z' }
 $hf = 'https://huggingface.co'
 $krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
 $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"
 $chromaHd = "$hf/Comfy-Org/Chroma1-HD/resolve/595f6c4194ea076c87f2d88f753f331edc221644/split_files"
 $seed = "$hf/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
 $pose = "$hf/Comfy-Org/SDPose/resolve/acb43fbe8142b54d9ebd52b720b81dd4e14c8d81"
+$wan = "$hf/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files"
+$detect = "$hf/haywoodsloan/ai-image-detector-deploy/resolve/4ae1822603cb1ec980c217cfde1ef1b8e0477a16"
 $models = @(
   @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
   @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
@@ -53,6 +63,14 @@ $models = @(
   @{ Set = 'Extras'; Path = 'checkpoints\sdpose_wholebody_fp16.safetensors'; Size = 1916645792; Url = "$pose/checkpoints/sdpose_wholebody_fp16.safetensors"; Hash = '63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721' }
   @{ Set = 'Extras'; Path = 'diffusion_models\rt_detr_v4-x-hgnet_fp16.safetensors'; Size = 123968978; Url = "$pose/diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors"; Hash = '581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476' }
   @{ Set = 'Extras'; Path = 'loras\krea2_turbo_openpose_controlnet.safetensors'; Size = 228587504; Url = "$hf/thedeoxen/Krea-2-pose-controlnet/resolve/1da9762ca46e6c9e4014b309bf0147889f10982a/krea2_turbo_openpose_controlnet.safetensors"; Hash = '0ddc3aafce4abdf7af3309b2f00c1bacdf15df1f2b4fb7adc9ff71795da90ecf' }
+  @{ Set = 'Extras'; Path = 'ai_detection\config.json'; Size = 1162; Url = "$detect/config.json"; Hash = 'c589bc2ce35f5cda9e978939a3d6e77a0c1f5d83bcd69cf6006e74e8b84b971f' }
+  @{ Set = 'Extras'; Path = 'ai_detection\preprocessor_config.json'; Size = 363; Url = "$detect/preprocessor_config.json"; Hash = 'e6454a33e41423972799327db81ca10509ac30daf664123591a1dbd8ddf9e470' }
+  @{ Set = 'Extras'; Path = 'ai_detection\model.safetensors'; Size = 780886280; Url = "$detect/model.safetensors"; Hash = '3a4439d47a41dc62ef1b4ca5067f2954da0652e8c3ced36705820adc6c1abe31' }
+  @{ Set = 'KreaInt8'; Path = 'diffusion_models\krea2_turbo_int8_convrot.safetensors'; Size = 13492686496; Url = "$krea/diffusion_models/krea2_turbo_int8_convrot.safetensors"; Hash = '8e4eeda70dd5037ab1ba2bef6b417f9f901e26093117cf397f741fc1fdaaf3f1' }
+  @{ Set = 'Chat'; Path = 'text_encoders\gemma4_e4b_it_int8_convrot.safetensors'; Size = 8090965702; Url = "$hf/Comfy-Org/gemma-4/resolve/63d0f7c476756b88910170c1df75e2384ea1af31/text_encoders/gemma4_e4b_it_int8_convrot.safetensors"; Hash = '974d0c838ef4ac1a989b06ccb4e57691c21b6270dd8e345ffa7531f9388f117c' }
+  @{ Set = 'Video'; Path = 'diffusion_models\wan2.2_ti2v_5B_fp16.safetensors'; Size = 9999658848; Url = "$wan/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"; Hash = '456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e' }
+  @{ Set = 'Video'; Path = 'text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors'; Size = 6735906897; Url = "$wan/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"; Hash = 'c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68' }
+  @{ Set = 'Video'; Path = 'vae\wan2.2_vae.safetensors'; Size = 1409400960; Url = "$wan/vae/wan2.2_vae.safetensors"; Hash = 'e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
   @{ Set = 'ZImage', 'Chroma'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
@@ -64,8 +82,8 @@ $preview = @{ Size = 22642902; Hash = '04766eac0221b5390b985ae3fdcca652cbb4b1e8b
   Url = 'https://raw.githubusercontent.com/madebyollin/taehv/9055eee0391548d1787938d040a161cbe396bf98/safetensors/taew2_1.safetensors' }
 
 function Write-Step([string]$text) { Write-Host "`n$text" -ForegroundColor Cyan }
-function Get-Gb([double]$bytes) { '{0:N1} GB' -f ($bytes / 1GB) }
-function Test-Answer([string]$question) { (Read-Host "$question (j/n)") -match '^\s*(j|y)' }
+function Get-Gb([double]$bytes) { ($bytes / 1GB).ToString('N1', [cultureinfo]::InvariantCulture) + ' GB' }
+function Test-Answer([string]$question) { (Read-Host "$question (y/n)") -match '^\s*(j|y)' <# j: ja #> }
 
 # Downloads to <file>.part, continues an interrupted download and only accepts the expected content
 function Get-File([hashtable]$file, [string]$path) {
@@ -75,20 +93,20 @@ function Get-File([hashtable]$file, [string]$path) {
     $have = if (Test-Path -LiteralPath $part) { (Get-Item -LiteralPath $part).Length } else { 0 }
     if ($have -lt $file.Size) {
       & "$env:SystemRoot\System32\curl.exe" --location --fail --retry 5 --retry-delay 3 --continue-at - --progress-bar --output $part $file.Url
-      if ($LASTEXITCODE) { throw "Download abgebrochen (curl-Fehler $LASTEXITCODE): $($file.Url)`nInstaller einfach noch einmal starten, er macht an dieser Stelle weiter." }
+      if ($LASTEXITCODE) { throw "Download interrupted (curl error $LASTEXITCODE): $($file.Url)`nJust start the installer again, it continues from here." }
     }
-    Write-Host '  Prüfsumme wird geprüft ...'
+    Write-Host '  Verifying the checksum ...'
     if ((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -eq $file.Hash) { Move-Item -LiteralPath $part $path; return }
     Remove-Item -LiteralPath $part
-    Write-Host '  Die Datei war beschädigt und wird noch einmal geladen.' -ForegroundColor Yellow
+    Write-Host '  The file was damaged and is downloaded again.' -ForegroundColor Yellow
   }
-  throw "Die Prüfsumme stimmt nicht: $($file.Url)"
+  throw "The checksum does not match: $($file.Url)"
 }
 
 function Expand-7z([string]$archive, [string]$folder) {
   $zip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
   if ($zip) { & $zip x $archive "-o$folder" -y -bso0 } else { & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $folder }
-  if ($LASTEXITCODE) { throw "ComfyUI konnte nicht entpackt werden. Installiere 7-Zip (winget install 7zip.7zip) und starte den Installer noch einmal." }
+  if ($LASTEXITCODE) { throw "ComfyUI could not be unpacked. Install 7-Zip (winget install 7zip.7zip) and start the installer again." }
 }
 
 function New-Link([string]$path, [string]$program, [string]$arguments) {
@@ -100,51 +118,77 @@ function New-Link([string]$path, [string]$program, [string]$arguments) {
   $link.Save()
 }
 
+# The AMD card with the most memory, as a Radeon inside the processor is listed too.
+# Windows reports at most 4 GB, only the driver's own entry in the registry has the real size
+function Get-AmdCard {
+  $drivers = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue
+  Get-CimInstance Win32_VideoController | Where-Object PNPDeviceID -match 'VEN_1002&DEV_\w{4}' | ForEach-Object {
+    $id = [regex]::Match($_.PNPDeviceID, 'VEN_1002&DEV_\w{4}').Value
+    $memory = $drivers | Where-Object MatchingDeviceId -match $id | ForEach-Object { $_.'HardwareInformation.qwMemorySize' -as [long] } | Sort-Object -Descending | Select-Object -First 1
+    [pscustomobject]@{ Name = $_.Name; Memory = $memory; Driver = $_.DriverVersion }
+  } | Sort-Object Memory -Descending | Select-Object -First 1
+}
+
 function Install-mAIndory {
   Write-Host "mAIndory $version - Installation" -ForegroundColor Green
-  if (-not [Environment]::Is64BitOperatingSystem) { throw 'mAIndory braucht ein 64-Bit-Windows.' }
+  if (-not [Environment]::Is64BitOperatingSystem) { throw 'mAIndory needs a 64-bit Windows.' }
   if (-not $Target) {
     $default = 'C:\mAIndory'
-    if (-not $Yes) { $Target = (Read-Host "Installationsordner (Eingabetaste = $default)").Trim().Trim('"') }
+    if (-not $Yes) { $Target = (Read-Host "Installation folder (Enter = $default)").Trim().Trim('"') }
     if (-not $Target) { $Target = $default }
   }
-  if (-not [IO.Path]::IsPathRooted($Target) -or $Target -notmatch '^[A-Za-z]:\\.') { throw "Bitte einen vollständigen Ordner angeben, zum Beispiel C:\mAIndory (nicht `"$Target`")." }
+  if (-not [IO.Path]::IsPathRooted($Target) -or $Target -notmatch '^[A-Za-z]:\\.') { throw "Please enter a complete folder, for example C:\mAIndory (not `"$Target`")." }
   $Target = [IO.Path]::GetFullPath($Target).TrimEnd('\')
-  if ($Target -match 'OneDrive|Nextcloud|Dropbox') { throw 'Bitte keinen Cloud-Ordner nehmen, sonst werden die großen Modelle hochgeladen.' }
+  if ($Target -match 'OneDrive|Nextcloud|Dropbox') { throw 'Please do not use a cloud folder, otherwise the large models are uploaded.' }
   $hasComfy = (Test-Path -LiteralPath "$Target\ComfyUI\main.py") -and (Test-Path -LiteralPath "$Target\python_embeded\python.exe")
-  if (-not $hasComfy -and (Test-Path -LiteralPath "$Target\ComfyUI")) { throw "In $Target liegt schon ein Ordner `"ComfyUI`", aber keine vollständige portable Installation. Nimm bitte einen anderen Ordner." }
+  if (-not $hasComfy -and (Test-Path -LiteralPath "$Target\ComfyUI")) { throw "$Target already contains a folder `"ComfyUI`", but no complete portable installation. Please use another folder." }
   # Unpacking replaces folders, so only an empty folder or the own interrupted attempt is allowed
   $inside = if (Test-Path -LiteralPath $Target) { @((Get-ChildItem -LiteralPath $Target -Force).Name) } else { @() }
-  if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt', 'mAIndory.ini' })) { throw "Der Ordner $Target ist nicht leer. Nimm bitte einen neuen oder leeren Ordner." }
+  if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt', 'mAIndory.ini' })) { throw "The folder $Target is not empty. Please use a new or empty folder." }
 
   # Paths given now go into mAIndory.ini, otherwise what is already there counts
   $ini = "$Target\mAIndory.ini"
   $chosen = @{ Modelle = $Modelle; Bilder = $Bilder }; $default = @{ Modelle = "$Target\ComfyUI\models"; Bilder = "$Target\Bilder" }
   foreach ($key in @($chosen.Keys)) {
     if (-not $chosen[$key]) { $chosen[$key] = Get-Setting $ini $key }
-    elseif ($chosen[$key] -notmatch '^[A-Za-z]:\\.') { throw "Für -$key bitte einen vollständigen Ordner angeben, zum Beispiel D:\mAIndory\$key." }
+    elseif ($chosen[$key] -notmatch '^[A-Za-z]:\\.') { throw "Please enter a complete folder for -$key, for example D:\mAIndory\$key." }
     if (-not $chosen[$key]) { $chosen[$key] = $default[$key] }
   }
 
-  Write-Step '1. Rechner prüfen'
+  Write-Step '1. Checking the computer'
   $gpu = try { & nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>$null | Select-Object -First 1 } catch { $null }
-  if (-not $gpu) { throw 'Keine NVIDIA-Grafikkarte gefunden. mAIndory braucht eine mit mindestens 8 GB Speicher und aktuellem Treiber.' }
-  $name, $memory, $driver = $gpu -split ',\s*'
-  Write-Host "  $name, $([math]::Round([int]$memory / 1024)) GB, Treiber $driver"
   $warnings = @()
-  if ([int]$memory -lt 7500) { $warnings += 'Die Grafikkarte hat weniger als 8 GB Speicher. Bilder dauern sehr lange oder schlagen fehl.' }
-  if ([int]($driver -split '\.')[0] -lt 580) { $warnings += 'Der NVIDIA-Treiber ist zu alt (nötig ist 580 oder neuer). Bitte vorher aktualisieren.' }
-  if ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory -lt 30GB) { $warnings += 'Weniger als 32 GB Arbeitsspeicher: Das Laden der Modelle kann lange dauern oder fehlschlagen.' }
-  $warnings | ForEach-Object { Write-Host "  Achtung: $_" -ForegroundColor Yellow }
+  if ($gpu) {
+    $name, $memory, $driver = $gpu -split ',\s*'
+    Write-Host "  $name, $([math]::Round([int]$memory / 1024)) GB, driver $driver"
+    if ([int]$memory -lt 7500) { $warnings += 'The graphics card has less than 8 GB of memory. Pictures take very long or fail.' }
+    if ([int]($driver -split '\.')[0] -lt 580) { $warnings += 'The NVIDIA driver is too old (580 or newer is needed). Please update it first.' }
+  } else {
+    $card = Get-AmdCard
+    if (-not $card) { throw 'No NVIDIA or AMD graphics card found. mAIndory needs one with at least 8 GB of memory and an up-to-date driver.' }
+    Write-Host "  $($card.Name), $(if ($card.Memory) { "$([math]::Round($card.Memory / 1GB)) GB" } else { 'memory unknown' }), driver $($card.Driver)"
+    $comfy = $comfyAmd
+    $warnings += 'AMD cards are a test. They are meant to work from the Radeon RX 7000 series on; older ones are very slow or fail. Please install the latest AMD driver first.'
+    if ($card.Memory -and $card.Memory -lt 15GB) { $warnings += 'The graphics card has less than 16 GB of memory. With AMD pictures can take very long or fail.' }
+    if ([Environment]::OSVersion.Version.Build -lt 22000) { $warnings += 'AMD cards need Windows 11.' }
+    if ($hasComfy -and -not (Select-String -LiteralPath "$Target\python_embeded\Lib\site-packages\torch\version.py" -Pattern "^hip\b.*= '" -Quiet)) {
+      throw "The ComfyUI in $Target is not the one for AMD cards. Please use a new or empty folder, then the right one is downloaded."
+    }
+  }
+  if ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory -lt 30GB) { $warnings += 'Less than 32 GB of RAM: loading the models can take long or fail.' }
+  $warnings | ForEach-Object { Write-Host "  Warning: $_" -ForegroundColor Yellow }
 
   if (-not $Yes) {
-    Write-Host "`nKrea 2 wird immer installiert (Bilder aus Text und aus Fotos). Zusätzlich möglich:"
-    if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, nur aus Text, 10 GB?' }
-    if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, nur aus Text, langsamer, 14 GB?' }
-    if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
-    if (-not $Extras) { $Extras = Test-Answer '  Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, 7,4 GB?' }
+    Write-Host "`nKrea 2 is always installed (pictures from text and from photos). You can add:"
+    if (-not $KreaInt8) { $KreaInt8 = Test-Answer '  Krea 2 Turbo INT8, a more precise version of Krea 2, 12.6 GB?' }
+    if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, from text only, 10 GB?' }
+    if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, from text only, slower, 14 GB?' }
+    if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, older, many LoRAs, 6.5 GB?' }
+    if (-not $Extras) { $Extras = Test-Answer '  Sharpen photos, find things in a picture, copy poses, detect AI pictures, 8.2 GB?' }
+    if (-not $Chat) { $Chat = Test-Answer '  Chat and describe pictures with Gemma 4, 7.5 GB?' }
+    if (-not $Video) { $Video = Test-Answer '  Short videos from your pictures or from text with Wan 2.2, about 2 to 12 minutes each, 18.1 GB?' }
   }
-  $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' })
+  $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' }) + @(if ($Video) { 'Video' })
   $root = $chosen.Modelle.TrimEnd('\')
   $todo = @($models | Where-Object { (@($_.Set) -match "^($($sets -join '|'))$") -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum
@@ -154,26 +198,26 @@ function Install-mAIndory {
   if ($modelDrive) { $need[$modelDrive] += $download }
   # The archive and the unpacked program lie side by side for a moment
   if (-not $hasComfy) { $download += $comfy.Size; $need[$programDrive] += $comfy.Size + 8GB }
-  Write-Host "`n  Ordner:    $Target`n  Modelle:   $root`n  Bilder:    $($chosen.Bilder)`n  Download:  $(Get-Gb $download)"
+  Write-Host "`n  Folder:    $Target`n  Models:    $root`n  Pictures:  $($chosen.Bilder)`n  Download:  $(Get-Gb $download)"
   foreach ($drive in $need.Keys) {
     $free = (New-Object IO.DriveInfo $drive).AvailableFreeSpace
-    Write-Host "  Platz auf ${drive} $(Get-Gb $need[$drive]) nötig, $(Get-Gb $free) frei"
-    if ($free -lt $need[$drive]) { throw "Laufwerk $drive fehlt oder hat zu wenig Platz." }
+    Write-Host "  Space on ${drive} $(Get-Gb $need[$drive]) needed, $(Get-Gb $free) free"
+    if ($free -lt $need[$drive]) { throw "Drive $drive is missing or has too little space." }
   }
-  Write-Host "`n  Die Modelle haben eigene Lizenzen, Krea 2 und Identity Edit mit Einschränkungen. Links stehen in der README."
-  if (-not $Yes -and -not (Test-Answer 'Lizenzen beachten und Installation starten?')) { Write-Host 'Abgebrochen, nichts wurde geändert.'; return }
+  Write-Host "`n  The models have their own licenses, Krea 2 and Identity Edit with restrictions. The links are in the README."
+  if (-not $Yes -and -not (Test-Answer 'Accept the licenses and start the installation?')) { Write-Host 'Cancelled, nothing was changed.'; return }
   [void](New-Item -ItemType Directory -Force $Target)
   # The ZIP of GitHub unpacks into mAIndory-<branch>; an entry that is already there stays
   $chosen.Branch = if ($PSScriptRoot -match '\\mAIndory-dev(\\|$)') { 'dev' } else { 'main' }
   Set-Setting $ini $chosen # now, so an interrupted installation remembers the folders
 
   Write-Step '2. ComfyUI'
-  if ($hasComfy) { Write-Host '  Schon vorhanden, bleibt unverändert.' } else {
+  if ($hasComfy) { Write-Host '  Already there, stays unchanged.' } else {
     $archive = "$Target\ComfyUI.7z"; $unpacked = "$Target\entpackt"
     if (-not (Test-Path -LiteralPath $archive)) { Get-File $comfy $archive }
     if (Test-Path -LiteralPath $unpacked) { Remove-Item -LiteralPath $unpacked -Recurse -Force } # left by an interrupted run
     [void](New-Item -ItemType Directory $unpacked)
-    Write-Host '  Wird entpackt, das dauert ein paar Minuten ...'
+    Write-Host '  Unpacking, this takes a few minutes ...'
     Expand-7z $archive $unpacked
     # ComfyUI last: only then the installation counts as complete
     Get-ChildItem -LiteralPath "$unpacked\ComfyUI_windows_portable" | Sort-Object { $_.Name -eq 'ComfyUI' } | ForEach-Object {
@@ -183,7 +227,7 @@ function Install-mAIndory {
     Remove-Item -LiteralPath $unpacked, $archive -Recurse -Force
   }
 
-  Write-Step '3. Erweiterungen für Krea 2'
+  Write-Step '3. Extensions for Krea 2'
   $nodes = "$Target\ComfyUI\custom_nodes"
   # GitHub may pack an archive anew, so a program file in it is checked. install.py reads this list too
   $extensions = @(
@@ -194,34 +238,34 @@ function Install-mAIndory {
     @{ Folder = 'comfyui-krea2-efficient-edit'; Url = 'https://github.com/BenDLH/comfyui-krea2-efficient-edit/archive/bdbb1a6bf194a9c300b97fae8206bfe4b3112833'; Proof = 'nodes.py'; Hash = '798f8563801960949ccb197a80ffada1c936e8c5329f2614649a48b251165b79' }
   )
   foreach ($extension in $extensions) {
-    if (Test-Path -LiteralPath "$nodes\$($extension.Folder)") { Write-Host "  $($extension.Folder): schon vorhanden."; continue }
+    if (Test-Path -LiteralPath "$nodes\$($extension.Folder)") { Write-Host "  $($extension.Folder): already there."; continue }
     $temp = Join-Path ([IO.Path]::GetTempPath()) "mAIndory-$([guid]::NewGuid())"
     try {
       [void](New-Item -ItemType Directory $temp)
       Invoke-WebRequest "$($extension.Url).zip" -OutFile "$temp\archiv.zip" -UseBasicParsing
       Expand-Archive "$temp\archiv.zip" "$temp\inhalt"
       $inside = (Get-ChildItem -LiteralPath "$temp\inhalt").FullName
-      if ((Get-FileHash -LiteralPath "$inside\$($extension.Proof)").Hash -ne $extension.Hash) { throw "Die Erweiterung $($extension.Folder) hat einen unerwarteten Inhalt." }
+      if ((Get-FileHash -LiteralPath "$inside\$($extension.Proof)").Hash -ne $extension.Hash) { throw "The extension $($extension.Folder) has unexpected content." }
       Copy-Item -LiteralPath $inside "$nodes\$($extension.Folder)" -Recurse
     } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
   }
 
-  Write-Step '4. Bildmodelle'
-  if (-not $todo) { Write-Host '  Alle schon vorhanden.' }
+  Write-Step '4. Image models'
+  if (-not $todo) { Write-Host '  All already there.' }
   $i = 0
   foreach ($file in $todo) {
     $i++
-    Write-Host "  $i von $($todo.Count): $(Split-Path $file.Path -Leaf) ($(Get-Gb $file.Size))"
+    Write-Host "  $i of $($todo.Count): $(Split-Path $file.Path -Leaf) ($(Get-Gb $file.Size))"
     Get-File $file "$root\$($file.Path)"
   }
   $small = "$root\vae_approx\lighttaew2_1.safetensors"
   if (-not (Test-Path -LiteralPath $small)) {
-    Write-Host '  Vorschaumodell'
+    Write-Host '  Preview model'
     $raw = "$Target\vorschau.safetensors"
     Get-File $preview $raw
     [void](New-Item -ItemType Directory -Force (Split-Path $small))
     & "$Target\python_embeded\python.exe" -I "$PSScriptRoot\app\preview-model.py" $raw $small
-    if ($LASTEXITCODE) { throw 'Das Vorschaumodell konnte nicht umgewandelt werden.' }
+    if ($LASTEXITCODE) { throw 'The preview model could not be converted.' }
     Remove-Item -LiteralPath $raw
   }
 
@@ -237,10 +281,10 @@ function Install-mAIndory {
   if (-not $NoShortcut) {
     New-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk') "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`""
   }
-  Write-Host "`nFertig." -ForegroundColor Green
-  Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start über das Symbol "mAIndory" auf dem Desktop.' }) Das erste Bild dauert länger, weil die Modelle geladen werden."
-  Write-Host "Die Ordner für Bilder und Modelle stehen in $ini und lassen sich dort ändern."
-  if ($hasComfy) { Write-Host 'Lief mAIndory gerade, dann schließe das Textfenster und starte es neu.' }
+  Write-Host "`nDone." -ForegroundColor Green
+  Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start it with the icon "mAIndory" on the desktop.' }) The first picture takes longer because the models are loaded."
+  Write-Host "The folders for pictures and models are in $ini and can be changed there."
+  if ($hasComfy) { Write-Host 'If mAIndory was running, close its text window and start it again.' }
 }
 
-try { Install-mAIndory } catch { Write-Host "`nFehler: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
+try { Install-mAIndory } catch { Write-Host "`nError: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }

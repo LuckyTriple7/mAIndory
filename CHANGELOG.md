@@ -2,6 +2,303 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.117.1.0] - 2027-01-01
+### Tools
+- Neu: Jeder Werkzeug-Knopf zeigt beim Darüberfahren mit der Maus kurz, was er macht.
+
+## [0.117.0.0] - 2027-01-01
+### Tools
+- Neu: **Hintergrund einsetzen** stellt eine Person frei und setzt sie vor ein anderes Foto. Verschieben geht mit der Maus, dazu gibt es Regler für Größe, Helligkeit, Farbwärme und weiche Kanten.
+
+## [0.116.1.0] - 2027-01-01
+### Tools
+- Geändert: Bilder, die du nacheinander auf **Tools** ziehst, kommen dazu. Ist ein Werkzeug gelaufen, beginnt die Auswahl neu.
+
+## [0.116.0.0] - 2027-01-01
+### Tools
+- Neu: Bilder aus **Meine Bilder** lassen sich mit der Maus auf **Tools** ziehen, auch auf den Knopf in der Leiste oben. Angehakte kommen alle zusammen.
+
+## [0.115.0.0] - 2027-01-01
+### Foto oder Bild bearbeiten
+- Neu: **Unverändertes aus dem Original behalten** holt bei Krea 2 die Bildpunkte des Originals zurück, wo sich nichts geändert hat. Der Haken erscheint ab Ähnlichkeit 2,5.
+
+## [0.114.0.0] - 2027-01-01
+### Auslastung und Speicher
+- Neu: In der Liste der Programme verschiebt ein Symbol den Speicher eines Programms in die Auslagerungsdatei. Das Programm läuft weiter.
+- Behoben: „Grafikspeicher im RAM“ zählte den Speicher doppelt, den mAIndory der Grafikkarte leiht. Dafür fehlten die Zeilen für Windows-Kern und Sonstiges.
+
+## [0.113.0.0] - 2027-01-01
+### Modelle und LoRAs
+- Neu: Ein Doppelklick auf eine LoRA zeigt alle Bilder, die mit ihr und dem gewählten Modell entstanden sind.
+
+## [0.112.2.0] - 2027-01-01
+### Modelle und LoRAs
+- Geändert: Bei den LoRAs stehen nur noch Bilder, die mit dem gewählten Modell entstanden sind, nicht mehr die von anderen Modellen derselben Familie.
+
+## [0.112.1.0] - 2026-12-31
+### Auslastung und Speicher
+- Geändert: Für die Liste der Programme reicht ein einfacher Klick auf **RAM** oder **CPU**.
+
+## [0.112.0.0] - 2026-12-31
+### Auslastung und Speicher
+- Neu: Auslastung, Speicher und Temperatur auch mit einer AMD-Karte unter Windows. Geprüft mit einer Radeon, die im Prozessor sitzt.
+
+## [0.111.0.0] - 2026-12-31
+### Auslastung und Speicher
+- Neu: Ein Doppelklick auf **RAM** oder **CPU** zeigt alle Programme mit ihrem Verbrauch in MB oder GB und in Prozent, auch die von Windows. Ein Klick auf eine Spalte sortiert. Eigene Zeilen zeigen den Speicher, der keinem Programm allein gehört, zum Beispiel für Grafik, Windows-Kern und Treiber.
+
+## [0.110.0.0] - 2026-12-31
+### Installation
+- Neu: AMD-Grafikkarten unter Windows 11 als Testfassung. Der Installer erkennt die Karte und lädt das passende ComfyUI. Ein vorhandenes AMD-Paket benutzt er weiter. Mit einer echten AMD-Karte ist das noch nicht geprüft.
+
+### Stabilität
+- Neu: Nach einem Treiberfehler startet mAIndory auch mit einer AMD-Karte neu.
+
+## [0.109.0.0] - 2026-12-31
+### Explorer
+- Geändert: Die Ordner stehen von A bis Z. Oben lässt sich auf die eigene Reihenfolge umschalten, mAIndory merkt sich die Wahl.
+
+## [0.108.2.0] - 2026-12-31
+### Meine Bilder
+- Geändert: In Auswahllisten, zum Beispiel beim Verschieben, stehen die Ordner immer alphabetisch, Unterordner direkt unter ihrem Ordner. Die selbst gezogene Reihenfolge gilt weiter für die Knöpfe und den Explorer.
+
+## [0.108.1.0] - 2026-12-31
+### Explorer
+- Geändert: In schmalen Fenstern und am Handy zeigt er eine Spalte statt zwei. Oben stehen beide zum Umschalten.
+- Geändert: Die Anleitung steht jetzt hinter dem „i“ neben der Überschrift.
+
+### Oberfläche
+- Geändert: Auf Bildschirmen mit Berührung sind die Symbole bei Modellen und LoRAs größer.
+- Behoben: Bei mehreren tausend Bildern stockte „Meine Bilder“ alle drei Sekunden kurz.
+- Behoben: Vorleseprogramme finden **Alle LoRAs abwählen** und lesen die Bilderliste im Explorer richtig vor.
+
+## [0.108.0.0] - 2026-12-31
+### Formular
+- Geändert: **Anzahl Bilder** wird mit − und + eingestellt oder eingetippt, von 1 bis 10.
+
+### Modelle und LoRAs
+- Neu: Das Videomodell **Wan 2.2** steht links unter „Video“ und lässt sich dort auslagern und löschen. Ein Klick darauf öffnet **Video aus Text**.
+
+## [0.107.1.0] - 2026-12-31
+### Formular
+- Geändert: **Prompt verfeinern** hält eine feste Reihenfolge ein: zuerst das Bild im Ganzen, dann das Wichtigste, danach Nebensachen und Hintergrund, zuletzt Licht und Gesamteindruck. Bei Szenen, bei `{Szene}` im Text und beim Bearbeiten eines Fotos bleibt es wie bisher.
+
+## [0.107.0.0] - 2026-12-31
+### Tools
+- Neu: **Damit weitermachen** nimmt das Ergebnis gleich als Bild für das nächste Werkzeug.
+
+### Oberfläche
+- Geändert: Auslastung und **Speicher freigeben** sind unter dem Bild zugeklappt, mAIndory merkt sich, wenn du sie offen lässt. Warnungen zu RAM und Grafikkarte bleiben sichtbar.
+- Geändert: Fehlt der Prompt, sagt mAIndory in eigenen Worten, was zu tun ist.
+- Geändert: Überschriften heben sich deutlicher ab, und in der letzten Zeile steht kein einzelnes Wort mehr.
+- Geändert: Vorleseprogramme finden alle Bereiche der Seite über Überschriften.
+- Geändert: Das dunkle Textfenster heißt überall gleich.
+
+## [0.106.0.0] - 2026-12-31
+### Fertiges Bild
+- Neu: **Öffnen und bearbeiten** unter dem fertigen Bild zeigt es gleich groß in „Meine Bilder“. Die Meldung sagt jetzt auch, dass es dort liegt.
+- Geändert: Im geöffneten Bild sind die Knöpfe geordnet: **Nachbearbeiten**, **Mit KI ändern** und **Als Vorlage nehmen**. **Tools** steht jetzt dort.
+- Geändert: „Bild bearbeiten“ heißt dort **Ganzes Bild ändern**, passend zu **Bereich ändern**.
+
+### Formular
+- Geändert: Bildformat, Bildgröße und Anzahl stehen zusammen gleich unter dem Stil. „Variante“ heißt **Rechenweg**, „Anzahl Varianten“ heißt **Anzahl Bilder**.
+- Neu: Ein kleines „i“ erklärt Preset, Modell, LoRA, Rechenweg, Startwert, Schritte, CFG, Trigger Words sowie main und dev, beim Zeigen mit der Maus oder beim Anklicken.
+- Geändert: **Zurücksetzen** fragt nach, wenn Texte oder Bilder verloren gingen, und ist weniger auffällig.
+
+### Meine Bilder
+- Neu: Nach „In den Papierkorb“ und „Ins Archiv“ erscheint zehn Sekunden lang **Rückgängig**.
+- Geändert: Suche und Favoriten sind immer zu sehen, alles andere öffnet der Knopf **Filter**. **Alles zeigen** hebt die Filter auf.
+- Geändert: „Löschen“ im geöffneten Bild heißt **Datei löschen** und ist damit nicht mehr mit dem Papierkorb zu verwechseln.
+- Geändert: Vorleseprogramme nennen den Anfang des Prompts und das Datum statt des Dateinamens.
+
+### Tools
+- Geändert: Bei **Bild anpassen** steht das Bild links und die Regler rechts daneben, jeder mit seinem Wert. Ein Doppelklick stellt einen Regler zurück.
+
+### Oberfläche
+- Geändert: Die Leiste oben trennt Formular, Tools und Bilder sowie Fenster und zeigt, wo man gerade ist. „Szenen“ heißt dort **Szenenkatalog**.
+- Geändert: In Einstellungen, Hilfe und Systeminfo bleibt **Schließen** immer sichtbar. Geänderte Einstellungen gehen beim Schließen nicht mehr ohne Nachfrage verloren.
+- Geändert: Bei unbekannten Fehlern steht ein verständlicher Satz da, die genaue Meldung zeigt das „i“ daneben.
+- Geändert: Am Handy springt die Seite beim Erstellen zum Fortschritt, die Leiste hat eine eigene Zeile, das geöffnete Bild steht vor den Knöpfen, und alles lässt sich leichter antippen.
+
+## [0.105.4.0] - 2026-12-31
+### Tools
+- Neu: **Alt+T** springt zu den Tools, Alt+5 geht weiterhin.
+
+## [0.105.3.0] - 2026-12-31
+### Meine Bilder
+- Entfernt: Der Knopf **Bild anpassen** am geöffneten Bild, **Tools** daneben führt schon dorthin.
+
+## [0.105.2.0] - 2026-12-31
+### Meine Bilder
+- Neu: Der Knopf **Bild anpassen** am geöffneten Bild öffnet es direkt bei den Reglern unter Tools.
+
+## [0.105.1.0] - 2026-12-31
+### Tools
+- Neu: **Bild anpassen** hat neben **Speichern** den Knopf **In „Meine Bilder“ ablegen**. Bei Bildern aus „Meine Bilder“ fehlt er, dort landet das Ergebnis ohnehin.
+
+## [0.105.0.0] - 2026-12-31
+### Tools
+- Neu: **Bild anpassen** mit acht Reglern und Vorschau: Helligkeit, Kontrast, Sättigung, Farbwärme, Schärfen, Glätten, Filmkorn und dunkle Ränder. Das rechnet der Browser allein, ohne KI und Grafikkarte, auch für mehrere Bilder auf einmal. Die Originale bleiben.
+
+## [0.104.0.0] - 2026-12-31
+### Tools
+- Neu: **Geänderte Stellen zeigen** färbt in einem Foto rot, was vermutlich nachträglich geändert wurde. Gerechnet wird auf dem Prozessor, 10 bis 20 Sekunden pro Bild, gespeichert wird nichts. Bei ganz mit KI erzeugten Bildern sagt die Karte nichts aus.
+- Dafür braucht es TruFor. Es darf nur nicht kommerziell genutzt werden und wird deshalb von Hand geladen, siehe README. Ohne TruFor fehlt der Knopf. Wirkt nach einem Neustart von mAIndory.
+
+## [0.103.1.0] - 2026-12-31
+### Tools
+- Geändert: **KI-Bild erkennen** zeigt den Wert direkt unter jedem Bild statt in einer Liste mit Dateinamen.
+
+## [0.103.0.0] - 2026-12-31
+### Tools
+- Neu: **KI-Bild erkennen** schätzt für ein oder mehrere Bilder, ob sie mit KI erzeugt wurden, und zeigt eine Prozentzahl. Gerechnet wird auf dem Prozessor, die Bilder werden nirgends gespeichert.
+- Das ist eine Schätzung, kein Beweis. Kleine geänderte Stellen in einem echten Foto übersieht das Modell oft. Krea 2 ist noch nicht geprüft.
+- Das Modell gehört zu den Extras des Installers (zusammen jetzt 8,2 GB). Ohne das Modell fehlt der Knopf. Wirkt nach einem Neustart von mAIndory.
+
+## [0.102.0.0] - 2026-12-31
+### Bilder
+- Neu: Hat ein Auftrag mehrere verschiedene Texte (Szenen, zufällige Merkmale, Charaktere, Karten), liest mAIndory sie alle vorab. Danach muss die Grafikkarte nicht mehr vor jedem Bild zwischen Textmodell und Bildmodell wechseln. Mit Krea 2 auf einer RTX 5070 Laptop spart das rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder bleiben genau gleich. Wirkt nach einem Neustart von mAIndory.
+- Bilder mit Vorlage oder zwei Figuren entstehen wie bisher.
+
+## [0.101.0.1] - 2026-12-31
+### Videos
+- Behoben: Videos aus deutschen Texten passten nicht zum Prompt. Text und eigene Bewegung werden für Videos jetzt immer ins Englische übersetzt, auch ohne den Haken im Formular.
+
+## [0.101.0.0] - 2026-12-31
+### Videos
+- Neu: **Video** neben **Bild erstellen** macht ein Video direkt aus dem Text im Formular, ohne Bild als Vorlage. Zur Wahl stehen Quer- und Hochformat, dazu Bewegung, Kamera und Stufe wie bei **Video daraus machen**. Der Stil aus dem Formular gilt mit.
+
+## [0.100.0.0] - 2026-12-31
+### Videos
+- Neu: **Video daraus machen** (Taste V) im geöffneten Bild. Aus einem Bild wird mit Wan 2.2 5B ein kurzes Video ohne Ton: 20 Bewegungen für Personen, Tiere, Natur und Stimmung oder eine eigene, dazu drei Kameras. **Vorschau** macht 2 Sekunden in klein, **Fertig** 5 Sekunden in groß. **Schneller, aber mehr Fehler** halbiert die Rechenzeit der großen Stufe ungefähr.
+- Es geht nur mit Bildern, die hier aus Text entstanden sind. Fotos bleiben gesperrt.
+- Der Installer bietet Wan 2.2 5B als eigene Auswahl an (18,1 GB, auch mit `-Video`).
+### Meine Bilder
+- Neu: MP4-Videos erscheinen zwischen den Bildern, mit Abspielzeichen. Ansehen, Senden, Kopieren, Favorit, Ordner, Archiv, Papierkorb und Löschen gehen wie bei Bildern.
+- Neu: Die Verschlüsselung gilt auch für Videos. **Vorhandene Bilder verschlüsseln** nimmt vorhandene MP4-Dateien im Bilderordner mit.
+
+## [0.99.0.0] - 2026-12-31
+### Chat
+- Neu: **Prompt schreiben** macht aus ein paar Stichwörtern einen ausführlichen englischen Prompt und setzt ihn direkt ins Formular. Im Textfeld geht das auch mit `/prompt` vor den Stichwörtern. Mit einer weiteren Nachricht lässt sich der letzte Prompt ändern.
+- Hängt ein Bild am Chat, auf dem eine echte Person sein könnte, soll der Prompt Gesicht und Körper nicht beschreiben.
+
+## [0.98.0.0] - 2026-12-31
+### Chat
+- Neu: Das Modell lässt sich direkt im Chat wechseln, mit der Auswahl **Modell** oder im Textfeld mit `/model` und einem Teil des Namens, zum Beispiel `/model e4b`. `/model` allein zeigt, was zur Wahl steht. Es gilt ab der nächsten Frage, und der Chat geht weiter.
+
+## [0.97.0.1] - 2026-12-31
+### Chat
+- Behoben: Gemma kennt jetzt Wochentag, Datum und Uhrzeit. Sie kommen bei jeder Frage von der Uhr des Rechners.
+
+## [0.97.0.0] - 2026-12-31
+### Karten gestalten
+- Neu: Der Anlass **Abschied vom Tier** zeigt ein Tier auf dem Weg über die Regenbogenbrücke in den Himmel. Zur Wahl stehen Hund, Katze, Kaninchen, Meerschweinchen, Hamster, Ratte, Frettchen, Pferd, Wellensittich, Papagei, Schildkröte, Huhn und **Anderes Tier**. Bei **Noch etwas?** lässt sich das Aussehen beschreiben, in der zweiten Zeile steht zum Beispiel der Name.
+
+## [0.96.0.0] - 2026-12-31
+### Karten gestalten
+- Neu: Oben in der Leiste steht **Karten** (Alt+9). Damit entstehen Grüße und Einladungen mit Schrift im Bild, zum Beispiel für WhatsApp: 55 Anlässe mit 113 Sprüchen und 126 Motiven, dazu 17 Schriften und 10 Stile. Eigener Spruch, zweite Zeile und eigene Wünsche gehen auch.
+- Voreingestellt sind Hochformat 9:16 und 0,5 Megapixel, unabhängig vom Formular. Karten entstehen ohne LoRAs, damit sie die Schrift nicht verändern.
+
+## [0.95.0.0] - 2026-12-31
+### Startfenster
+- Geändert: Das dunkle Textfenster ist jetzt auf Englisch, unter Windows und Debian.
+- Behoben: Die harmlose Fehlermeldung `_call_connection_lost` (WinError 10054) erscheint dort nicht mehr. Alle anderen Fehler bleiben sichtbar.
+- Nach dieser Aktualisierung mAIndory einmal ganz schließen und über das Desktop-Symbol neu starten.
+
+## [0.94.1.0] - 2026-12-31
+### Anleitung
+- Neu: Die Anleitung gibt es jetzt auch auf Englisch. GitHub zeigt sie zuerst (`README.md`), die deutsche steht in [`README.de.md`](README.de.md).
+- Geändert: Der Link zur Anleitung bei fehlendem Modell öffnet die Fassung in der Sprache der Seite.
+
+## [0.94.0.0] - 2026-12-31
+### Installation
+- Geändert: Die Installer für Windows und Debian sind jetzt auf Englisch, auch die Hinweise in einer neu angelegten `mAIndory.ini`. Eine vorhandene bleibt, wie sie ist, und alle Schalter heißen wie bisher. Fragen beantwortet man mit `y` oder `n`, `j` geht weiterhin.
+
+## [0.93.0.0] - 2026-12-31
+### Sprache
+- Neu: mAIndory gibt es jetzt auch auf Englisch. Steht der Browser auf Deutsch, bleibt alles deutsch, sonst erscheint die Seite auf Englisch. Fest einstellen lässt es sich im Zahnrad unter **Sprache / Language**, für jeden Browser einzeln.
+- Neu: Auch die Seite des Helfers richtet sich nach der Sprache des Browsers. Installation, Startfenster und das Symbol neben der Uhr bleiben vorerst deutsch.
+- Geändert: Bei **Für das Bildmodell ins Englische übersetzen** entfällt der Zusatz in Klammern.
+- Nach dieser Aktualisierung mAIndory einmal ganz schließen und über das Desktop-Symbol neu starten.
+
+## [0.92.0.0] - 2026-12-31
+### Bild erstellen
+- Neu: Während ein Bild entsteht, zeigt der Knopf, wie viele Bilder noch warten, zum Beispiel **Bild einreihen (7)**. Das Bild, das gerade entsteht, zählt nicht mit.
+
+## [0.91.0.2] - 2026-12-31
+### Modelle und LoRAs
+- Behoben: In **Modelle und LoRAs ansehen** war neben den Symbolen kaum Platz für den Namen, er brach mitten im Wort um. Die Symbole stehen bei LoRAs jetzt unter dem Namen, in schmalen Fenstern auch bei Modellen.
+
+## [0.91.0.1] - 2026-12-31
+### Einstellungen
+- Geändert: Bei den neuen Versionen und den beiden Turbo-Schaltern stehen nur noch kurze Auswahltexte.
+
+## [0.91.0.0] - 2026-12-31
+### Einstellungen
+- Neu: Im Zahnrad gibt es **Turbo für Gemma im Chat**. Er schaltet den Beschleuniger wieder ein, mit dem der Chat abgestürzt ist, nur zum Testen und am Anfang aus.
+
+## [0.90.0.0] - 2026-12-31
+### Chat
+- Neu: **Löschen** unter einer Antwort entfernt diese Antwort und ihre Frage. Gemma berücksichtigt sie danach nicht mehr.
+- Neu: **Exportieren** speichert den geöffneten Chat als Markdown-Datei, zum Beispiel für Obsidian.
+
+## [0.89.0.0] - 2026-12-31
+### Einstellungen
+- Neu: Im Zahnrad gibt es **Turbo für Krea 2 und Qwen Image 2.1**, einen neuen Beschleuniger von ComfyUI. Er ist zum Ausprobieren und am Anfang aus. Nach dieser Aktualisierung muss mAIndory einmal ganz geschlossen und über das Desktop-Symbol neu gestartet werden, sonst wirkt er nicht.
+
+## [0.88.0.0] - 2026-12-30
+### Chat
+- Neu: Mit dem Haken **Erst nachdenken** geht Gemma eine Frage Schritt für Schritt durch, bevor es antwortet. Das dauert länger und lohnt sich bei kniffligen Fragen.
+- Behoben: Gemma lehnte Fragen ab, die nichts mit Bildern zu tun haben, zum Beispiel nach einem Skript. Schuld war die Anweisung, die mAIndory mitschickt.
+- Behoben: **Alle löschen** rutschte bei langen Chatnamen in eine zweite Zeile.
+
+## [0.87.0.0] - 2026-12-30
+### Chat
+- Neu: Chats bleiben gespeichert. Unter **Gespeicherte Chats** lassen sie sich wieder öffnen und fortsetzen, auch nach einem Neustart.
+- Neu: **Löschen** entfernt den geöffneten Chat, **Alle löschen** alle auf einmal.
+
+## [0.86.1.2] - 2026-12-30
+### Absturz
+- Behoben: Nach manchen Fehlern der Grafikkarte, zum Beispiel „illegal memory access“, blieb mAIndory beendet und schrieb keine `absturz.txt`. Jetzt prüft es nach so einem Fehler, ob die Grafikkarte noch antwortet. Wenn nicht, schreibt es die Datei und startet neu.
+
+## [0.86.1.1] - 2026-12-30
+### Chat
+- Behoben: Der Chat und **Bild beschreiben** brachten mAIndory beim ersten Wort zum Absturz. Schuld war der Compiler von ComfyUI, ein Beschleuniger. Er ist jetzt für Gemma 4 aus, für Bilder bleibt er an.
+- Behoben: Lief mAIndory nicht mehr, meldete der Chat fälschlich, Gemma 4 sei nicht gefunden worden.
+
+## [0.86.1.0] - 2026-12-30
+### Installation
+- Neu: Der Installer lädt auf Wunsch **Krea 2 Turbo INT8**, die genauere Fassung von Krea 2 (12,6 GB).
+
+## [0.86.0.0] - 2026-12-30
+### Chat
+- Neu: Oben in der Leiste öffnet **Chat** (Alt+C) ein Fenster zum Fragen, Übersetzen und Texten. Auch Bilder aus „Meine Bilder“ lassen sich anhängen. Es antwortet Gemma 4 von Google, nur auf dem eigenen Rechner. Das Modell bleibt zwischen den Fragen geladen.
+- Neu: **Bild beschreiben** im geöffneten Bild schreibt auf, was zu sehen ist, kurz oder ausführlich, auf Deutsch oder Englisch. Der Text lässt sich als Prompt übernehmen.
+- Neu: Der Installer lädt Gemma 4 E4B auf Wunsch (7,5 GB). Im Zahnrad lässt sich eine andere Fassung von Gemma 4 wählen.
+
+## [0.85.1.0] - 2026-12-30
+### Szenen
+- Neu: Kategorie **Berühmte Orte** mit 12 neuen Szenen: Brandenburger Tor, Eiffelturm, Kolosseum, Canal Grande, Tower Bridge, Neuschwanstein, Santorin, Pyramiden von Gizeh, Golden Gate Bridge, Times Square, Machu Picchu und die roten Tore in Kyoto.
+- Geändert: **In den Dünen von Maspalomas** steht jetzt auch dort, nicht mehr unter „Strand und Wasser“.
+
+## [0.85.0.1] - 2026-12-30
+### Behoben
+- Lange Namen von Modellen und LoRAs machen ihr Feld auch bei **Gesicht verschönern** und in den Filtern von **Meine Bilder** und dem Explorer nicht mehr höher als die anderen. Sie enden mit „…“, in der geöffneten Liste steht der ganze Name.
+
+## [0.85.0.0] - 2026-12-30
+### Presets
+- Neu: Presets lassen sich in Kategorien einteilen. Ein Klick auf **Preset** zeigt zuerst nur die Kategorien, ein Klick auf eine Kategorie ihre Presets. Ohne Kategorien bleibt die Liste, wie sie war.
+- Neu: Unter **Kategorien** legst du Kategorien an, benennst sie um, löschst sie und hakst ihre Presets an. Auch unter **Bearbeiten** lässt sich die Kategorie wählen.
+- Neu: Eine Kategorie kann **Privat** sein. Alt+P blendet sie dann mit Namen und allen Presets darin aus.
+
+### Behoben
+- An einem anderen Gerät fehlte die LoRA-Auswahl in **Szenen** und **Charakter erschaffen**, sobald dort einmal die Einstellungen offen waren.
+
+## [0.84.3.0] - 2026-12-30
+### Helfer
+- Neu: Stürzt der Helfer ab oder wird er abgeschossen, startet er nach 10 Sekunden von selbst neu. Über **Helfer beenden** am Symbol bleibt er aus.
+- Neu: In `helfer\helfer.log` steht, wann und warum er beendet wurde.
+
 ## [0.84.2.3] - 2026-12-30
 ### Tastenkürzel
 - Entfernt: **Alt+6** und **Alt+9**, dafür gibt es jetzt **Alt+M** und **Alt+E**.

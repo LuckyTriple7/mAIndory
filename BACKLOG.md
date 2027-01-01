@@ -2,47 +2,87 @@
 
 Ideen für mAIndory, die noch nicht umgesetzt sind.
 
-## AMD-Grafikkarten unterstützen
+## Rest auf Englisch
 
-**Stand 25.12.2026:** ComfyUI läuft auch mit AMD unter Windows (ROCm). Der Installer bricht ohne NVIDIA-Karte ab.
-
-**Zuerst prüfen:** Auf einem Rechner mit AMD-Karte (zum Beispiel RX 7900 XTX, 24 GB) nur `ComfyUI_windows_portable_amd.7z` testen, siehe [ComfyUI 0.50.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.50.0). Entsteht dort ein Bild, lohnt sich der Umbau.
+**Stand 31.12.2026:** Die Seite, die Helferseite, die Installer, das Startfenster und die README gibt es auf Englisch, der Rest ist nur deutsch.
 
 **Zu tun:**
-- [ ] `Install-mAIndory.ps1`: AMD-Karte und ihren Speicher erkennen. Bisher fragt der Installer nur `nvidia-smi`.
-- [ ] `Install-mAIndory.ps1`: für AMD das AMD-Paket von ComfyUI laden, mit eigener Größe und Prüfsumme.
-- [ ] FP8-Modelle statt nvfp4 laden. ComfyUI beschleunigt nvfp4 nur auf NVIDIA. Auf der Seite FP8 vorauswählen, wenn nvfp4 fehlt.
-- [ ] `app/mAIndory/__init__.py`: Auslastung, Speicher und Temperatur der AMD-Karte anzeigen. Ohne diesen Punkt fehlt nur die Anzeige.
+- [ ] `app/helfer/tray.ps1`: Menü am Symbol neben der Uhr.
+- [ ] `app/mAIndory/convert.py` (**LoRA umwandeln**): Fragen und Meldungen, danach beide READMEs anpassen.
+
+## AMD-Grafikkarten: Rückmeldung und Rest
+
+**Stand 31.12.2026:** Der Installer erkennt AMD-Karten und lädt das AMD-Paket von ComfyUI 0.50.0 (Python 3.12, ROCm 7.2.1). Auf einer echten Karte lief es noch nicht.
+
+**Zuerst:** Rückmeldung von einem Rechner mit AMD-Karte abwarten: Entsteht mit Krea 2 ein Bild, wie lange dauert es, reicht der Speicher?
+
+**Zu tun, wenn es läuft:**
+- [ ] `app/helfer/helfer.py`: Werte der AMD-Karte anzeigen, wie auf der Seite über `card()` in `app/mAIndory/prozesse.py`. Bisher fragt der Helfer nur `nvidia-smi`.
+- [ ] `app/start.ps1`: `Turbo` bei AMD nicht beachten, es ist nur für CUDA.
 - [ ] Neustart nach vollem Grafikspeicher mit AMD prüfen.
-- [ ] README: Voraussetzungen und Fehlerhilfe ergänzen.
 
-**Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
+**Gut zu wissen:** Krea 2 als nvfp4 läuft auch auf AMD und spart Speicher, ist dort aber nicht schneller. INT8 beschleunigt ComfyUI ab der Reihe RX 7000. Das Auslagern während des Rechnens schaltet ComfyUI bei AMD erst ab ROCm 7.14 von selbst ein, bis dahin braucht es mehr Grafikspeicher.
 
-## Kurze Videos aus Bildern (Wan 2.2 5B)
+## KI-Bild erkennen: Heatmap und Text
 
-**Stand 26.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video. Geplant ist die kleine Version Wan 2.2 5B (Text und Bild zu Video, 720p, 24 Bilder pro Sekunde, etwa 5 Sekunden). Die Modelldatei hat rund 10 GB (fp16), dazu kommen Textmodell und VAE. Laut ComfyUI-Anleitung passt sie mit Auslagern auf 8 GB Grafikspeicher. Die große Version 14B besteht aus zwei Dateien mit je 14,3 GB (FP8) und kommt nur infrage, wenn die Qualität von 5B nicht reicht.
+**Stand 31.12.2026:** Die Prozentzahl gibt es seit 0.103.0.0. Der Nutzer findet auch eine Karte der auffälligen Stellen und eine Begründung als Text interessant.
 
-**Zuerst prüfen:** Ein einzelnes Testvideo mit 5B direkt in ComfyUI machen, auf 8 GB Grafikspeicher und 32 GB Arbeitsspeicher. Wie lange dauert es, reicht die Qualität, und bleibt das Gesicht aus dem Startbild gleich? Erst danach einbauen.
+**Getestet am 31.12.2026:** Feld für Feld weichzeichnen und neu messen taugt mit dem eingebauten Modell nicht. In 6 echten Fotos mit eingesetztem KI-Stück lag das heißeste Feld nie im Stück, und nur 2 von 6 wurden überhaupt als KI erkannt.
+
+**TruFor, getestet am 31.12.2026** (öffentliche Fotos, auf dem Prozessor). „Getroffen“ heißt: Der stärkste Punkt der Karte liegt in der geänderten Stelle.
+
+| Bilder | Getroffen (JPG 95) | Wert über 50 % |
+| --- | --- | --- |
+| 8 Fotos mit eingesetztem FLUX-Quadrat, 800×600 | 7 von 8, bei 6 fast deckungsgleich | 8 von 8 |
+| 10 Fotos, runder Bereich durch den VAE von Krea 2 oder FLUX.2 gerechnet, 800×608 | 9 von 10 (JPG 80: 8 von 10) | 4 von 10 |
+| 20 echte Fotos, 800×600 | – | 0 von 20 |
+| 16 echte Fotos, 1200×900 | – | 3 von 16 |
+
+Die Karte taugt, der Wert für das ganze Bild nicht. Rund 10 bis 20 Sekunden pro Bild auf dem Prozessor, bei Handyfotos mit 12 Megapixeln entsprechend viel mehr.
+
+Seit 0.104.0.0 als **Geänderte Stellen zeigen** eingebaut, auf 1,1 Megapixel verkleinert. In 4 Fotos mit 2400×1800 lag der stärkste Punkt damit 4-mal richtig.
 
 **Zu tun:**
-- [ ] Knopf „Video daraus machen“ im geöffneten Bild unter „Meine Bilder“, dazu Länge und Größe.
-- [ ] Videos in „Meine Bilder“ anzeigen, löschen und senden. Bisher kennt die Liste nur Bilder.
-- [ ] Festlegen, was bei hochgeladenen Fotos erlaubt ist. Die Sperre für echte Personen muss auch hier gelten.
-- [ ] Installer: Modelle als eigene Auswahl anbieten.
+- [ ] Karte mit echten Bildern aus **Bereich ändern** prüfen, bisher sind die Änderungen nur nachgestellt.
+- [ ] Text: Gemma 4 nach sichtbaren Auffälligkeiten fragen (Hände, Schrift, Schatten), als eigener Knopf und getrennt von der Prozentzahl, denn es kennt deren Grund nicht. Vorher mit echten Fotos prüfen, wie oft es Fehler erfindet. Braucht die Grafikkarte.
+- [ ] Prozentzahl mit Bildern aus Krea 2 prüfen. Drei Handyfotos des Nutzers lagen bei 1 bis 2 %.
+
+## Kurze Videos (Wan 2.2 5B)
+
+**Stand 31.12.2026:** Aus Bildern seit 0.100.0.0 eingebaut, aus Text seit 0.101.0.0, siehe `CHANGELOG.md`.
+
+**Getestet am 31.12.2026** (RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, 20 Schritte, ein Startbild, ein Seed):
+
+| Größe | Länge | Forecast Cache | Zeit | Ergebnis |
+| --- | --- | --- | --- | --- |
+| 480×832 | 2 s | nein | 1:44 min (mit Laden) | Gesicht und Gang gut |
+| 704×1280 | 5 s | nein | 11:43 min | Gesicht bleibt gleich, beim Winken Faust statt offener Hand |
+| 704×1280 | 5 s | ja | 6:36 min | Gesicht bleibt gleich, beim Winken Arm und Hand doppelt |
+
+Alle Läufe ohne Speicherfehler, bis 7,3 GB Grafikspeicher und 77 Grad. Ruhige Bewegungen gelingen, Gesten mit den Händen nicht.
+
+**Offen:**
+- [ ] Die 20 Bewegungen und die drei Kameras mit echten Videos prüfen. Nur „Geht auf die Kamera zu“ mit stehender Kamera ist mit einem ähnlichen Text getestet. Was nicht taugt, fliegt raus.
+- [ ] Videos nur aus Text sind noch nicht mit echten Videos geprüft, auch die Zeiten nicht.
+- [ ] Je ein Lauf mit und ohne Forecast Cache reicht nicht, um den doppelten Arm sicher dem Cache zuzuschreiben. Bei Bedarf mit weiteren Startwerten vergleichen.
+- [ ] Videos per Link teilen und Kommentare an Videos gehen noch nicht.
 
 ## Mehrere Bilder ohne ständiges Nachladen
 
-**Stand 26.12.2026:** Hat jedes Bild einen anderen Text (Trainingsbilder, Szenen), lädt ComfyUI vor jedem Bild erst das Textmodell (bei Krea 2 rund 5 GB) und dann wieder das Bildmodell (rund 8 GB) auf die Grafikkarte. Beide zusammen passen nicht in 8 GB. Bei Varianten mit gleichem Text entfällt das.
+**Stand 31.12.2026:** Für Bilder aus Text seit 0.102.0.0 eingebaut. Alle Texte werden vorab in einem Auftrag gelesen, damit ComfyUI nicht vor jedem Bild zwischen Textmodell (rund 5 GB) und Bildmodell (rund 8 GB) wechselt. Der Zwischenspeicher hält das mit `--cache-ram 3 6`.
 
-**Idee:** Vor dem ersten Bild einen Auftrag schicken, der alle Texte auf einmal liest (die Text-Bausteine aller Bilder, je mit `PreviewAny` als Ausgabe). Die Bilder danach nehmen die fertigen Ergebnisse aus dem Zwischenspeicher. In der Standardeinstellung wirft ComfyUI diese weg, sobald ein anderer Auftrag läuft: Der zweite Wert von `--cache-ram` ist so groß wie der ganze Arbeitsspeicher. In `start.ps1` müsste er kleiner sein, zum Beispiel `--cache-ram 3 6`.
+RTX 5070 Laptop mit 8 GB, 32 GB RAM, ComfyUI 0.50.0, Krea 2 nvfp4, 1024×1024, 8 Schritte, 3 verschiedene Texte, je ein Lauf:
 
-**Zuerst prüfen:** 3 Bilder auf die alte und 3 auf die neue Art messen, mit verschiedenen Texten und Krea 2. Nur einbauen, wenn es deutlich schneller ist und der Arbeitsspeicher (32 GB) beim Wechsel zwischen Modellen reicht.
+| | Texte vorab | Bild 1 | Bild 2 | Bild 3 | zusammen |
+| --- | --- | --- | --- | --- | --- |
+| alle Texte vorab | 4,4 s | 24,9 s | 20,2 s | 20,2 s | 69,6 s |
+| wie bisher | – | 26,6 s | 22,5 s | 21,9 s | 71,0 s |
 
-**Zu tun:**
-- [ ] Messen, auch beim Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit.
-- [ ] Seite: Texte vorab lesen lassen, wenn ein Auftrag mehrere verschiedene Texte hat. Abbrechen muss auch dabei gehen.
-- [ ] Die gespeicherten Bilder müssen denselben Ablauf enthalten wie bisher, sonst erkennt die Sperre sie nicht mehr als „nur aus Text entstanden“.
-- [ ] `start.ps1` anpassen, Installer und README prüfen.
+Gespart werden rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder sind auf beide Arten gleich, Pixel für Pixel.
+
+**Offen:**
+- [ ] Nicht gemessen ist das Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit. Bisher läuft es dort wie vorher.
+- [ ] Wechsel zwischen zwei großen Modellen (zum Beispiel Krea 2 und FLUX) mit `--cache-ram 3 6` auf der Grafikkarte prüfen: Reichen die 32 GB Arbeitsspeicher weiter?
 
 ## Linux
 

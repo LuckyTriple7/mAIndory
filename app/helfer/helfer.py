@@ -1,12 +1,15 @@
 """Starts and ends mAIndory, also when it hangs: a small page on port 8189 and an icon next to the clock (tray.ps1). Windows only."""
+import faulthandler
 import http.client
 import json
 import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -14,6 +17,7 @@ import psutil  # ComfyUI brings it along
 
 HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
+LOG = HERE / "helfer.log"  # when it started and ended, and why; not offered on the page
 PORT, PAGE = 8189, 8188  # PAGE as in start.ps1
 WEB = "ComfyUI/custom_nodes/mAIndory/web"  # the icons of mAIndory, also there while it is off
 FILES = {"": ("helfer/index.html", "text/html"), "manifest.json": ("helfer/manifest.json", "application/manifest+json"), **{x: (f"{WEB}/{x}", "image/png") for x in ("icon-192.png", "icon-512.png")}}
@@ -252,18 +256,55 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False  # on Windows a second helper could otherwise open the same port
     daemon_threads = True
 
+    def handle_error(self, *_):
+        if not isinstance(sys.exc_info()[1], OSError):  # a browser that went away is no error
+            traceback.print_exc()
+
 
 def tray():
-    while subprocess.run([*POWERSHELL, str(HERE / "tray.ps1"), "-Port", str(PORT)], creationflags=subprocess.CREATE_NO_WINDOW).returncode:
+    while subprocess.run([*POWERSHELL, str(HERE / "tray.ps1"), "-Port", str(PORT), "-Owner", str(os.getpid())], creationflags=subprocess.CREATE_NO_WINDOW).returncode:
         time.sleep(10)  # it crashed; the page goes on meanwhile
     os._exit(0)  # ended in its menu
 
 
+def note(text):
+    with LOG.open("a", encoding="utf-8") as file:
+        file.write(f"{time.strftime('%d.%m.%Y %H:%M:%S')}  {text}\n")
+
+
+def guard():
+    """Runs the helper itself as a second program and starts it again if it ends in any other way than in the menu of its icon."""
+    while True:
+        if LOG.exists() and LOG.stat().st_size > 200_000:
+            LOG.write_bytes(LOG.read_bytes()[-100_000:])
+        note("Der Helfer startet.")
+        code = subprocess.run([sys.executable, "-I", str(HERE / "helfer.py"), "run"]).returncode
+        if code in (0, RUNS_ALREADY):
+            return note("Er läuft schon, dieser zweite endet." if code else "Am Symbol neben der Uhr beendet.")
+        note(f"Unerwartet beendet, Code {code:#x}. In 10 Sekunden startet er neu.")
+        time.sleep(10)  # its old icon goes meanwhile
+
+
+def crash(what):
+    """Without one of its threads the helper would go on with an old state, so it ends and is started again."""
+    traceback.print_exception(what.exc_type, what.exc_value, what.exc_traceback)
+    os._exit(1)
+
+
+RUNS_ALREADY = 3
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] != ["run"]:
+        guard()
+        raise SystemExit
+    sys.stderr = LOG.open("a", encoding="utf-8", buffering=1)  # pythonw has none
+    faulthandler.enable()
+    threading.excepthook = crash
     try:
         server = Server(("127.0.0.1", PORT), Handler)
     except OSError:
-        raise SystemExit  # already running
+        raise SystemExit(RUNS_ALREADY)
     threading.Thread(target=keep_looking, daemon=True).start()
     threading.Thread(target=tray, daemon=True).start()
     server.serve_forever()

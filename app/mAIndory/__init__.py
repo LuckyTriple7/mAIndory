@@ -1,5 +1,6 @@
 """Serves web/index.html as a simple page at /extensions/mAIndory/index.html."""
 import asyncio
+import base64
 import ctypes
 import glob
 import hashlib
@@ -14,7 +15,6 @@ import sys
 import tempfile
 import threading
 import zlib
-from ctypes import wintypes
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
@@ -26,7 +26,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz, schutz
+from . import absturz, erkennung, prozesse, schutz, stellen
 from .family import detect_file
 from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
@@ -46,6 +46,25 @@ PAIRS = []  # the same folder here and there
 if os.path.normcase(SECOND) != os.path.normcase(os.path.normpath(folder_paths.models_dir)) and os.path.join(SECOND, "loras") in map(os.path.normpath, folder_paths.get_folder_paths("loras")):
     PAIRS = [(os.path.join(folder_paths.models_dir, x), os.path.join(SECOND, x)) for x in ("checkpoints", "diffusion_models", "loras")] + [(ONLY_TEXT, os.path.join(SECOND, "models_nur_text"))]
     folder_paths.add_model_folder_path("diffusion_models", PAIRS[-1][1])
+for path in (folder_paths.models_dir, SECOND):
+    for name in ("ai_detection", "trufor"):
+        folder_paths.add_model_folder_path(name, os.path.join(path, name))
+
+# ComfyUI's compiler crashes the graphics driver when Gemma 4 writes with room for a long answer (ComfyUI 0.50.0, "illegal memory access",
+# https://github.com/Comfy-Org/ComfyUI/issues/17115). This is ComfyUI's own switch for one model; pictures keep the compiler.
+# GemmaTurbo in mAIndory.ini leaves it on, to try it again
+try:
+    from comfy.text_encoders.gemma4 import Gemma4Transformer
+
+    build_gemma = Gemma4Transformer.__init__
+
+    def without_compiler(self, *args, **kwargs):
+        build_gemma(self, *args, **kwargs)
+        self.graph_dynamic_vbar_blocks = schutz.is_on("GemmaTurbo")
+
+    Gemma4Transformer.__init__ = without_compiler
+except (ImportError, AttributeError) as err:  # another ComfyUI; everything else still works
+    print("mAIndory: Gemma 4 runs with the compiler of ComfyUI, the chat may crash:", err)
 
 
 def other_place(path):
@@ -78,22 +97,7 @@ async def get_families(request):
     return web.json_response(await asyncio.to_thread(families))
 
 
-class CounterValue(ctypes.Structure):
-    """PDH_FMT_COUNTERVALUE of the Windows API, read as a double."""
-    _fields_ = [("status", wintypes.DWORD), ("value", ctypes.c_double)]
-
-
-class CounterItem(ctypes.Structure):
-    """PDH_FMT_COUNTERVALUE_ITEM_W of the Windows API."""
-    _fields_ = [("name", wintypes.LPWSTR), ("counter", CounterValue)]
-
-
-sensors, sensor_query = wintypes.HANDLE(), wintypes.HANDLE()
-try:
-    ctypes.windll.pdh.PdhOpenQueryW(None, None, ctypes.byref(sensor_query))
-    ctypes.windll.pdh.PdhAddEnglishCounterW(sensor_query, r"\Thermal Zone Information(*)\High Precision Temperature", None, ctypes.byref(sensors))
-except (AttributeError, OSError):
-    pass  # the page leaves the temperature out
+sensors = prozesse.Counters(r"\Thermal Zone Information(*)\High Precision Temperature")
 
 
 def board_temperature():
@@ -102,16 +106,7 @@ def board_temperature():
         known = psutil.sensors_temperatures()
         name = next((x for x in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if known.get(x)), None)
         return max(x.current for x in known[name]) if name else None
-    if not sensors:
-        return None
-    pdh, size, count = ctypes.windll.pdh, wintypes.DWORD(0), wintypes.DWORD(0)
-    pdh.PdhCollectQueryData(sensor_query)
-    pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), None)
-    data = ctypes.create_string_buffer(size.value)
-    if not size.value or pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), data):
-        return None
-    items = ctypes.cast(data, ctypes.POINTER(CounterItem))
-    found = [items[i].counter.value / 10 - 273.15 for i in range(count.value) if not items[i].counter.status]
+    found = [x / 10 - 273.15 for _, x in sensors.read()[0]]
     return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
 
 
@@ -135,7 +130,8 @@ def load():
         found.update(gpu=gpu, vram=[used * 2**20, total * 2**20])
         found["gpu_temp"] = float(heat)  # last: some cards answer "[N/A]"
     except (ValueError, IndexError):
-        pass  # no NVIDIA card or no answer: the page leaves these two out
+        if "gpu" not in found and (card := prozesse.card()):  # without either the page leaves these two out
+            found.update(gpu=card["load"], vram=[card["used"], card["total"]], gpu_temp=card["heat"])
     return found
 
 
@@ -160,7 +156,7 @@ def recycle(path, warn=0):
 def picture_path(name):
     """Where a picture of the output folder or the archive lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
     folder = os.path.abspath(folder_paths.get_output_directory())
-    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else archived(name)
+    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith(schutz.PICTURES) else archived(name)
 
 
 def recycle_picture(name):
@@ -397,6 +393,65 @@ async def post_training(request):
         return web.json_response({}, status=500)
 
 
+def detector():
+    return erkennung.find(folder_paths.get_folder_paths("ai_detection"))
+
+
+@PromptServer.instance.routes.get("/mAIndory/detect")
+async def get_detect(request):
+    return web.json_response({"ready": bool(detector())})
+
+
+@PromptServer.instance.routes.post("/mAIndory/detect")
+async def post_detect(request):
+    """The picture is only looked at, never stored."""
+    folder = detector()
+    if not folder:
+        return web.json_response({}, status=410)
+    try:
+        return web.json_response({"score": await asyncio.to_thread(erkennung.estimate, folder, await request.read())})
+    except web.HTTPRequestEntityTooLarge:
+        problem = "Die Datei ist zu groß."
+    except (OSError, Image.DecompressionBombError):
+        problem = "Das ist kein Bild als PNG, JPG oder WebP."
+    return web.json_response({"error": problem}, status=400)
+
+
+def trufor():
+    return stellen.find(folder_paths.get_folder_paths("trufor"))
+
+
+one_map = asyncio.Lock()  # each needs 3 GB of memory
+
+
+@PromptServer.instance.routes.get("/mAIndory/changed")
+async def get_changed(request):
+    return web.json_response({"ready": bool(trufor())})
+
+
+@PromptServer.instance.routes.post("/mAIndory/changed")
+async def post_changed(request):
+    """A map of the spots that were probably changed. The picture is only looked at, never stored."""
+    folder = trufor()
+    if not folder:
+        return web.json_response({}, status=410)
+    try:
+        data = await request.read()
+        with Image.open(BytesIO(data)):
+            pass
+        async with one_map:
+            made = await asyncio.to_thread(subprocess.run, [sys.executable, "-I", "-B", stellen.__file__, folder], input=data, stdout=subprocess.PIPE, timeout=300, check=True,
+                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return web.json_response({"picture": "data:image/jpeg;base64," + base64.b64encode(made.stdout).decode()})
+    except web.HTTPRequestEntityTooLarge:
+        problem = "Die Datei ist zu groß."
+    except subprocess.SubprocessError:  # its reason is in the text window
+        problem = "Die Karte ließ sich nicht berechnen. Ist die Datei beschädigt oder der Arbeitsspeicher voll?"
+    except (OSError, Image.DecompressionBombError):
+        problem = "Das ist kein Bild als PNG, JPG oder WebP."
+    return web.json_response({"error": problem}, status=400)
+
+
 CIVITAI = "https://civitai.com"
 
 
@@ -597,6 +652,17 @@ async def get_load(request):
     return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
 
 
+@PromptServer.instance.routes.get("/mAIndory/programs")
+async def get_programs(request):
+    return web.json_response(await asyncio.to_thread(prozesse.usage))
+
+
+@PromptServer.instance.routes.post("/mAIndory/programs")
+async def post_programs(request):
+    """Moves the memory of a program into the page file."""
+    return web.json_response({"freed": await asyncio.to_thread(prozesse.empty_program, str((await request.json()).get("name")))})
+
+
 def processor():
     if os.name == "nt":
         import winreg
@@ -615,7 +681,9 @@ def hardware():
         system = f"Windows {platform.release()}, Version {platform.version()}" if os.name == "nt" else f"{platform.freedesktop_os_release()['PRETTY_NAME']}, Kernel {platform.release()}"
     except (OSError, KeyError):
         system = platform.platform()
-    return {"gpus": nvidia("name", "memory.total", "driver_version"), "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
+    # PyTorch knows an AMD card too, but not its driver
+    gpus = nvidia("name", "memory.total", "driver_version") or [[torch.cuda.get_device_name(i), torch.cuda.get_device_properties(i).total_memory // 2**20, ""] for i in range(torch.cuda.device_count())]
+    return {"gpus": gpus, "cpu": cpu, "cores": [psutil.cpu_count(logical=False), psutil.cpu_count()], "ram": psutil.virtual_memory().total,
             "system": system, "comfy": COMFY, "python": platform.python_version(), "torch": torch.__version__.split("+")[0], "cuda": torch.version.cuda}
 
 
@@ -684,24 +752,37 @@ async def get_space(request):
 # start.ps1 starts it on this exit code.
 RESTART = 75
 report_thread = threading.excepthook
-errors = absturz.Errors(lambda: PromptServer.instance.last_node_id)
-logging.getLogger().addHandler(errors)
+
+
+def end(error):
+    try:
+        cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu") or [[f"{k} {v}" for k, v in (prozesse.card() or {}).items()]]
+        absturz.write(os.path.join(HOME, "absturz.txt"), error, PromptServer.instance.last_node_id, errors.last, cards)
+    except Exception as err:  # starting again matters more
+        print("absturz.txt:", err)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(RESTART)
 
 
 def end_without_worker(crash):
     report_thread(crash)
     if crash.thread and "prompt_worker" in crash.thread.name:
-        try:
-            cards = nvidia("name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "utilization.gpu")
-            absturz.write(os.path.join(HOME, "absturz.txt"), crash.exc_value, PromptServer.instance.last_node_id, errors.last, cards)
-        except Exception as err:  # starting again matters more
-            print("absturz.txt:", err)
-        sys.stdout.flush()
-        sys.stderr.flush()
-        os._exit(RESTART)
+        end(crash.exc_value)
+
+
+def end_without_card():
+    """If the driver error sticks, ComfyUI's next clean-up aborts the whole process, too hard for the hook above. So it ends here, in order."""
+    try:
+        torch.cuda.synchronize()
+    except RuntimeError as err:
+        end(err)
 
 
 threading.excepthook = end_without_worker
+errors = absturz.Errors(lambda: PromptServer.instance.last_node_id, end_without_card)
+logging.getLogger().addHandler(errors)
+logging.getLogger("asyncio").addFilter(absturz.matters)
 
 
 async def always_fresh(request, response):

@@ -12,14 +12,22 @@ import absturz
 
 
 def check():
+    def record(error, text="Exception in callback _ProactorBasePipeTransport._call_connection_lost()"):
+        return logging.LogRecord("asyncio", logging.ERROR, "", 0, text, (), error and (type(error), error, None))
+    assert [absturz.matters(x) for x in (record(ConnectionResetError()), record(ConnectionResetError(), "Exception in callback other()"), record(OSError()), record(None))] == [False, True, True, True]
     folder = tempfile.mkdtemp(prefix="mAIndory-test-")
-    errors, log = absturz.Errors(lambda: "prompt"), logging.getLogger("mAIndory-test")
+    checks = []
+    errors, log = absturz.Errors(lambda: "prompt", lambda: checks.append(len(errors.last))), logging.getLogger("mAIndory-test")
     log.propagate = False
     log.addHandler(errors)
     try:
         path = os.path.join(folder, "absturz.txt")
         log.error("Failed to validate prompt: Ein Geheimnis")
         log.error("Traceback (most recent call last):\nRuntimeError: CUDA error: unknown error")
+        log.error("Traceback (most recent call last):\nValueError: etwas anderes")
+        assert checks == [1], "only a driver error asks the card, after it was noted"
+        log.error("Traceback (most recent call last):\nRuntimeError: HIP error: unknown error")
+        assert checks == [1, 3], "the same with an AMD card"
         try:
             raise RuntimeError("das Ende" + "x" * 1000)
         except RuntimeError as err:

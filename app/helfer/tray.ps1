@@ -1,5 +1,5 @@
 ﻿# The icon next to the clock; helfer.py starts it and does the work. Exit code 0 ends the helper too.
-param([int]$Port)
+param([int]$Port, [int]$Owner)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
@@ -45,6 +45,7 @@ $icon.Visible = $true
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 3000
 $timer.add_Tick({
+  if (-not (Get-Process -Id $Owner -ErrorAction SilentlyContinue)) { [Windows.Forms.Application]::Exit(); return } # it ended, the next one brings its own icon
   try { Show-State (Invoke-RestMethod "http://127.0.0.1:$Port/status" -TimeoutSec 2); $script:misses = 0 }
   catch { if (++$script:misses -ge 5) { [Windows.Forms.Application]::Exit() } } # the helper is gone
 })
