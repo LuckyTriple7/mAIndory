@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.123.0.0] - 2027-01-02
+### Tools
+- Neu: **Ähnlichkeit** in **Profilbild aus Selfie** (Krea 2): links kommt der Stil stärker durch, rechts bleibt das Bild näher am Foto.
+- Behoben: **Profilbild aus Selfie** hielt sich mit Krea 2 zu eng an das Foto, der Stil kam kaum an. Text und Werte sind jetzt auf den Stilwechsel ausgelegt.
+
 ## [0.122.1.0] - 2027-01-02
 ### Tools
 - Geändert: Die Werkzeuge stehen jetzt in drei Gruppen: **Mit KI ändern**, **Ohne KI** und **Bild prüfen**.

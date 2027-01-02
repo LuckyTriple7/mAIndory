@@ -318,6 +318,7 @@ summary .explain { margin: -4px 0 -4px 4px; }
 #faceLooks button:last-child { --raised: light-dark(#f4d0cb, #57302b); } /* resets instead of choosing */
 #faceSwitches button:nth-child(2) { --raised: light-dark(#cbdff6, #26425f); } /* has a LoRA of its own */
 #faceInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
+#avatarLike { accent-color: var(--accent); }
 #toolGo, #toolKeep { margin-top: 16px; }
 #toolFound { max-width: 640px; }
 #toolFacts { margin-top: 16px; }
@@ -1227,11 +1228,13 @@ document.getElementById("splash").focus();
   </div>
   <div class="tool" data-tool="avatar">
     <div><label for="avatarStyle">Stil</label>
-    <select id="avatarStyle" autocomplete="off"></select></div>
+    <select id="avatarStyle" autocomplete="off"><option value="a 3D animated movie character, a stylized computer-animated cartoon figure with large expressive eyes, simplified rounded features, smooth skin without pores and sculpted hair">3D-Animationsfilm</option><option value="a comic book drawing with bold ink outlines, flat colors and halftone dots">Comic</option><option value="a high-quality anime illustration with clean line art, cel shading and vivid colors">Anime</option><option value="an oil painting on canvas with visible brush strokes and rich colors">Ölgemälde</option><option value="a watercolor painting with soft washes of color and visible paper texture">Aquarell</option><option value="a graphite pencil drawing on white paper with fine hatching and no color">Bleistiftzeichnung</option><option value="pixel art with a limited color palette and crisp square pixels">Pixelgrafik</option></select></div>
     <div><label for="avatarGround">Hintergrund</label>
     <select id="avatarGround" autocomplete="off"><option value="Replace the background with a plain white one.">Weiß</option><option value="Replace the background with a plain light gray one.">Hellgrau</option><option value="Replace the background with a plain light blue one.">Hellblau</option><option value="Replace the background with a plain dark blue one.">Dunkelblau</option><option value="Replace the background with a plain warm yellow one.">Gelb</option><option value="Keep the background of the photo, in the same style.">Wie im Foto</option></select></div>
     <div><label for="avatarShape">Form</label>
     <select id="avatarShape" autocomplete="off"><option value="ring">Rund mit Ring</option><option value="round">Rund</option><option value="">Quadratisch</option></select></div>
+    <div id="avatarLikeBox"><label for="avatarLike">Ähnlichkeit: <output id="avatarLikeSaid"></output></label>
+    <input type="range" id="avatarLike" min="0.5" max="4" step="0.25" value="1" autocomplete="off" title="Links kommt der Stil stärker durch, rechts bleibt es näher am Foto. Empfohlen: 1. Doppelklick stellt den Regler zurück"></div>
     <div><label for="avatarCount">Varianten</label>
     <select id="avatarCount" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
     <div><label for="avatarModel">Modell</label>
@@ -1886,7 +1889,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.122.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.123.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10773,7 +10776,15 @@ $("faceArea").onchange = () => { faceArea = $("faceArea").value; };
 for (const id of ["faceModel", "avatarModel"]) $(id).onchange = () => { localStorage[id] = $(id).value; showFace(); };
 const faceChanges = () => [...[...$("faceSwitches").children].filter(x => x.ariaPressed === "true").map(x => FACE_SWITCHES[x.textContent]), ...faceFields.map(x => x.value).filter(Boolean)];
 const faceField = label => faceFields[Object.keys(FACE_FIELDS).indexOf(label)].value;
+function showAvatar() {
+  $("avatarLikeBox").hidden = kindOf(familyOf($("avatarModel").value)) !== "krea2"; // the others have no such value
+  $("avatarLikeSaid").value = $("avatarLike").valueAsNumber.toLocaleString(LOCALE);
+}
+$("avatarLike").oninput = showAvatar;
+$("avatarLike").ondblclick = () => { $("avatarLike").value = 1; showAvatar(); };
+$("toolForm").addEventListener("reset", () => setTimeout(showAvatar)); // the values change after the event
 function showFace() {
+  showAvatar();
   const everywhere = !!(faceField(t("Licht")) || faceField(t("Hintergrund")));
   $("faceArea").disabled = everywhere || !canFindFace;
   $("faceArea").value = $("faceArea").disabled ? "whole" : faceArea;
@@ -10864,8 +10875,6 @@ async function faceFiles(files, info, job) {
     return variantsOf(file, part, photo, count, say, job, () => faceGraph(text, photo, model, place, skin), madeName);
   }, { compare: true });
 }
-// The styles of the form that do not look like a photo
-$("avatarStyle").append(...[...$("style").options].filter(o => o.value && !/photo|film still/.test(o.value)).map(o => Object.assign(new Option(o.text, o.value), { defaultSelected: o.value.startsWith("3D") })));
 // A square picture as a circle, outside of it transparent
 async function roundOff(blob, ring) {
   const picture = await createImageBitmap(blob), size = picture.width, c = Object.assign(document.createElement("canvas"), { width: size, height: size }), pen = c.getContext("2d");
@@ -10877,9 +10886,10 @@ async function roundOff(blob, ring) {
   return withTexts(await new Promise(r => c.toBlob(r, "image/png")), blob);
 }
 async function avatarFiles(files, info, job) {
-  const style = $("avatarStyle").value, ground = $("avatarGround").value, shape = $("avatarShape").value, model = $("avatarModel").value, count = Number($("avatarCount").value);
+  const style = $("avatarStyle").value, ground = $("avatarGround").value, shape = $("avatarShape").value, model = $("avatarModel").value, count = Number($("avatarCount").value), like = $("avatarLike").valueAsNumber;
   if (!model) throw new Error(t("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX."));
-  const text = `Turn this photo into a profile picture of the same person. ${ground} Change the style of the whole picture to: ${style}. The person stays clearly recognizable: keep the face shape, hairstyle, hair color, eye color, skin tone, facial hair, glasses, age, expression and clothes. Only this one person, head and shoulders, no text, no frame.`;
+  // Short like the examples of the author of the edit LoRA: with a long list of what to keep it stayed a photo
+  const text = `Turn this into ${style}, keeping the person recognizable, with the same glasses if there are any. ${ground}`;
   job.each = count;
   job.count *= count;
   await keepEach(files, info, job, async file => {
@@ -10894,7 +10904,16 @@ async function avatarFiles(files, info, job) {
     }
     crops.set(part, aroundHead(head, shown));
     const photo = await upload(part, 1, "werkzeug2.png");
-    return variantsOf(file, part, photo, count, say, job, () => ({ ...faceGraph(text, photo, model), save: n("PreviewImage", { images: ["decode", 0] }) }), async url => {
+    return variantsOf(file, part, photo, count, say, job, () => {
+      const g = faceGraph(text, photo, model);
+      g.save = n("PreviewImage", { images: ["decode", 0] });
+      // The values for small changes hold on to the photo. Its author: a lower boost loosens, 512 follows the text more
+      if (g.edit.class_type === "Krea2EditModelPatch") {
+        g.edit.inputs.ref_boost = like;
+        for (const x of [g.prompt, g.negative]) if (x) x.inputs.grounding_px = 512;
+      }
+      return g;
+    }, async url => {
       const r = await fetch(url);
       if (!r.ok) throw new Error(t("Das fertige Bild konnte nicht gelesen werden."));
       const blob = await r.blob();

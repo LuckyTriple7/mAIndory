@@ -937,6 +937,8 @@ const EN = {
   "Macht aus einem Selfie ein gezeichnetes Profilbild, auf Wunsch rund": "Turns a selfie into a drawn profile picture, round if you like",
   "Profilbild erstellen": "Create profile picture",
   "Form": "Shape",
+  "Ähnlichkeit:": "Similarity:",
+  "Links kommt der Stil stärker durch, rechts bleibt es näher am Foto. Empfohlen: 1. Doppelklick stellt den Regler zurück": "Left brings out the style more, right stays closer to the photo. Recommended: 1. A double-click resets the slider",
   "Rund mit Ring": "Round with ring",
   "Quadratisch": "Square",
   "Dunkelblau": "Dark blue",

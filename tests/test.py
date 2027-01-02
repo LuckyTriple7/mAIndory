@@ -4490,7 +4490,7 @@ def test_profilbild():
         page.keyboard.press("Alt+Digit5")
         page.click("#toolChoice [data-tool=avatar]")
         styles = page.evaluate("[...$('avatarStyle').options].map(o => o.text)")
-        assert styles == ["Ölgemälde", "Aquarell", "Bleistiftzeichnung", "Anime", "Comic", "3D-Animationsfilm", "Pixelgrafik"], "nothing that looks like a photo"
+        assert styles == ["3D-Animationsfilm", "Comic", "Anime", "Ölgemälde", "Aquarell", "Bleistiftzeichnung", "Pixelgrafik"], "nothing that looks like a photo"
         assert page.evaluate("$('avatarStyle').selectedOptions[0].text") == "3D-Animationsfilm"
         page.set_input_files("#toolFiles", file("selfie.png", png(1200, 900)))
         page.wait_for_function("name => [...$('avatarModel').options].find(o => o.value === name)?.disabled", arg=REBUILT)
@@ -4500,10 +4500,21 @@ def test_profilbild():
         search, g, other = go()
         text = g["prompt"]["inputs"]["prompt"]
         assert search["photo"]["inputs"]["image"] == "werkzeug.png" and g["photo"]["inputs"]["image"] == "werkzeug2.png"
-        assert "3D animated film style" in text and "plain white" in text and "realistic" not in text, text
-        assert g["lora"]["inputs"]["lora_name"] == "krea2_general_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 4
+        assert text.startswith("Turn this into a 3D animated movie character") and "plain white" in text and "realistic" not in text, text
+        assert g["lora"]["inputs"]["lora_name"] == "krea2_general_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 1 and g["prompt"]["inputs"]["grounding_px"] == 512
         assert g["latent"]["inputs"]["width"] == g["latent"]["inputs"]["height"] == 1024 and g["sample"]["inputs"]["seed"] != other["sample"]["inputs"]["seed"]
         assert page.is_visible("#toolPicks") and page.is_hidden("#toolBefore") and all(x.startswith("profilbild_") for x in k.pictures)
+
+        # Krea 2 only: how much of the photo stays
+        page.select_option("#avatarCount", "1")
+        page.locator("#avatarLike").fill("2.5")
+        assert k.text("#avatarLikeSaid") == "2,5" and go()[-1]["edit"]["inputs"]["ref_boost"] == 2.5
+        page.locator("#avatarLike").dblclick()
+        assert k.value("#avatarLike") == "1" and k.text("#avatarLikeSaid") == "1"
+        page.select_option("#avatarModel", FLUX)
+        assert page.is_hidden("#avatarLikeBox") and go()[-1]["edit"]["class_type"] == "ReferenceLatent"
+        page.select_option("#avatarModel", KREA)
+        assert page.is_visible("#avatarLikeBox")
 
         # Outside the circle nothing, at its edge the ring, inside the picture
         page.select_option("#avatarCount", "1")
