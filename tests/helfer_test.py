@@ -1,5 +1,5 @@
 """The helper with the real start.ps1 and a stand-in for ComfyUI, in a folder and on ports of its own. Called by test.py."""
-import functools
+import ctypes
 import http.client
 import json
 import shutil
@@ -56,6 +56,17 @@ def until(wanted, seconds=60):
         time.sleep(.3)
 
 
+def shown(window):
+    """Whether the console of this start.ps1 can be seen."""
+    user, at, owner = ctypes.windll.user32, None, ctypes.c_ulong()
+    user.FindWindowExW.restype, user.FindWindowExW.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p]
+    while at := user.FindWindowExW(None, at, "ConsoleWindowClass", "mAIndory program (keep open)"):
+        user.GetWindowThreadProcessId(ctypes.c_void_p(at), ctypes.byref(owner))
+        if owner.value == window.pid:
+            return bool(user.IsWindowVisible(ctypes.c_void_p(at)))
+    raise AssertionError("no text window")
+
+
 def check():
     w = helfer.Watch()
     for now, answer, program, window, state in [
@@ -64,13 +75,10 @@ def check():
             (240, "", 8, True, "starting"), (250, "", 0, True, "starting"), (266, "", 0, True, "failed"), (270, "", 0, False, "off")]:
         assert w.judge(answer, program, window, now) == state, (now, state)
 
-    folder = Path(tempfile.mkdtemp(prefix="mAIndory-test-")).resolve()
+    folder = Path(tempfile.mkdtemp(prefix="mAIndory test-")).resolve()
     helfer.HOME, helfer.PORT, helfer.PAGE = folder, free_port(), free_port()
     server = helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    # Invisible, otherwise the text windows pop up and a key pressed in one of them ends it
-    popen = subprocess.Popen
-    subprocess.Popen = functools.partial(popen, startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE))
     try:
         try:
             helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
@@ -128,7 +136,7 @@ def check():
         finally:
             helfer.run = real
         programs, windows = helfer.find()
-        assert len(programs) == len(windows) == 1
+        assert len(programs) == len(windows) == 1 and not shown(windows[0]), "it runs hidden"
         (folder / "gesperrt").touch()
         until("locked")
         (folder / "haengt").touch()
@@ -140,6 +148,7 @@ def check():
         (folder / "mAIndory.ini").write_text("Modelle=C:\\gibt es nicht\n", encoding="utf-8-sig")
         ask("POST", "/start")
         until("failed")
+        assert shown(helfer.find()[1][0]), "the reason must be seen"
         (folder / "haengt").unlink()
         (folder / "mAIndory.ini").unlink()
         ask("POST", "/start")
@@ -161,7 +170,6 @@ def check():
         finally:
             subprocess.run, time.sleep = real
     finally:
-        subprocess.Popen = popen
         helfer.end()
         server.shutdown()
         shutil.rmtree(folder, ignore_errors=True)

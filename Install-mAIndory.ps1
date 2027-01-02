@@ -32,7 +32,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.118.0.1'
+$version = '0.119.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -109,12 +109,13 @@ function Expand-7z([string]$archive, [string]$folder) {
   if ($LASTEXITCODE) { throw "ComfyUI could not be unpacked. Install 7-Zip (winget install 7zip.7zip) and start the installer again." }
 }
 
-function New-Link([string]$path, [string]$program, [string]$arguments) {
+function New-Link([string]$path, [string]$program, [string]$arguments, [int]$style = 1) {
   $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
   $link.TargetPath = $program
   $link.Arguments = $arguments
   $link.WorkingDirectory = $Target
   $link.IconLocation = "$Target\mAIndory.ico,0"
+  $link.WindowStyle = $style
   $link.Save()
 }
 
@@ -279,12 +280,12 @@ function Install-mAIndory {
   Copy-Item "$PSScriptRoot\app\helfer\*.*" "$Target\helfer" -Force
   New-Link "$Target\mAIndory Helfer.lnk" "$Target\python_embeded\pythonw.exe" "-I `"$Target\helfer\helfer.py`"" # opens no text window
   if (-not $NoShortcut) {
-    New-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk') "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`""
+    New-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk') "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`"" 7 # minimized, as it goes on in a hidden window
   }
   Write-Host "`nDone." -ForegroundColor Green
   Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start it with the icon "mAIndory" on the desktop.' }) The first picture takes longer because the models are loaded."
   Write-Host "The folders for pictures and models are in $ini and can be changed there."
-  if ($hasComfy) { Write-Host 'If mAIndory was running, close its text window and start it again.' }
+  if ($hasComfy) { Write-Host 'If mAIndory was running, close it and start it again. Also end the helper in the menu of its icon next to the clock, it starts again together with mAIndory.' }
 }
 
 try { Install-mAIndory } catch { Write-Host "`nError: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }

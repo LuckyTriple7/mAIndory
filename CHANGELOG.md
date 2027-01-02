@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.119.0.0] - 2027-01-02
+### Start
+- Neu: Das dunkle Textfenster bleibt unsichtbar. Beim Start erscheint stattdessen kurz ein kleines Fenster „mAIndory is starting“. Scheitert der Start, kommt das Textfenster von selbst.
+### Helfer
+- Neu: **Textfenster anzeigen** im Menü neben der Uhr zeigt und versteckt es.
+- Geändert: Der Helfer startet zusammen mit mAIndory.
+
 ## [0.118.0.1] - 2027-01-02
 ### Helfer
 - Behoben: Im Textfenster erscheint nicht mehr die Warnung, dass `/queue` ohne `/api` aufgerufen wird.

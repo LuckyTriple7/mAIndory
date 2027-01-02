@@ -1602,7 +1602,7 @@ document.getElementById("splash").focus();
   <p id="figureTagInfo" role="status"></p>
   <h3>mAIndory schließen</h3>
   <label class="check"><input type="checkbox" id="askClose" autocomplete="off"> Vorher nachfragen</label>
-  <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
+  <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm im Hintergrund mit beenden</label>
   <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
   <p id="closeInfo" role="status"></p>
   <div id="privateBox" hidden><h3>Privates</h3><p>Private Ordner, LoRAs, Modelle und Presets sind ausgeblendet. Verschieben, umbenennen und löschen lassen sich Ordner mit privaten Unterordnern erst wieder, wenn sie eingeblendet sind.</p></div>
@@ -1852,7 +1852,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.118.0.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.119.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2126,7 +2126,7 @@ $("restart").onclick = async () => {
       if (await fetch("/api/mAIndory/settings").then(r => r.ok || r.status === 423, () => false)) { reloading = true; return location.reload(); } // 423: asks for the password
       await sleep(1000);
     }
-    throw new Error(t("mAIndory ist nicht wieder da. Schau in das dunkle Textfenster."));
+    throw new Error(t("mAIndory ist nicht wieder da. Schau in das Textfenster: Rechtsklick auf das Symbol neben der Uhr, „Textfenster anzeigen“."));
   } catch (err) { info.textContent = err.message; }
   for (const x of buttons) x.disabled = false;
 };
@@ -2223,7 +2223,7 @@ $("updateCheck").onclick = async () => {
         : newer(newest.comfy, comfy) ? line(t`ComfyUI ${newest.comfy} ist da. Nötig ist das nur, wenn dir etwas fehlt, denn mAIndory ist damit vielleicht noch nicht getestet.`, t("Was ist neu?"), "https://github.com/Comfy-Org/ComfyUI/releases/latest")
         : line(t("ComfyUI ist aktuell.")));
   } catch {
-    $("updateInfo").replaceChildren(line(t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken.")));
+    $("updateInfo").replaceChildren(line(t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol anklicken.")));
   }
   $("updateCheck").disabled = false;
 };
@@ -2251,7 +2251,7 @@ $("systemOpen").onclick = async () => {
     fill("driveList", drives.map(({ name, free, total }) => [name, t`${size(free)} frei von ${size(total)}`]));
     $("spaceInfo").textContent = "";
   } catch {
-    $("spaceInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken.");
+    $("spaceInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol anklicken.");
   }
 };
 $("systemClose").onclick = () => $("system").close();
@@ -2309,7 +2309,7 @@ async function openPrograms(by) {
       if (round !== usageRound) return;
       usage = found;
       showPrograms();
-    } catch { $("programsInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken."); }
+    } catch { $("programsInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol anklicken."); }
   }
 }
 $("programs").querySelector("thead").onclick = e => {
@@ -2961,7 +2961,7 @@ function showProgress(job, box = $("progress")) {
   // A hanging graphics driver reports nothing; large models may also need minutes, so this only informs
   if (silent >= 3) {
     bar.removeAttribute("value");
-    detail.textContent = t`Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte mAIndory neu.`;
+    detail.textContent = t`Seit ${silent} Minuten keine Rückmeldung. Schau in das Textfenster: Rechtsklick auf das Symbol neben der Uhr, „Textfenster anzeigen“. Steht dort ein Fehler, beende mAIndory und starte es neu.`;
     return;
   }
   if (!["sample", "big", "layout"].includes(p?.node) || !p.value) {
@@ -3011,7 +3011,7 @@ async function run(prompt, job = {}) {
   for (let missing = false;;) {
     await sleep(1500);
     const result = (await api("/api/history/" + prompt_id).catch(err => {
-      if (err.offline && !err.shut) err.message = t("Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich im dunklen Textfenster nichts, nimm das Desktop-Symbol. ") + TOO_BIG;
+      if (err.offline && !err.shut) err.message = t("Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich nichts, nimm das Desktop-Symbol. ") + TOO_BIG;
       throw err;
     }))[prompt_id];
     const out = result?.outputs?.save?.images?.[0];
@@ -3615,7 +3615,7 @@ $("takeSource").onclick = async () => {
   showSource();
   if (await saveLink()) $("linkInfo").textContent = t`Gespeichert: „${title}“`;
 };
-const RESTART_FIRST = t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.");
+const RESTART_FIRST = t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol starten.");
 // Status 0: the program does not answer
 async function askSource(name, model) {
   try {
@@ -7570,7 +7570,7 @@ async function removePictures(names) {
     if (status === 200) { gone.push(name); dropPicture(name); archived.delete(name); continue; }
     failed++;
     // 405 comes from a program that was started before this page could delete
-    reason = status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.")
+    reason = status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol starten.")
       : status === 404 ? t("Die Datei ist nicht mehr im Ordner.") : status ? t("Die Datei ließ sich nicht verschieben.") : t("Läuft das Programm noch?");
   }
   $("delete").disabled = $("deleteSelected").disabled = false;
@@ -8058,7 +8058,7 @@ $("trainForm").onsubmit = async e => {
   info.textContent = folder ? t`${pictures.length === 1 ? t("Ein Bild") : t`${pictures.length} Bilder`} mit Beschreibung gespeichert in ${folder}. Daneben liegt alles als ZIP-Datei, die du bei einem Trainingsdienst hochladen kannst.`
     : t("Nicht gespeichert. ") + (status === 400 ? t("Im Namen gehen nur Buchstaben, Ziffern, Leerzeichen, - und _.")
       : status === 404 ? t("Mindestens ein Bild ist nicht mehr im Ordner.")
-      : status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.")
+      : status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Textfenster schließen), dann das Desktop-Symbol starten.")
       : status === 409 ? t("Einen Ordner mit diesem Namen gibt es schon. Nimm einen anderen Namen.")
       : status ? t("Ein Bild ließ sich nicht lesen oder der Ordner nicht beschreiben.") : t("Läuft das Programm noch?"));
 };

@@ -133,7 +133,7 @@ def act(action):
             end()
         elif state in ("off", "failed"):
             end()  # the window of a failed start
-            subprocess.Popen([*POWERSHELL, str(HOME / "start.ps1"), "-NoPage"], cwd=HOME, creationflags=subprocess.CREATE_NEW_CONSOLE)
+            subprocess.Popen(["conhost.exe", *POWERSHELL, str(HOME / "start.ps1"), "-NoPage", "-Hidden"], cwd=HOME, startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE))
         look()
 
 

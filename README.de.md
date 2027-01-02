@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.118.0.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.119.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -114,7 +114,7 @@ Verschlüsselung=aus
 | `GemmaTurbo` | `an` oder `aus`: der Beschleuniger von ComfyUI für Gemma 4 im Chat. Damit ist mAIndory schon abgestürzt | `aus` |
 | `Verschlüsselung` | `an` oder `aus`, bitte über das Zahnrad ändern, siehe [Bilder verschlüsseln](#bilder-verschlüsseln-optional) | `aus` |
 
-- Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und mAIndory neu starten. Der Archivordner gilt sofort, wenn er im Zahnrad gespeichert wird.
+- Änderungen gelten ab dem nächsten Start: mAIndory beenden und neu starten. Der Archivordner gilt sofort, wenn er im Zahnrad gespeichert wird.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\mAIndory` gehen auch.
 - Im Zahnrad heißt der Modellordner **Zweiter Ordner für Modelle und LoRAs**. Bleibt das Feld leer, gilt nur `ComfyUI\models`. Einen neuen Ordner legt mAIndory beim Speichern samt allen Unterordnern an.
 - Vorhandene Dateien werden nicht von selbst verschoben. Modelle und LoRAs lassen sich in der [Übersicht](#benutzen) einzeln auslagern und zurückholen. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
@@ -161,7 +161,7 @@ Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
 ## Benutzen
 
-mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben, solange du mAIndory benutzt. Schließt du das mAIndory-Fenster mit dem X, fragt der Browser nach. Danach beendet sich das Programm nach etwa 10 Sekunden von selbst, und auch das Textfenster schließt sich. Ein Bild, das gerade entsteht, wird vorher noch fertig. Beides lässt sich im **Zahnrad** abschalten. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es dort von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
+mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das Programm dahinter läuft unsichtbar. Seine Meldungen stehen in einem Textfenster: Rechtsklick auf das Symbol neben der Uhr, dann **Textfenster anzeigen**. Schließ es nicht mit dem X, das beendet mAIndory. Ein zweiter Klick auf **Textfenster anzeigen** versteckt es wieder. Scheitert ein Start, erscheint es von selbst. Das Symbol gehört zum [Helfer](#helfer-zum-starten-und-beenden-optional), er startet zusammen mit mAIndory. Schließt du das mAIndory-Fenster mit dem X, fragt der Browser nach. Danach beendet sich das Programm nach etwa 10 Sekunden von selbst. Ein Bild, das gerade entsteht, wird vorher noch fertig. Beides lässt sich im **Zahnrad** abschalten. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
 
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Der Knopf zeigt dann, wie viele Bilder noch warten, zum Beispiel **Bild einreihen (7)**. Sind es mehrere Bilder, wechseln die Pfeiltasten ← und → zwischen ihnen, auch in der Großansicht. Gefällt das Ergebnis nicht, macht **Nochmal erstellen** unter dem Bild ein weiteres mit demselben Text. **In den Papierkorb** legt es weg.
 - **Warteliste:** Wartende Aufträge bleiben erhalten, auch wenn du die Seite neu lädst oder mAIndory schließt. Nach dem Neuladen geht es von selbst weiter, nach einem neuen Start oder einem Absturz mit **Weitermachen**. Ist mAIndory dann wieder gesperrt, fragt es direkt nach dem Passwort vom Start. Geht bei einem Auftrag etwas schief, bleibt er als **Nicht fertig** in der Liste, bis du ihn mit **Weitermachen** noch einmal versuchst oder mit **Entfernen** löschst. Die Liste liegt im Browser auf deinem Rechner. Sind deine Bilder verschlüsselt, ist sie es auch.
@@ -377,7 +377,7 @@ Der Helfer ist ein kleines Programm neben mAIndory, nur für Windows. Damit läs
 1. Im Installationsordner die Verknüpfung **mAIndory Helfer** doppelt anklicken. Neben der Uhr erscheint das Symbol von mAIndory, vielleicht erst nach einem Klick auf den kleinen Pfeil dort.
 2. Mit der rechten Maustaste auf das Symbol klicken. Ein Haken bei **Helfer mit Windows starten** startet ihn ab dann bei jeder Anmeldung.
 
-- **mAIndory öffnen** macht dasselbe wie das Desktop-Symbol, ein Doppelklick auf das Symbol auch. **Ohne Fenster starten** startet nur das Programm.
+- **mAIndory öffnen** macht dasselbe wie das Desktop-Symbol, ein Doppelklick auf das Symbol auch. **Ohne Fenster starten** startet nur das Programm. **Textfenster anzeigen** zeigt oder versteckt die Meldungen des Programms.
 - **mAIndory beenden** beendet das Programm sofort. Ein Bild, das gerade entsteht, geht verloren.
 - Dieselben Knöpfe gibt es im Browser unter `http://127.0.0.1:8189`. Auch diese Seite ist nur auf dem eigenen Rechner erreichbar.
 - Dort steht auch, wie es dem Rechner geht: Auslastung, Speicher, freier Platz, Strom und Akku, wann er einschläft und wann er zuletzt neu gestartet wurde. Nach „Schnellstart“ von Windows zählt Herunterfahren nicht als Neustart.
