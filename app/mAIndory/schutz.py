@@ -641,6 +641,15 @@ async def keep_upload(request):
     return web.json_response({"name": name, "subfolder": "", "type": "input"})
 
 
+def flush(name):
+    """ComfyUI leaves a saved list to Windows, which writes it later: after a blue screen it was full of zeros."""
+    try:
+        with open(os.path.join(folder_paths.get_user_directory(), "default", name), "r+b") as file:
+            os.fsync(file.fileno())
+    except OSError as err:  # it is saved, only not for certain yet
+        print("flush:", err)
+
+
 @web.middleware
 async def protect(request, handler):
     global opened
@@ -664,6 +673,8 @@ async def protect(request, handler):
             answer = await keep_upload(request)
     if answer is None:  # an answer without extras counts as false
         answer = await handler(request)
+    if request.method == "POST" and path.startswith("/userdata/") and answer.status == 200:
+        await asyncio.to_thread(flush, request.match_info["file"])
     # oauth2-proxy asks for gzip by itself and unpacks it before the slow part of the way; deflate it passes on
     if (path == "/mAIndory/heads" or path.startswith("/extensions/mAIndory/") and path.endswith((".html", ".js", ".json"))) and "gzip" in request.headers.get("Accept-Encoding", ""):
         answer.enable_compression(web.ContentCoding.deflate)

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.120.2.0] - 2027-01-02
+### Stabilität
+- Behoben: Stürzte Windows kurz nach dem Speichern ab, konnte eine Liste wie der Papierkorb unlesbar werden. Jetzt steht sie sofort sicher auf dem Laufwerk.
+
 ## [0.120.1.0] - 2027-01-02
 ### Helfer
 - Geändert: **Textfenster anzeigen** heißt jetzt **Protokoll anzeigen**.
