@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="mAIndory logo" width="420">
 
-Current version: **0.117.1.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Current version: **0.120.2.0**. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 Create pictures with AI on your own computer, without an account and without a cloud. For Windows, and as a test version for [Debian](#debian-test-version). mAIndory is a simple interface for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) in English and German. The installer sets everything up: ComfyUI, the image models, the page and a desktop icon.
 
@@ -55,13 +55,13 @@ STEPS
 5. Start Install.cmd with a double click. If Windows warns me about an unknown file, tell me what the warning means and how to continue ("More info", then "Run anyway").
 6. Go through the questions with me: the folder, then the optional models with y (yes) or n (no). The installer then shows the folders, the download size and the free space. Point me to the license links before I answer the last question.
 7. Wait until the window says "Done." This can take a long time.
-8. Start mAIndory with the desktop icon. The dark text window belongs to the program and must stay open.
+8. Start mAIndory with the desktop icon. The program runs invisibly; the icon next to the clock belongs to it.
 9. Make a first picture with me: write a short prompt and click "Create picture" ("Bild erstellen" in German). The first picture takes longer because the models are loaded.
 10. Show me how to update: download the new ZIP file, close mAIndory, start Install.cmd and enter the same folder. Pictures, models and settings stay.
 11. Explain the backup: my pictures are in the folder "Bilder". If I turn on encryption, I must write down the recovery key, because without it the pictures are lost on another PC.
 
 IF SOMETHING FAILS
-- Ask for the last lines of the dark text window first, then find the cause. Do not suggest random fixes or a reinstall.
+- Ask for the last lines of the log first (right-click the icon next to the clock, “Protokoll anzeigen”), then find the cause. Do not suggest random fixes or a reinstall.
 - A download stops: start Install.cmd again with the same folder.
 - "ComfyUI could not be unpacked": run "winget install 7zip.7zip", then start Install.cmd again.
 - A message about CUDA, HIP or the driver: update the driver of the graphics card.
@@ -78,7 +78,7 @@ When everything works, give me a short summary: folder, how to start, how to upd
 | Graphics card | NVIDIA with at least 8 GB of memory, driver 580 or newer. AMD as a [test version](#amd-graphics-cards-test-version) |
 | RAM | 32 GB recommended |
 | Free space | about 26 GB, about 65 GB with all models |
-| Internet | only for the installation (about 16 GB download) and for **Find source**, **Load from the model page**, **Find trigger words** and **Check for a new version** |
+| Internet | only for the installation (about 16 GB download) and for **Find source**, **Load from the model page**, **Find trigger words** and the search for a new version when the page is opened |
 
 ## Installation
 
@@ -100,7 +100,7 @@ Without questions, for example on drive D and with all models:
 ### AMD graphics cards (test version)
 
 > [!NOTE]
-> This has not been checked with a real AMD card yet. Feedback is welcome.
+> On an AMD card with 24 GB the installation and mAIndory worked. But a picture took about four times as long as on an NVIDIA RTX 5070 Laptop. Feedback is welcome.
 
 You need **Windows 11**, the latest AMD driver and ideally a Radeon from the RX 7000 series on with 16 GB of memory or more. Older cards are very slow or fail.
 
@@ -177,7 +177,7 @@ The names of the entries are German, and so are the values `an` (on) and `aus` (
 | `GemmaTurbo` | `an` or `aus`: the accelerator of ComfyUI for Gemma 4 in the chat. mAIndory has already crashed with it | `aus` |
 | `Verschlüsselung` | encryption, `an` or `aus`, please change it with the gear, see [Encrypting pictures](#encrypting-pictures-optional) | `aus` |
 
-- Changes apply from the next start: close the dark text window and start mAIndory again. The archive folder applies immediately when you save it in the settings.
+- Changes apply from the next start: end mAIndory and start it again. The archive folder applies immediately when you save it in the settings.
 - Folders need complete paths. Spaces and umlauts are allowed, quotation marks are not needed, and entries like `%USERPROFILE%\Pictures\mAIndory` work too.
 - In the settings the models folder is called **Second folder for models and LoRAs**. If the field stays empty, only `ComfyUI\models` is used. mAIndory creates a new folder with all subfolders when you save.
 - Existing files are not moved by themselves. You can move models and LoRAs out and bring them back one by one in the [overview](#using-maindory). “My pictures” only shows the folder that is set, so copy older pictures there yourself if you need them.
@@ -224,7 +224,7 @@ The “base” version needs other settings and is not supported.
 
 ## Using mAIndory
 
-mAIndory opens in its own window without an address bar (Chrome or Edge). The dark text window belongs to the program. It must stay open while you use mAIndory. If you close the mAIndory window with the X, the browser asks first. After that the program ends by itself after about 10 seconds, and the text window closes too. A picture that is being made is finished first. Both can be turned off in the settings (**gear**). If the program crashes because the memory of the graphics card is full, it restarts there by itself. The first picture takes longer because the models are loaded.
+mAIndory opens in its own window without an address bar (Chrome or Edge). The program behind it runs invisibly. Its messages are in the log: right-click the icon next to the clock, then **Protokoll anzeigen** (“show log”). Do not close this window with the X, that ends mAIndory. A second click on **Protokoll anzeigen** hides it again. If a start fails, it appears by itself. The icon belongs to the [helper](#helper-for-starting-and-ending-optional), which starts together with mAIndory. If you close the mAIndory window with the X, the browser asks first. After that the program ends by itself after about 10 seconds. A picture that is being made is finished first. Both can be turned off in the settings (**gear**). If the program crashes because the memory of the graphics card is full, it restarts by itself. The first picture takes longer because the models are loaded.
 
 - **Create a picture:** Enter a text and click **Create picture**. While a picture is being made you can queue more jobs. The button then shows how many pictures are still waiting. If there are several pictures, the arrow keys ← and → switch between them, also in the large view. If you do not like the result, **Create again** below the picture makes another one with the same text. **To the trash** puts it away.
 - **Waiting list:** Waiting jobs are kept, even if you reload the page or close mAIndory. After reloading they go on by themselves, after a new start or a crash with **Continue**. If mAIndory is locked again by then, it asks for the start password right there. If something goes wrong with a job, it stays in the list as **Not finished** until you try it again with **Continue** or delete it with **Remove**. The list is kept in the browser on your computer. If your pictures are encrypted, so is the list.
@@ -379,7 +379,7 @@ This costs money: 1000 steps cost about $3 (as of December 2026). The LoRA then 
 6. To try it out, choose **Krea 2**, tick the LoRA with strength 1 and create a picture without a template. If the pictures do not follow the prompt and always look like the training pictures, the LoRA was trained for too long. **Compare LoRA strengths** with, for example, `0.2 0.3 0.4 0.6 0.8` shows up to which strength the prompt is still followed.
 7. If that does not help either: drag the LoRA from the folder `loras` onto **LoRA umwandeln.cmd** once more and answer the question about the copy without text parts with `j` (yes). The copy is named like the LoRA with `-ohne-Text` (“without text”) added, the original stays. Text parts process the prompt. If they are trained too strongly, they drown it out. With one LoRA in a test, the prompt was followed again afterwards, but this is no guarantee. If the likeness suffers, use the original with a lower strength.
 
-Other Krea 2 LoRAs go into the folder `loras` without converting. You can also show their text parts and leave them out in a copy this way, if the file uses the names of ComfyUI. If the text window says “lora key not loaded”, the file does not fit the model.
+Other Krea 2 LoRAs go into the folder `loras` without converting. You can also show their text parts and leave them out in a copy this way, if the file uses the names of ComfyUI. If the log says “lora key not loaded”, the file does not fit the model.
 
 ### Editing countries, features and scenes yourself (optional)
 
@@ -440,7 +440,7 @@ The helper is a small program next to mAIndory, for Windows only. It lets you st
 1. Double-click the shortcut **mAIndory Helfer** in the installation folder. The icon of mAIndory appears next to the clock, perhaps only after a click on the small arrow there.
 2. Right-click the icon. A tick at **Helfer mit Windows starten** (“start helper with Windows”) starts it at every sign-in from then on.
 
-- **mAIndory öffnen** (“open”) does the same as the desktop icon, and so does a double click on the icon. **Ohne Fenster starten** (“start without a window”) only starts the program.
+- **mAIndory öffnen** (“open”) does the same as the desktop icon, and so does a double click on the icon. **Ohne Fenster starten** (“start without a window”) only starts the program. **Protokoll anzeigen** (“show log”) shows or hides the messages of the program.
 - **mAIndory beenden** (“quit”) ends the program immediately. A picture that is being made is lost.
 - The browser shows the same buttons at `http://127.0.0.1:8189`. This page, too, can only be reached on your own computer.
 - It also shows how the computer is doing: load, memory, free space, power and battery, when it goes to sleep and when it was last restarted. With “fast startup” of Windows, shutting down does not count as a restart.
@@ -455,8 +455,8 @@ For uploaded photos, LoRAs, Rebalance and modified models are locked, because th
 
 ## Updating and removing
 
-- **Check for a new version:** The button in the help (question mark at the top right) asks GitHub for new versions of mAIndory and ComfyUI. mAIndory does not search by itself, and nothing is installed.
-- **Update:** Download the new version, close mAIndory, start `Install.cmd` and enter the same folder. If the helper is running, end it afterwards and start it again. Pictures, models, lists, favorites, `mAIndory.ini`, the key and your own lists are kept.
+- **Check for a new version:** The button in the help (question mark at the top right) asks GitHub for new versions of mAIndory and ComfyUI. This also happens by itself when the page is opened. Nothing about you or your pictures is sent. If there is a new mAIndory, **New version** appears at the top.
+- **Update:** On Windows click **New version**, then **Install now**. mAIndory downloads the new version, installs it and restarts. ComfyUI and the models stay as they are. It also works by hand: download the new version, close mAIndory, start `Install.cmd` and enter the same folder. Pictures, models, lists, favorites, `mAIndory.ini`, the key and your own lists are kept.
 - **Existing ComfyUI:** If you enter the folder of a portable ComfyUI installation (with `ComfyUI` and `python_embeded` in it), the installer goes on using it. ComfyUI 0.50.0 is tested.
 - **Remove:** First decrypt encrypted pictures in the settings. Untick **Helfer mit Windows starten** and end the helper, if you use it. Save your own pictures from `Bilder`, then delete the installation folder and the desktop icon, and your own folder for models or pictures, if you set one. The installer creates nothing else.
 

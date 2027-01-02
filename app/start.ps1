@@ -1,5 +1,8 @@
 # Opens the simple image page; starts ComfyUI first if it is not running. ASCII only (PowerShell 5.1).
-param([switch]$NoPage) # the helper starts it without a window of the page
+param([switch]$NoPage, [switch]$Hidden) # NoPage: the helper starts it without a window of the page
+# The text window frightens people, and closing it ends mAIndory. So it goes on in a hidden one, which the helper can show; conhost, as Windows Terminal cannot be hidden
+function Start-Hidden([bool]$quiet) { Start-Process conhost.exe -WindowStyle Hidden -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Hidden$(if ($quiet) { ' -NoPage' })" }
+if (-not $Hidden) { Start-Hidden $NoPage; exit }
 $Host.UI.RawUI.WindowTitle = 'mAIndory program (keep open)'
 $url = 'http://127.0.0.1:8188/extensions/mAIndory/index.html'
 # the version suffix avoids a stale cached page
@@ -8,7 +11,24 @@ function Test-Page { try { (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 
 Add-Type -Namespace KI -Name Win -MemberDefinition @"
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
 "@
+# Without the text window something has to tell that the click worked
+if (-not $NoPage) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $splash = New-Object Windows.Forms.Form -Property @{ Text = 'mAIndory'; ControlBox = $false; FormBorderStyle = 'FixedDialog'; StartPosition = 'CenterScreen'; AutoSize = $true; AutoSizeMode = 'GrowAndShrink'; TopMost = $true
+    Padding = New-Object Windows.Forms.Padding 24; Icon = New-Object Drawing.Icon "$PSScriptRoot\mAIndory.ico" }
+  $splash.Controls.Add((New-Object Windows.Forms.Label -Property @{ Text = 'mAIndory is starting. This can take half a minute.'; AutoSize = $true; Dock = 'Fill'; Font = New-Object Drawing.Font 'Segoe UI', 12 }))
+  $splash.Show(); $splash.TopMost = $false # in front, but it does not stay there
+  [Windows.Forms.Application]::DoEvents()
+}
+# An error must be seen
+function Show-Reason {
+  if ($splash) { $splash.Close() }
+  $window = [KI.Win]::GetConsoleWindow()
+  [void][KI.Win]::ShowWindow($window, 1); [void][KI.Win]::SetForegroundWindow($window)
+}
 function Get-PageWindow {
   $w = [IntPtr]::Zero
   while (($w = [KI.Win]::FindWindowEx([IntPtr]::Zero, $w, 'Chrome_WidgetWin_1', 'mAIndory')) -ne [IntPtr]::Zero) { $w }
@@ -26,6 +46,8 @@ function Open-Page {
     Start-Sleep -Milliseconds 200
   }
 }
+# Its icon next to the clock shows the text window; a second one ends by itself
+if (-not $NoPage -and (Test-Path -LiteralPath "$PSScriptRoot\mAIndory Helfer.lnk")) { Start-Process "$PSScriptRoot\mAIndory Helfer.lnk" }
 if (Test-Page) { if (-not $NoPage) { Open-Page }; exit }
 Write-Host 'mAIndory is starting, please wait about half a minute ...'
 Write-Host 'Keep this window open. It closes by itself as soon as you close mAIndory.' -ForegroundColor Yellow
@@ -63,6 +85,7 @@ while ($true) {
     }
   } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
+    Show-Reason
     Read-Host 'Press Enter to close'
     exit 1
   }
@@ -74,15 +97,17 @@ while ($true) {
     if ($p.HasExited -or (Get-Date) -gt $end) {
       Write-Host 'The start failed, see the messages above.' -ForegroundColor Red
       if (-not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
+      Show-Reason
       Read-Host 'Press Enter to close'
       exit 1
     }
+    if ($splash) { [Windows.Forms.Application]::DoEvents() }
     Start-Sleep 1
   }
   Write-Host 'Ready.' -ForegroundColor Green
-  if (-not $opened) { Open-Page; $opened = $true }
+  if (-not $opened) { Open-Page; $splash.Close(); $opened = $true }
   $p.WaitForExit()
-  if ($p.ExitCode -eq 76) { Write-Host 'mAIndory is restarting ...'; continue } # the restart button of the page
+  if ($p.ExitCode -eq 76) { Start-Hidden $true; exit } # the restart button of the page; anew, as an update may have replaced this file
   # 75 comes from mAIndory/__init__.py; the page is still open and works again after the restart
   if ($p.ExitCode -ne 75) { break }
   Write-Host 'mAIndory has crashed, mostly because the memory of the graphics card was not enough. It is restarting now ...' -ForegroundColor Yellow
@@ -90,5 +115,6 @@ while ($true) {
 if ($p.ExitCode) {
   # Otherwise the window would close together with the error message
   Write-Host 'mAIndory ended unexpectedly, see the messages above.' -ForegroundColor Red
+  Show-Reason
   Read-Host 'Press Enter to close'
 }

@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.117.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.120.2.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -19,7 +19,7 @@ Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer. AMD als [Testfassung](#amd-grafikkarten-testfassung) |
 | Arbeitsspeicher | 32 GB empfohlen |
 | Freier Platz | etwa 26 GB, mit allen Modellen etwa 65 GB |
-| Internet | nur für die Installation (etwa 16 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und **Nach neuer Version suchen** |
+| Internet | nur für die Installation (etwa 16 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und die Suche nach einer neuen Version beim Öffnen der Seite |
 
 ## Installation
 
@@ -39,7 +39,7 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 ### AMD-Grafikkarten (Testfassung)
 
 > [!NOTE]
-> Mit einer echten AMD-Karte ist das noch nicht geprüft. Rückmeldungen sind willkommen.
+> Auf einer AMD-Karte mit 24 GB liefen Installation und mAIndory. Ein Bild dauerte aber etwa viermal so lange wie auf einer NVIDIA RTX 5070 Laptop. Rückmeldungen sind willkommen.
 
 Nötig sind **Windows 11**, der neueste AMD-Treiber und am besten eine Radeon ab der Reihe RX 7000 mit 16 GB Speicher oder mehr. Ältere Karten sind sehr langsam oder brechen ab.
 
@@ -114,7 +114,7 @@ Verschlüsselung=aus
 | `GemmaTurbo` | `an` oder `aus`: der Beschleuniger von ComfyUI für Gemma 4 im Chat. Damit ist mAIndory schon abgestürzt | `aus` |
 | `Verschlüsselung` | `an` oder `aus`, bitte über das Zahnrad ändern, siehe [Bilder verschlüsseln](#bilder-verschlüsseln-optional) | `aus` |
 
-- Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und mAIndory neu starten. Der Archivordner gilt sofort, wenn er im Zahnrad gespeichert wird.
+- Änderungen gelten ab dem nächsten Start: mAIndory beenden und neu starten. Der Archivordner gilt sofort, wenn er im Zahnrad gespeichert wird.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\mAIndory` gehen auch.
 - Im Zahnrad heißt der Modellordner **Zweiter Ordner für Modelle und LoRAs**. Bleibt das Feld leer, gilt nur `ComfyUI\models`. Einen neuen Ordner legt mAIndory beim Speichern samt allen Unterordnern an.
 - Vorhandene Dateien werden nicht von selbst verschoben. Modelle und LoRAs lassen sich in der [Übersicht](#benutzen) einzeln auslagern und zurückholen. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
@@ -161,7 +161,7 @@ Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
 ## Benutzen
 
-mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben, solange du mAIndory benutzt. Schließt du das mAIndory-Fenster mit dem X, fragt der Browser nach. Danach beendet sich das Programm nach etwa 10 Sekunden von selbst, und auch das Textfenster schließt sich. Ein Bild, das gerade entsteht, wird vorher noch fertig. Beides lässt sich im **Zahnrad** abschalten. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es dort von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
+mAIndory öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das Programm dahinter läuft unsichtbar. Seine Meldungen stehen im Protokoll: Rechtsklick auf das Symbol neben der Uhr, dann **Protokoll anzeigen**. Schließ dieses Fenster nicht mit dem X, das beendet mAIndory. Ein zweiter Klick auf **Protokoll anzeigen** versteckt es wieder. Scheitert ein Start, erscheint es von selbst. Das Symbol gehört zum [Helfer](#helfer-zum-starten-und-beenden-optional), er startet zusammen mit mAIndory. Schließt du das mAIndory-Fenster mit dem X, fragt der Browser nach. Danach beendet sich das Programm nach etwa 10 Sekunden von selbst. Ein Bild, das gerade entsteht, wird vorher noch fertig. Beides lässt sich im **Zahnrad** abschalten. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
 
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Der Knopf zeigt dann, wie viele Bilder noch warten, zum Beispiel **Bild einreihen (7)**. Sind es mehrere Bilder, wechseln die Pfeiltasten ← und → zwischen ihnen, auch in der Großansicht. Gefällt das Ergebnis nicht, macht **Nochmal erstellen** unter dem Bild ein weiteres mit demselben Text. **In den Papierkorb** legt es weg.
 - **Warteliste:** Wartende Aufträge bleiben erhalten, auch wenn du die Seite neu lädst oder mAIndory schließt. Nach dem Neuladen geht es von selbst weiter, nach einem neuen Start oder einem Absturz mit **Weitermachen**. Ist mAIndory dann wieder gesperrt, fragt es direkt nach dem Passwort vom Start. Geht bei einem Auftrag etwas schief, bleibt er als **Nicht fertig** in der Liste, bis du ihn mit **Weitermachen** noch einmal versuchst oder mit **Entfernen** löschst. Die Liste liegt im Browser auf deinem Rechner. Sind deine Bilder verschlüsselt, ist sie es auch.
@@ -316,7 +316,7 @@ Kostenpflichtig: 1000 Schritte kosten etwa 3 $ (Stand Dezember 2026). Die LoRA f
 6. Zum Ausprobieren **Krea 2** wählen, die LoRA mit Stärke 1 ankreuzen und ohne Vorlage ein Bild erstellen. Beachten die Bilder den Prompt nicht und sehen immer aus wie die Trainingsbilder, ist die LoRA zu lange trainiert. Mit **LoRA-Stärken vergleichen** und zum Beispiel `0,2 0,3 0,4 0,6 0,8` zeigt sich, bis zu welcher Stärke der Prompt noch beachtet wird.
 7. Hilft auch das nicht: Die LoRA aus dem Ordner `loras` noch einmal auf **LoRA umwandeln.cmd** ziehen und die Frage nach der Kopie ohne Textteile mit `j` beantworten. Die Kopie heißt wie die LoRA mit dem Zusatz `-ohne-Text`, das Original bleibt. Textteile verarbeiten den Prompt. Sind sie zu stark trainiert, übertönen sie ihn. Bei einer LoRA im Test wurde der Prompt danach wieder beachtet, eine Garantie ist es nicht. Leidet die Ähnlichkeit, das Original mit geringerer Stärke nehmen.
 
-Andere Krea-2-LoRAs gehören ohne Umwandeln in den Ordner `loras`. Auch ihre Textteile lassen sich so anzeigen und in einer Kopie weglassen, wenn die Datei die Namen von ComfyUI benutzt. Meldet das Textfenster „lora key not loaded“, passt die Datei nicht zum Modell.
+Andere Krea-2-LoRAs gehören ohne Umwandeln in den Ordner `loras`. Auch ihre Textteile lassen sich so anzeigen und in einer Kopie weglassen, wenn die Datei die Namen von ComfyUI benutzt. Meldet das Protokoll „lora key not loaded“, passt die Datei nicht zum Modell.
 
 ### Länder, Merkmale und Szenen selbst bearbeiten (optional)
 
@@ -377,7 +377,7 @@ Der Helfer ist ein kleines Programm neben mAIndory, nur für Windows. Damit läs
 1. Im Installationsordner die Verknüpfung **mAIndory Helfer** doppelt anklicken. Neben der Uhr erscheint das Symbol von mAIndory, vielleicht erst nach einem Klick auf den kleinen Pfeil dort.
 2. Mit der rechten Maustaste auf das Symbol klicken. Ein Haken bei **Helfer mit Windows starten** startet ihn ab dann bei jeder Anmeldung.
 
-- **mAIndory öffnen** macht dasselbe wie das Desktop-Symbol, ein Doppelklick auf das Symbol auch. **Ohne Fenster starten** startet nur das Programm.
+- **mAIndory öffnen** macht dasselbe wie das Desktop-Symbol, ein Doppelklick auf das Symbol auch. **Ohne Fenster starten** startet nur das Programm. **Protokoll anzeigen** zeigt oder versteckt die Meldungen des Programms.
 - **mAIndory beenden** beendet das Programm sofort. Ein Bild, das gerade entsteht, geht verloren.
 - Dieselben Knöpfe gibt es im Browser unter `http://127.0.0.1:8189`. Auch diese Seite ist nur auf dem eigenen Rechner erreichbar.
 - Dort steht auch, wie es dem Rechner geht: Auslastung, Speicher, freier Platz, Strom und Akku, wann er einschläft und wann er zuletzt neu gestartet wurde. Nach „Schnellstart“ von Windows zählt Herunterfahren nicht als Neustart.
@@ -392,8 +392,8 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 
 ## Aktualisieren und entfernen
 
-- **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von mAIndory und ComfyUI. Von allein sucht mAIndory nicht, und installiert wird dabei nichts.
-- **Aktualisieren:** Neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Läuft der Helfer, ihn danach beenden und neu starten. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
+- **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von mAIndory und ComfyUI. Beim Öffnen der Seite geschieht das auch von selbst. Übertragen wird dabei nichts über dich oder deine Bilder. Gibt es ein neues mAIndory, steht oben **Neue Version**.
+- **Aktualisieren:** Unter Windows auf **Neue Version** klicken, dann auf **Jetzt installieren**. mAIndory lädt die neue Version, installiert sie und startet neu. ComfyUI und die Modelle bleiben dabei, wie sie sind. Von Hand geht es auch: neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.50.0.
 - **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Den Haken bei **Helfer mit Windows starten** wegnehmen und den Helfer beenden, falls du ihn benutzt. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 

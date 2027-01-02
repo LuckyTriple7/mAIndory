@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zipfile
 import zlib
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
@@ -26,7 +27,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image, ImageOps
 from server import PromptServer
 
-from . import absturz, erkennung, prozesse, schutz, stellen
+from . import absturz, erkennung, erneuern, prozesse, schutz, stellen
 from .family import detect_file
 from .schutz import HOME, archived, entry, is_reserved, tresor, unbroken
 from .tresor import TresorError, key_id
@@ -536,12 +537,30 @@ async def newest(session, url, pattern):
 
 @PromptServer.instance.routes.get("/mAIndory/version")
 async def get_version(request):
-    """What is installed; GitHub is only asked for newer versions when someone clicks."""
-    found = {"comfy": COMFY, "branch": BRANCH}
+    """What is installed; GitHub is only asked for newer versions when the page is opened or someone clicks."""
+    found = {"comfy": COMFY, "branch": BRANCH, "update": CAN_UPDATE}
     if "check" in request.query:
         async with ClientSession(timeout=ClientTimeout(total=15)) as session:
             found["newest"] = dict(zip(NEWEST, await asyncio.gather(*(newest(session, *x) for x in NEWEST.values()))))
     return web.json_response(found)
+
+
+CAN_UPDATE = os.name == "nt" and schutz.STARTED_HERE
+update = unbroken(erneuern.load)
+
+
+@PromptServer.instance.routes.post("/mAIndory/update")
+async def post_update(request):
+    """Puts the newest version over this one; it counts after the restart, which the page asks for."""
+    if not CAN_UPDATE or schutz.busy:
+        return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
+    try:
+        await asyncio.to_thread(update, f"https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/{BRANCH}.zip", HOME)
+    except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as err:
+        print("Update:", err)
+        return web.json_response({"error": "Das Update hat nicht geklappt. Der Grund steht im Protokoll: Rechtsklick auf das Symbol neben der Uhr, „Protokoll anzeigen“."}, status=500)
+    schutz.updated = True
+    return web.json_response({})
 
 
 # Sharing over a SkySend server is optional: without an address in mAIndory.ini the page does not offer it

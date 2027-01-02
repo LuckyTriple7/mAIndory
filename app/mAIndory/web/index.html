@@ -30,8 +30,8 @@ header { position: sticky; top: 0; z-index: 3; display: flex; align-items: cente
 #jump [aria-current] { text-decoration: underline 2px var(--accent); text-underline-offset: 6px; }
 #jump button:focus-visible { outline-offset: -2px; }
 #jump span { flex: none; width: 1px; margin: 8px; background: var(--edge); }
-#restartHint { flex: none; min-height: 36px; padding: 8px 12px; }
-@media (max-width: 600px) { header:has(#restartHint:not([hidden])) h1 { display: none; } }
+#restartHint, #updateHint { flex: none; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 600px) { header:has(:is(#restartHint, #updateHint):not([hidden])) h1 { display: none; } }
 /* Room to jump there before the pictures are loaded */
 section:has(> #gallery[open]) { min-height: calc(100vh - var(--head) - 12px); }
 /* Violet as in the logo, pink while private things are out of sight */
@@ -715,8 +715,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 #finderInfo { color: var(--second); }
 #finderInfo:empty { display: none; }
 #picker { width: min(900px, calc(100% - 32px)); }
-#reveal, #restartAsk { width: min(400px, calc(100% - 32px)); }
-#restartAsk div { display: flex; gap: 8px; margin-top: 16px; }
+#reveal, #restartAsk, #updateAsk { width: min(400px, calc(100% - 32px)); }
+#restartAsk div, #updateAsk div { display: flex; gap: 8px; margin-top: 16px; }
 #revealInfo:not(:empty) { margin: 8px 0 0; }
 #revealForm div { display: flex; gap: 8px; margin-top: 16px; }
 #made { width: min(1200px, calc(100% - 32px)); outline: none; }
@@ -919,7 +919,7 @@ document.getElementById("splash").focus();
   <button type="button" id="makerOpen" title="Charakter erschaffen: neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur (Alt+8)">Charaktere</button>
   <button type="button" id="cardsOpen" title="Karten gestalten: Grüße und Einladungen mit Schrift im Bild, für jeden Anlass (Alt+9)">Karten</button>
   <button type="button" id="chatOpen" title="Fragen stellen, Texte übersetzen, über Bilder reden, alles auf diesem Rechner (Alt+C)">Chat</button>
-</nav><button type="button" class="primary" id="restartHint" title="Deine geänderten Einstellungen gelten erst nach einem Neustart von mAIndory." hidden>Neustart nötig</button><div id="tools"><button type="button" id="finderOpen" title="Schnellsuche (Strg+K)" aria-label="Schnellsuche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg></button><button type="button" id="settingsOpen" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.4 5.3L10.7 2.9L13.3 2.9L13.6 5.3L15.7 6.1L17.5 4.7L19.3 6.5L17.9 8.3L18.7 10.4L21.1 10.7L21.1 13.3L18.7 13.6L17.9 15.7L19.3 17.5L17.5 19.3L15.7 17.9L13.6 18.7L13.3 21.1L10.7 21.1L10.4 18.7L8.3 17.9L6.5 19.3L4.7 17.5L6.1 15.7L5.3 13.6L2.9 13.3L2.9 10.7L5.3 10.4L6.1 8.3L4.7 6.5L6.5 4.7L8.3 6.1z"/></svg></button><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
+</nav><button type="button" class="primary" id="updateHint" hidden></button><button type="button" class="primary" id="restartHint" title="Deine geänderten Einstellungen gelten erst nach einem Neustart von mAIndory." hidden>Neustart nötig</button><div id="tools"><button type="button" id="finderOpen" title="Schnellsuche (Strg+K)" aria-label="Schnellsuche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg></button><button type="button" id="settingsOpen" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.4 5.3L10.7 2.9L13.3 2.9L13.6 5.3L15.7 6.1L17.5 4.7L19.3 6.5L17.9 8.3L18.7 10.4L21.1 10.7L21.1 13.3L18.7 13.6L17.9 15.7L19.3 17.5L17.5 19.3L15.7 17.9L13.6 18.7L13.3 21.1L10.7 21.1L10.4 18.7L8.3 17.9L6.5 19.3L4.7 17.5L6.1 15.7L5.3 13.6L2.9 13.3L2.9 10.7L5.3 10.4L6.1 8.3L4.7 6.5L6.5 4.7L8.3 6.1z"/></svg></button><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
 <p id="dataHint" role="alert" hidden></p>
 <p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
 <main>
@@ -1602,7 +1602,7 @@ document.getElementById("splash").focus();
   <p id="figureTagInfo" role="status"></p>
   <h3>mAIndory schließen</h3>
   <label class="check"><input type="checkbox" id="askClose" autocomplete="off"> Vorher nachfragen</label>
-  <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
+  <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm im Hintergrund mit beenden</label>
   <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
   <p id="closeInfo" role="status"></p>
   <div id="privateBox" hidden><h3>Privates</h3><p>Private Ordner, LoRAs, Modelle und Presets sind ausgeblendet. Verschieben, umbenennen und löschen lassen sich Ordner mit privaten Unterordnern erst wieder, wenn sie eingeblendet sind.</p></div>
@@ -1829,6 +1829,12 @@ document.getElementById("splash").focus();
     <div><button class="primary">Weiter</button><button type="button" id="revealClose">Abbrechen</button></div>
   </form>
 </dialog>
+<dialog id="updateAsk" aria-labelledby="updateTitle">
+  <h2 id="updateTitle">Neue Version</h2>
+  <p id="updateSaid" role="status"></p>
+  <p><a id="updateNews" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
+  <div><button type="button" class="primary" id="update">Jetzt installieren</button><button type="button" id="updateLater">Später</button></div>
+</dialog>
 <dialog id="restartAsk" aria-labelledby="restartTitle">
   <h2 id="restartTitle">Neustart nötig</h2>
   <p id="restartInfo" role="status"></p>
@@ -1852,7 +1858,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.117.1.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.120.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2126,7 +2132,7 @@ $("restart").onclick = async () => {
       if (await fetch("/api/mAIndory/settings").then(r => r.ok || r.status === 423, () => false)) { reloading = true; return location.reload(); } // 423: asks for the password
       await sleep(1000);
     }
-    throw new Error(t("mAIndory ist nicht wieder da. Schau in das dunkle Textfenster."));
+    throw new Error(t("mAIndory ist nicht wieder da. Schau ins Protokoll: Rechtsklick auf das Symbol neben der Uhr, „Protokoll anzeigen“."));
   } catch (err) { info.textContent = err.message; }
   for (const x of buttons) x.disabled = false;
 };
@@ -2201,7 +2207,34 @@ async function readVersion(query = "") {
   for (const a of $("helpLinks").children) a.href = a.href.replace(/\/blob\/\w+\//, `/blob/${x.branch}/`);
   return x;
 }
-readVersion().catch(() => {}); // the button reports it
+const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
+function askUpdate({ newest, branch }) {
+  $("updateSaid").textContent = t`mAIndory ${newest.mAIndory} ist da. Bilder, Modelle und Einstellungen bleiben. Danach startet mAIndory neu.`;
+  $("updateNews").href = `${REPO}/blob/${branch}/CHANGELOG.md`;
+  $("updateAsk").showModal();
+}
+$("updateLater").onclick = () => $("updateAsk").close();
+$("update").onclick = async () => {
+  const buttons = [$("update"), $("updateLater")];
+  for (const x of buttons) x.disabled = true;
+  $("updateSaid").textContent = t("Die neue Version wird geladen und installiert …");
+  try {
+    await ask("update", {});
+    $("updateHint").hidden = true;
+    showRestart(true);
+    $("updateAsk").close();
+    askRestart("");
+    $("restart").click(); // says so if a picture is still being made
+  } catch (err) { $("updateSaid").textContent = err.message; }
+  for (const x of buttons) x.disabled = false;
+};
+// Without an internet connection there is just no hint; the button in the help reports it
+readVersion().then(() => readVersion("?check")).then(x => {
+  if (!x.newest?.mAIndory || !newer(x.newest.mAIndory, $("version").textContent)) return;
+  $("updateHint").textContent = t`Neue Version ${x.newest.mAIndory}`;
+  $("updateHint").onclick = () => { if (x.update) askUpdate(x); else { $("helpOpen").click(); $("updateCheck").click(); } };
+  $("updateHint").hidden = false;
+}).catch(() => {});
 $("updateCheck").onclick = async () => {
   const line = (text, title, url) => {
     const p = document.createElement("p");
@@ -2209,21 +2242,21 @@ $("updateCheck").onclick = async () => {
     if (url) p.append(" ", Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener noreferrer", textContent: title }));
     return p;
   };
-  const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
   $("updateCheck").disabled = true;
   $("updateInfo").replaceChildren(line(t("Wird gesucht …")));
   try {
-    const { comfy, branch, newest } = await readVersion("?check"), own = $("version").textContent, from = t`Zweig ${branch.toUpperCase()}`;
+    const found = await readVersion("?check"), { comfy, branch, newest } = found, own = $("version").textContent, from = t`Zweig ${branch.toUpperCase()}`;
     $("updateInfo").replaceChildren(
       newest.mAIndory === "" ? line(t`mAIndory: Im ${from} gibt es mAIndory noch nicht. Ändern lässt sich das über das Zahnrad.`)
         : !newest.mAIndory ? line(t("mAIndory: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?"))
+        : newer(newest.mAIndory, own) && found.update ? Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: t`Neue Version ${newest.mAIndory}`, onclick: () => askUpdate(found) })
         : newer(newest.mAIndory, own) ? line(t`mAIndory ${newest.mAIndory} ist da (${from}). Herunterladen, entpacken, mAIndory schließen und den Installer mit demselben Ordner starten.`, t("Herunterladen"), `${REPO}/archive/refs/heads/${branch}.zip`)
         : line(newer(own, newest.mAIndory) ? t`mAIndory: Deine Version ist neuer als die im ${from} (${newest.mAIndory}).` : t`mAIndory ist aktuell (${from}).`),
       !newest.comfy ? line(t("ComfyUI: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?"))
         : newer(newest.comfy, comfy) ? line(t`ComfyUI ${newest.comfy} ist da. Nötig ist das nur, wenn dir etwas fehlt, denn mAIndory ist damit vielleicht noch nicht getestet.`, t("Was ist neu?"), "https://github.com/Comfy-Org/ComfyUI/releases/latest")
         : line(t("ComfyUI ist aktuell.")));
   } catch {
-    $("updateInfo").replaceChildren(line(t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken.")));
+    $("updateInfo").replaceChildren(line(t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol anklicken.")));
   }
   $("updateCheck").disabled = false;
 };
@@ -2251,7 +2284,7 @@ $("systemOpen").onclick = async () => {
     fill("driveList", drives.map(({ name, free, total }) => [name, t`${size(free)} frei von ${size(total)}`]));
     $("spaceInfo").textContent = "";
   } catch {
-    $("spaceInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken.");
+    $("spaceInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol anklicken.");
   }
 };
 $("systemClose").onclick = () => $("system").close();
@@ -2309,7 +2342,7 @@ async function openPrograms(by) {
       if (round !== usageRound) return;
       usage = found;
       showPrograms();
-    } catch { $("programsInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken."); }
+    } catch { $("programsInfo").textContent = t("Das ging nicht. Starte mAIndory einmal neu: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol anklicken."); }
   }
 }
 $("programs").querySelector("thead").onclick = e => {
@@ -2961,7 +2994,7 @@ function showProgress(job, box = $("progress")) {
   // A hanging graphics driver reports nothing; large models may also need minutes, so this only informs
   if (silent >= 3) {
     bar.removeAttribute("value");
-    detail.textContent = t`Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte mAIndory neu.`;
+    detail.textContent = t`Seit ${silent} Minuten keine Rückmeldung. Schau ins Protokoll: Rechtsklick auf das Symbol neben der Uhr, „Protokoll anzeigen“. Steht dort ein Fehler, beende mAIndory und starte es neu.`;
     return;
   }
   if (!["sample", "big", "layout"].includes(p?.node) || !p.value) {
@@ -3011,7 +3044,7 @@ async function run(prompt, job = {}) {
   for (let missing = false;;) {
     await sleep(1500);
     const result = (await api("/api/history/" + prompt_id).catch(err => {
-      if (err.offline && !err.shut) err.message = t("Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich im dunklen Textfenster nichts, nimm das Desktop-Symbol. ") + TOO_BIG;
+      if (err.offline && !err.shut) err.message = t("Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich nichts, nimm das Desktop-Symbol. ") + TOO_BIG;
       throw err;
     }))[prompt_id];
     const out = result?.outputs?.save?.images?.[0];
@@ -3615,7 +3648,7 @@ $("takeSource").onclick = async () => {
   showSource();
   if (await saveLink()) $("linkInfo").textContent = t`Gespeichert: „${title}“`;
 };
-const RESTART_FIRST = t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.");
+const RESTART_FIRST = t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol starten.");
 // Status 0: the program does not answer
 async function askSource(name, model) {
   try {
@@ -7570,7 +7603,7 @@ async function removePictures(names) {
     if (status === 200) { gone.push(name); dropPicture(name); archived.delete(name); continue; }
     failed++;
     // 405 comes from a program that was started before this page could delete
-    reason = status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.")
+    reason = status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol starten.")
       : status === 404 ? t("Die Datei ist nicht mehr im Ordner.") : status ? t("Die Datei ließ sich nicht verschieben.") : t("Läuft das Programm noch?");
   }
   $("delete").disabled = $("deleteSelected").disabled = false;
@@ -8058,7 +8091,7 @@ $("trainForm").onsubmit = async e => {
   info.textContent = folder ? t`${pictures.length === 1 ? t("Ein Bild") : t`${pictures.length} Bilder`} mit Beschreibung gespeichert in ${folder}. Daneben liegt alles als ZIP-Datei, die du bei einem Trainingsdienst hochladen kannst.`
     : t("Nicht gespeichert. ") + (status === 400 ? t("Im Namen gehen nur Buchstaben, Ziffern, Leerzeichen, - und _.")
       : status === 404 ? t("Mindestens ein Bild ist nicht mehr im Ordner.")
-      : status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.")
+      : status === 405 ? t("„mAIndory“ muss einmal neu gestartet werden: Rechtsklick auf das Symbol neben der Uhr, „mAIndory beenden“ (unter Debian das Terminal schließen), dann das Desktop-Symbol starten.")
       : status === 409 ? t("Einen Ordner mit diesem Namen gibt es schon. Nimm einen anderen Namen.")
       : status ? t("Ein Bild ließ sich nicht lesen oder der Ordner nicht beschreiben.") : t("Läuft das Programm noch?"));
 };
@@ -11720,6 +11753,7 @@ async function makePictures(order) {
       hold(replaces && picked); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; showCount(); cancel(job); };
       const made = { ...await picture(done, job, english), at: done };
+      if (!job.adopted) made.seconds = Math.round((Date.now() - times.at(-1)) / 1000); // after a reload the start is not known
       await addResult({ ...made, replaces, again: again(made) }, after);
       if (old) await trashPictures([old], true);
       times.push(Date.now());
@@ -11801,13 +11835,13 @@ async function addResult(made, after) {
   else $("variants").append(button);
   if (shown || !picked) await showResult(button, made);
 }
-async function showResult(button, { url, seed, note, english, again, replaces, value }) {
+async function showResult(button, { url, seed, note, english, again, replaces, value, seconds }) {
   for (const x of $("variants").children) x.ariaPressed = String(x === button);
   $("link").href = url;
   showEither($("result"), $("resultFilm"), url);
   const { width, height } = await shownSize($("result"), $("resultFilm"));
   if (button.ariaPressed !== "true") return; // another one was picked meanwhile
-  $("caption").textContent = `${seed && t`Startwert ${seed} · `}${width} × ${height}${note && ` · ${note}`}`;
+  $("caption").textContent = `${seed && t`Startwert ${seed} · `}${width} × ${height}${seconds >= 0 ? ` · ${t`in ${minSec(seconds)} erstellt`}` : ""}${note && ` · ${note}`}`;
   $("translated").textContent = english;
   $("translated").hidden = !english;
   $("live").hidden = true;

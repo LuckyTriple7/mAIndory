@@ -2,6 +2,35 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.120.2.0] - 2027-01-02
+### Stabilität
+- Behoben: Stürzte Windows kurz nach dem Speichern ab, konnte eine Liste wie der Papierkorb unlesbar werden. Jetzt steht sie sofort sicher auf dem Laufwerk.
+
+## [0.120.1.0] - 2027-01-02
+### Helfer
+- Geändert: **Textfenster anzeigen** heißt jetzt **Protokoll anzeigen**.
+
+## [0.120.0.0] - 2027-01-02
+### Aktualisieren
+- Neu: Beim Öffnen sucht mAIndory nach einer neuen Version. Gibt es eine, steht oben **Neue Version**.
+- Neu: **Jetzt installieren** lädt und installiert sie unter Windows mit einem Klick, danach startet mAIndory neu. Modelle und ComfyUI bleiben, wie sie sind.
+- Neu: Der Helfer startet nach einem Update von selbst neu.
+
+## [0.119.0.0] - 2027-01-02
+### Start
+- Neu: Das dunkle Textfenster bleibt unsichtbar. Beim Start erscheint stattdessen kurz ein kleines Fenster „mAIndory is starting“. Scheitert der Start, kommt das Textfenster von selbst.
+### Helfer
+- Neu: **Textfenster anzeigen** im Menü neben der Uhr zeigt und versteckt es.
+- Geändert: Der Helfer startet zusammen mit mAIndory.
+
+## [0.118.0.1] - 2027-01-02
+### Helfer
+- Behoben: Im Textfenster erscheint nicht mehr die Warnung, dass `/queue` ohne `/api` aufgerufen wird.
+
+## [0.118.0.0] - 2027-01-01
+### Bild erstellen
+- Neu: Unter jedem fertigen Bild und Video steht, wie lange es gedauert hat, zum Beispiel „in 45 s erstellt“.
+
 ## [0.117.1.0] - 2027-01-01
 ### Tools
 - Neu: Jeder Werkzeug-Knopf zeigt beim Darüberfahren mit der Maus kurz, was er macht.

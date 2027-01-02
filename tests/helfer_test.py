@@ -1,5 +1,5 @@
 """The helper with the real start.ps1 and a stand-in for ComfyUI, in a folder and on ports of its own. Called by test.py."""
-import functools
+import ctypes
 import http.client
 import json
 import shutil
@@ -24,9 +24,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         while os.path.exists("haengt"):
             time.sleep(.1)
+        if os.path.exists("neustart"):
+            os.remove("neustart")
+            os._exit(76)
         self.send_response(423 if os.path.exists("gesperrt") and "index" not in self.path else 200)
         self.end_headers()
-        if self.path == "/queue":  # two pages, one of them with another job on the side, and one program that says nothing
+        if self.path == "/api/queue":  # two pages, one of them with another job on the side, and one program that says nothing
             self.wfile.write(b'{"queue_running": [[1, "a", {}, {"client_id": "x", "mAIndory_left": 12}, []]], "queue_pending": [[2, "b", {}, {"client_id": "x", "mAIndory_left": 12}, []], [3, "c", {}, {"client_id": "y", "mAIndory_left": 2}, []], [4, "d", {}, {}, []]]}')
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
 '''
@@ -56,6 +59,17 @@ def until(wanted, seconds=60):
         time.sleep(.3)
 
 
+def shown(window):
+    """Whether the console of this start.ps1 can be seen."""
+    user, at, owner = ctypes.windll.user32, None, ctypes.c_ulong()
+    user.FindWindowExW.restype, user.FindWindowExW.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p]
+    while at := user.FindWindowExW(None, at, "ConsoleWindowClass", "mAIndory program (keep open)"):
+        user.GetWindowThreadProcessId(ctypes.c_void_p(at), ctypes.byref(owner))
+        if owner.value == window.pid:
+            return bool(user.IsWindowVisible(ctypes.c_void_p(at)))
+    raise AssertionError("no text window")
+
+
 def check():
     w = helfer.Watch()
     for now, answer, program, window, state in [
@@ -64,13 +78,10 @@ def check():
             (240, "", 8, True, "starting"), (250, "", 0, True, "starting"), (266, "", 0, True, "failed"), (270, "", 0, False, "off")]:
         assert w.judge(answer, program, window, now) == state, (now, state)
 
-    folder = Path(tempfile.mkdtemp(prefix="mAIndory-test-")).resolve()
+    folder = Path(tempfile.mkdtemp(prefix="mAIndory test-")).resolve()
     helfer.HOME, helfer.PORT, helfer.PAGE = folder, free_port(), free_port()
     server = helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    # Invisible, otherwise the text windows pop up and a key pressed in one of them ends it
-    popen = subprocess.Popen
-    subprocess.Popen = functools.partial(popen, startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE))
     try:
         try:
             helfer.Server(("127.0.0.1", helfer.PORT), helfer.Handler)
@@ -128,7 +139,16 @@ def check():
         finally:
             helfer.run = real
         programs, windows = helfer.find()
-        assert len(programs) == len(windows) == 1
+        assert len(programs) == len(windows) == 1 and not shown(windows[0]), "it runs hidden"
+        # The restart button: another program and another start.ps1, hidden again
+        (folder / "neustart").touch()
+        end = time.monotonic() + 30
+        while (folder / "neustart").exists() or helfer.find()[0] in ([], programs) or len(helfer.find()[1]) != 1:
+            helfer.ask()
+            assert time.monotonic() < end, helfer.find()
+            time.sleep(.3)
+        programs, windows = helfer.find()
+        assert not shown(windows[0])
         (folder / "gesperrt").touch()
         until("locked")
         (folder / "haengt").touch()
@@ -140,6 +160,7 @@ def check():
         (folder / "mAIndory.ini").write_text("Modelle=C:\\gibt es nicht\n", encoding="utf-8-sig")
         ask("POST", "/start")
         until("failed")
+        assert shown(helfer.find()[1][0]), "the reason must be seen"
         (folder / "haengt").unlink()
         (folder / "mAIndory.ini").unlink()
         ask("POST", "/start")
@@ -161,7 +182,6 @@ def check():
         finally:
             subprocess.run, time.sleep = real
     finally:
-        subprocess.Popen = popen
         helfer.end()
         server.shutdown()
         shutil.rmtree(folder, ignore_errors=True)

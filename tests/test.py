@@ -285,7 +285,7 @@ def test_eigene_trigger():
         edit("stil.safetensors")
         page.fill("#wordNew", "mia")
         page.fill("#triggerNew", " film   grain,\n\nred dress, long sleeves\nfilm grain")
-        page.click("#triggerForm button")
+        page.click("#triggerForm .primary")
         k.wait_text("#triggerInfo", "Gespeichert")
         assert k.value("#triggerNew") == "film grain\nred dress, long sleeves" and kept() == {"stil.safetensors": ["film grain", "red dress, long sleeves"]}
         # What is found comes on top, also of something not saved yet
@@ -2244,7 +2244,7 @@ def test_video():
         assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["prompt"]["inputs"]["text"].startswith("The person walks") and "camera is fixed" in g["prompt"]["inputs"]["text"]
         assert "cache" not in g and model_chain(g) == ["ModelSamplingSD3"] and g["save"]["class_type"] == "SaveVideo"
         made = [x for x in k.pictures if x.endswith(".mp4")][0]
-        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and k.text("#caption").endswith("64 × 96 · Geht auf die Kamera zu"), k.text("#caption")
+        assert page.is_visible("#resultFilm") and page.is_hidden("#result") and re.search(r"64 × 96 · in \d+ s erstellt · Geht auf die Kamera zu$", k.text("#caption")), k.text("#caption")
         page.click("#link")
         page.wait_for_function("document.querySelector('#zoomedFilm').videoWidth === 64 && !document.querySelector('#zoomedFilm').paused")
         assert page.is_hidden("#zoomed")
@@ -2991,6 +2991,7 @@ def test_warteliste():
         other.click("#resume")
         other.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
         assert len(k.jobs) == before, "the job was finished meanwhile"
+        assert "erstellt" not in other.text_content("#caption"), "how long it took is not known after a reload"
         assert other.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == []
         # Without the key nothing readable is kept
         k.vault["ready"] = False
@@ -6603,6 +6604,67 @@ def test_aufteilung():
         for width in (1010, 390):
             page.set_viewport_size({"width": width, "height": 800})
             assert fits() and page.is_visible("#divider") == (width > 1000), width
+
+
+def test_update():
+    """The hint for a new version, and the real installer with -Update in a folder that only looks like an installation."""
+    with maindory() as k:
+        page = k.page
+        page.wait_for_timeout(500)
+        assert page.is_hidden("#updateHint"), "nothing known: no hint"
+        k.version = {"update": True, "newest": {"mAIndory": "999.1.0.0", "comfy": "0.50.0"}}
+        page.reload()
+        k.wait_text("#updateHint", "Neue Version 999.1.0.0")
+        k.failure = "Das ging schief."
+        page.click("#updateHint")
+        page.click("#update")
+        k.wait_text("#updateSaid", "Das ging schief")
+        k.failure, k.running = None, True
+        page.click("#update")
+        page.wait_for_selector("#restartAsk[open]")
+        k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
+        assert page.is_hidden("#updateAsk") and page.is_hidden("#updateHint") and page.is_visible("#restartHint")
+        k.running, k.version = False, {}
+        with page.expect_navigation():
+            page.click("#restart")
+        k.ready()
+        assert page.is_hidden("#updateHint") and [x for x, _ in k.posts if x in ("update", "restart")] == ["update", "update", "restart", "restart"], k.posts
+        # Debian: only the link
+        k.version = {"update": False, "newest": {"mAIndory": "999.1.0.0", "comfy": "0.50.0"}}
+        page.reload()
+        k.wait_text("#updateHint", "Neue Version")
+        page.click("#updateHint")
+        k.wait_text("#updateInfo", "Herunterladen")
+
+    sys.path.insert(0, str(APP))
+    from erneuern import load
+    icon = "(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk')).Arguments"
+    desktop = lambda: subprocess.run(["powershell", "-NoProfile", "-Command", icon], capture_output=True, check=True).stdout
+    with tempfile.TemporaryDirectory(prefix="mAIndory alt ") as folder:
+        home, before = Path(folder).resolve() / "Mein mAIndory", desktop()
+        with zipfile.ZipFile(Path(folder, "neu.zip"), "w") as z:
+            z.writestr("mAIndory-dev/", "")
+            for path in [ROOT / "Install-mAIndory.ps1", *(ROOT / "app").rglob("*")]:
+                if path.is_file() and "__pycache__" not in path.parts:
+                    z.write(path, "mAIndory-dev/" + path.relative_to(ROOT).as_posix())
+        for name in ("ComfyUI/main.py", "python_embeded/python.exe", "python_embeded/Lib/site-packages/torch/version.py", "ComfyUI/models/vae_approx/lighttaew2_1.safetensors", "start.ps1",
+                     *(f"ComfyUI/custom_nodes/{x}/alt" for x in re.findall(r"@{ Folder = '([^']+)'", (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")))):
+            (home / name).parent.mkdir(parents=True, exist_ok=True)
+            (home / name).write_text("hip: str = '7.2'")
+        (home / "mAIndory.ini").write_text("Bilder=D:\\Größe\nBranch=main\n", encoding="utf-8-sig")
+        load(Path(folder, "neu.zip").as_uri(), str(home))
+        for made, source in [("start.ps1", "start.ps1"), ("helfer/helfer.py", "helfer/helfer.py"), ("ComfyUI/custom_nodes/mAIndory/web/index.html", "mAIndory/web/index.html"), ("ComfyUI/custom_nodes/mAIndory/erneuern.py", "mAIndory/erneuern.py")]:
+            assert (home / made).read_bytes() == (ROOT / "app" / source).read_bytes(), made
+        ini = (home / "mAIndory.ini").read_text(encoding="utf-8-sig")
+        assert "Bilder=D:\\Größe" in ini and "Branch=main" in ini and (home / "ComfyUI/main.py").read_text().startswith("hip"), ini
+        assert not list((home / "ComfyUI/models").rglob("krea2*")) and desktop() == before, "no download, and the icon of another folder stays"
+        (home / "python_embeded/python.exe").unlink()
+        try:
+            load(Path(folder, "neu.zip").as_uri(), str(home))
+        except OSError as err:
+            assert "Error:" in str(err), err
+        else:
+            assert False, "a failed update must be told"
 
 
 def test_zahnrad():

@@ -23,7 +23,7 @@ WEB = "ComfyUI/custom_nodes/mAIndory/web"  # the icons of mAIndory, also there w
 FILES = {"": ("helfer/index.html", "text/html"), "manifest.json": ("helfer/manifest.json", "application/manifest+json"), **{x: (f"{WEB}/{x}", "image/png") for x in ("icon-192.png", "icon-512.png")}}
 POWERSHELL = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
 TEXTS = {"off": "mAIndory ist aus.", "starting": "mAIndory startet ...", "running": "mAIndory läuft.", "locked": "mAIndory läuft und wartet auf das Passwort.",
-         "hanging": "mAIndory antwortet nicht.", "failed": "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Textfenster auf dem Rechner."}
+         "hanging": "mAIndory antwortet nicht.", "failed": "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Protokoll auf dem Rechner."}
 
 
 def same(path, other):
@@ -51,7 +51,7 @@ def ask():
     """The state, "" without an answer, and how many pictures are being made or wait. Not the page itself: asking for it keeps mAIndory from ending after the last window."""
     connection = http.client.HTTPConnection("127.0.0.1", PAGE, timeout=3)
     try:
-        connection.request("GET", "/queue")
+        connection.request("GET", "/api/queue")
         answer = connection.getresponse()
         if answer.status == 423:
             return "locked", None
@@ -102,8 +102,16 @@ def look():
         started = None
 
 
+def files():
+    return [(HERE / x).stat().st_mtime for x in ("helfer.py", "tray.ps1")]
+
+
 def keep_looking():
+    mine = files()
     while True:
+        if files() != mine:
+            note("Ein Update hat den Helfer ersetzt.")
+            os._exit(1)  # guard() starts the new one
         with one_at_a_time:
             look()
         time.sleep(3)
@@ -133,7 +141,7 @@ def act(action):
             end()
         elif state in ("off", "failed"):
             end()  # the window of a failed start
-            subprocess.Popen([*POWERSHELL, str(HOME / "start.ps1"), "-NoPage"], cwd=HOME, creationflags=subprocess.CREATE_NEW_CONSOLE)
+            subprocess.Popen(["conhost.exe", *POWERSHELL, str(HOME / "start.ps1"), "-NoPage", "-Hidden"], cwd=HOME, startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE))
         look()
 
 

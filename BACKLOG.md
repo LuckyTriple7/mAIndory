@@ -12,9 +12,9 @@ Ideen für mAIndory, die noch nicht umgesetzt sind.
 
 ## AMD-Grafikkarten: Rückmeldung und Rest
 
-**Stand 31.12.2026:** Der Installer erkennt AMD-Karten und lädt das AMD-Paket von ComfyUI 0.50.0 (Python 3.12, ROCm 7.2.1). Auf einer echten Karte lief es noch nicht.
+**Stand 02.01.2027:** Der Installer erkennt AMD-Karten und lädt das AMD-Paket von ComfyUI 0.50.0 (Python 3.12, ROCm 7.2.1). Erster Test auf einer echten Karte mit 24 GB: Installer und mAIndory laufen, ein Bild dauert aber etwa viermal so lange wie auf einer RTX 5070 Laptop mit 8 GB.
 
-**Zuerst:** Rückmeldung von einem Rechner mit AMD-Karte abwarten: Entsteht mit Krea 2 ein Bild, wie lange dauert es, reicht der Speicher?
+**Zuerst:** Auf demselben Rechner Krea 2 INT8 statt nvfp4 messen, jeweils das zweite Bild mit gleicher Größe und gleichen Schritten. Ist INT8 deutlich schneller, soll der Installer es bei AMD als Standard nehmen.
 
 **Zu tun, wenn es läuft:**
 - [ ] `app/helfer/helfer.py`: Werte der AMD-Karte anzeigen, wie auf der Seite über `card()` in `app/mAIndory/prozesse.py`. Bisher fragt der Helfer nur `nvidia-smi`.

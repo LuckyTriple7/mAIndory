@@ -353,7 +353,7 @@ def main():
         assert good("/extensions/mAIndory/szenen.json")["Hinweis"] and ask.headers["Cache-Control"] == "no-cache"
         # A list of the user is kept as it was written, and can be removed again
         assert ask("/api/userdata/eigene-szenen.json")[0] == 404 and good("/api/userdata/eigene-szenen.json?overwrite=true", '{ "ä":\n 1 }'.encode())
-        assert good("/api/userdata/eigene-szenen.json") == {"ä": 1}
+        assert good("/api/userdata/eigene-szenen.json") == {"ä": 1} and "flush:" not in (home / "log.txt").read_text(encoding="utf-8", errors="replace"), "it reached the drive"
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/api/userdata/eigene-szenen.json", method="DELETE"), timeout=30) as r:
             assert r.status == 204
         assert ask("/api/userdata/eigene-szenen.json")[0] == 404
