@@ -505,6 +505,9 @@ dialog::backdrop { background: #0009; }
 #nameForm, #aboutForm, #wordForm, #triggerForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
 #wordForm[hidden], #triggerForm[hidden], #adviceForm[hidden] { display: none; }
 #triggerNew { min-height: 88px; }
+#triggerForm > .starred { grid-column: 1 / -1; margin-top: 12px; } /* label and "i" above the field */
+#triggerForm > .starred label { margin-top: 0; }
+#triggerHelp:empty { display: none; }
 #triggerForm button { align-self: start; }
 #adviceForm { margin-bottom: 24px; }
 #adviceForm h3 { margin: 0; font-size: 1em; }
@@ -1889,7 +1892,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.123.0.1</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.123.0.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3428,7 +3431,7 @@ const showEditorTitle = () => {
   $("tagLora").textContent = editsModel ? modelOption(taggedLora).text : shownName(taggedLora);
   $("wordHelp").textContent = t`Schreib im Prompt einfach „${shownName(taggedLora)}“. Ist die LoRA angekreuzt, setzt mAIndory dafür den Rufnamen ein.`;
   const word = fileWords.get(taggedLora);
-  $("triggerHelp").textContent = t`${word ? t`In der Datei steht schon „${word}“. ` : ""}Alle stehen danach zum Anklicken bereit: hier beim „i“ und in „Charaktere“ und „Szenenkatalog“.`;
+  $("triggerHelp").textContent = word ? t`In der Datei steht schon „${word}“. ` : "";
 };
 // The same window for LoRAs and models
 let editsModel = false;
@@ -6253,7 +6256,7 @@ for (const [id, title, text] of [
   ["seed", t("Startwert (Seed)"), t("Jedes Bild beginnt als zufälliges Rauschen, und diese Zahl legt das Rauschen fest. Dieselbe Zahl mit denselben Einstellungen ergibt wieder dasselbe Bild.")],
   ["steps", t("Schritte (Steps)"), t("In so vielen Schritten wird aus dem Rauschen ein Bild. Mehr Schritte dauern länger und bringen nur bis zu einem Punkt mehr Details. Voreingestellt ist, was zum Modell passt.")],
   ["cfg", "CFG", t("So streng hält sich das Bild an den Prompt. Zu hohe Werte machen es hart und übersättigt.")],
-  ["triggerNew", "Trigger Words", t("Wörter, mit denen eine LoRA trainiert wurde. Stehen sie im Prompt, wirkt sie so, wie sie gedacht ist. Welche es sind, steht meist auf der Seite, von der die LoRA kommt.")],
+  ["triggerNew", "Trigger Words", t("Wörter, mit denen eine LoRA trainiert wurde. Stehen sie im Prompt, wirkt sie so, wie sie gedacht ist. Welche es sind, steht meist auf der Seite, von der die LoRA kommt. Gespeicherte stehen zum Anklicken bereit: im „i“ neben der LoRA, in „Charaktere“ und im „Szenenkatalog“.")],
   ["iniBranch", "main / dev", t("Neue Funktionen kommen zuerst in dev und dürfen dort noch Fehler haben. In main kommen sie, wenn sie erprobt sind.")],
 ]) {
   const label = document.querySelector(`label[for=${id}]`), button = explain(title, text);
