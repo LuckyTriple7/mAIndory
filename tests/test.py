@@ -4475,6 +4475,69 @@ def test_verschoenern():
         assert g["lora"]["inputs"]["lora_name"] == "krea2_identity_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 2
 
 
+def test_profilbild():
+    """Head and shoulders of a photo in a drawn style, cut round by the page; the rules for photos stay."""
+    def go(words="Fertig"):
+        before = len(k.jobs)
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", words)
+        return k.jobs[before:]
+
+    def last():
+        return Image.open(io.BytesIO(list(k.pictures.values())[-1])).convert("RGBA")
+    with maindory() as k:
+        page = k.page
+        page.keyboard.press("Alt+Digit5")
+        page.click("#toolChoice [data-tool=avatar]")
+        styles = page.evaluate("[...$('avatarStyle').options].map(o => o.text)")
+        assert styles == ["Ölgemälde", "Aquarell", "Bleistiftzeichnung", "Anime", "Comic", "3D-Animationsfilm", "Pixelgrafik"], "nothing that looks like a photo"
+        assert page.evaluate("$('avatarStyle').selectedOptions[0].text") == "3D-Animationsfilm"
+        page.set_input_files("#toolFiles", file("selfie.png", png(1200, 900)))
+        page.wait_for_function("name => [...$('avatarModel').options].find(o => o.value === name)?.disabled", arg=REBUILT)
+        assert k.value("#avatarModel") == KREA
+        k.found = png(1200, 900, spot=(500, 100, 200, 240))
+        page.select_option("#avatarCount", "2")
+        search, g, other = go()
+        text = g["prompt"]["inputs"]["prompt"]
+        assert search["photo"]["inputs"]["image"] == "werkzeug.png" and g["photo"]["inputs"]["image"] == "werkzeug2.png"
+        assert "3D animated film style" in text and "plain white" in text and "realistic" not in text, text
+        assert g["lora"]["inputs"]["lora_name"] == "krea2_general_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 4
+        assert g["latent"]["inputs"]["width"] == g["latent"]["inputs"]["height"] == 1024 and g["sample"]["inputs"]["seed"] != other["sample"]["inputs"]["seed"]
+        assert page.is_visible("#toolPicks") and page.is_hidden("#toolBefore") and all(x.startswith("profilbild_") for x in k.pictures)
+
+        # Outside the circle nothing, at its edge the ring, inside the picture
+        page.select_option("#avatarCount", "1")
+        k.found = png(600, 600, spot=(0, 0, 600, 600))
+        go()
+        picture = last()
+        assert picture.size == (600, 600) and picture.getpixel((5, 5))[3] == 0 and picture.getpixel((300, 5)) == (20, 27, 38, 255) and picture.getpixel((300, 300)) == (255, 255, 255, 255)
+        page.select_option("#avatarShape", "round")
+        go()
+        assert last().getpixel((5, 5))[3] == 0 and last().getpixel((300, 5)) == (255, 255, 255, 255)
+        page.select_option("#avatarShape", "")
+        go()
+        assert last().getpixel((5, 5)) == (255, 255, 255, 255)
+        k.found = png(1200, 900, spot=(0, 0, 0, 0))
+        assert len(go("kein Gesicht gefunden")) == 1
+
+        # A figure made here from text stays free, a photo does not become free
+        page.select_option("#avatarShape", "ring")
+        for name, content, free in (("selfie.png", png(600, 600), False), ("eigen.png", png(600, 600, k.create("Ein Mann")[0]), True)):
+            page.set_input_files("#toolFiles", file(name, content))
+            k.found = png(600, 600, spot=(0, 0, 600, 600))
+            k.found = png(600, 600, go()[-1], spot=(0, 0, 600, 600))  # as the program writes it
+            go()
+            assert page.evaluate("name => inventedPicture(name)", list(k.pictures)[-1]) is free, name
+    with maindory(missing={"sam3.1_multiplex_fp16.safetensors"}) as k:
+        page = k.page
+        page.keyboard.press("Alt+Digit5")
+        page.click("#toolChoice [data-tool=avatar]")
+        page.set_input_files("#toolFiles", file("selfie.png", png(900, 1200)))
+        page.wait_for_function("$('avatarModel').value")
+        k.found = png(600, 600)
+        assert len(go()) == 1, "without the search the upper square"
+
+
 def test_hautstruktur():
     names = OPTIONS["LoraLoaderModelOnly"][1]
     for name in ("Flux3 image klein Natural facial skin texture_000005000.safetensors", "FLUX\\Flux3 image klein Natural facial skin texture step 5000.safetensors"):
@@ -5284,6 +5347,9 @@ def test_schnellsuche():
         page.keyboard.press("Enter")
         assert page.evaluate("document.querySelector('#randomFold').open") and focus() == "randomFold"
         find("selfie")
+        page.keyboard.press("Enter")
+        assert page.is_visible("#avatarStyle")
+        find("falten")
         page.keyboard.press("Enter")
         assert page.is_visible("#faceStrength")
         find("laufwerk")

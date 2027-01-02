@@ -1180,6 +1180,7 @@ document.getElementById("splash").focus();
   <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
     <button type="button" data-tool="big" title="Vergrößert Bilder bis zum Vierfachen oder macht sie nur schärfer">Größer machen</button>
     <button type="button" data-tool="face" title="Glättet Haut, mildert Falten und ändert zum Beispiel Haare, Bart oder Brille">Gesicht verschönern</button>
+    <button type="button" data-tool="avatar" title="Macht aus einem Selfie ein gezeichnetes Profilbild, auf Wunsch rund">Profilbild aus Selfie</button>
     <button type="button" data-tool="crop" title="Schneidet einen Ausschnitt heraus oder macht das Bild kleiner, zum Beispiel für E-Mails">Zuschneiden, verkleinern</button>
     <button type="button" data-tool="tune" title="Regler für Helligkeit, Kontrast, Farbe, Schärfe und Filmkorn, ohne KI">Bild anpassen</button>
     <button type="button" data-tool="convert" title="Macht aus Bildern JPG, WebP oder PNG">Umwandeln</button>
@@ -1209,6 +1210,18 @@ document.getElementById("splash").focus();
     <div><label for="faceModel">Modell</label>
     <select id="faceModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></div>
     <p id="faceInfo" role="status"></p>
+  </div>
+  <div class="tool" data-tool="avatar">
+    <div><label for="avatarStyle">Stil</label>
+    <select id="avatarStyle" autocomplete="off"></select></div>
+    <div><label for="avatarGround">Hintergrund</label>
+    <select id="avatarGround" autocomplete="off"><option value="Replace the background with a plain white one.">Weiß</option><option value="Replace the background with a plain light gray one.">Hellgrau</option><option value="Replace the background with a plain light blue one.">Hellblau</option><option value="Replace the background with a plain dark blue one.">Dunkelblau</option><option value="Replace the background with a plain warm yellow one.">Gelb</option><option value="Keep the background of the photo, in the same style.">Wie im Foto</option></select></div>
+    <div><label for="avatarShape">Form</label>
+    <select id="avatarShape" autocomplete="off"><option value="ring">Rund mit Ring</option><option value="round">Rund</option><option value="">Quadratisch</option></select></div>
+    <div><label for="avatarCount">Varianten</label>
+    <select id="avatarCount" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div><label for="avatarModel">Modell</label>
+    <select id="avatarModel" class="marked" autocomplete="off"><button type="button"><selectedcontent></selectedcontent></button></select></div>
   </div>
   <div class="tool" data-tool="crop">
     <div><label for="cropShape">Ausschnitt</label>
@@ -1859,7 +1872,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.121.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.122.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1895,6 +1908,7 @@ document.getElementById("splash").focus();
     <dt>Ordner, Verschlüsselung und Passwort</dt><dd>Stehen in den Einstellungen, das ist das Zahnrad oben rechts.</dd>
     <dt>Welche LoRA passt zu welchem Modell?</dt><dd>Neben „Modell“ auf „Modelle und LoRAs ansehen“ klicken.</dd>
     <dt>Selfies und Fotos verbessern</dt><dd>Unter „Tools“ auf „Gesicht verschönern“ klicken: Haut, Alter, Lächeln, Bart, Brille, Haare und mehr, auch bei Fotos von der Festplatte.</dd>
+    <dt>Gezeichnetes Profilbild</dt><dd>Unter „Tools“ auf „Profilbild aus Selfie“ klicken, Stil und Hintergrund wählen. Das Bild kommt rund oder quadratisch.</dd>
     <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
@@ -2396,7 +2410,7 @@ const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3Lat
 const INVENTED = "Vorlage nur aus Text entstanden";
 // The last four put a changed face back into its picture, which carries the same note
 // ImageStitch: only in pictures from 0.77 and 0.78
-const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "ImageStitch", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "Ideogram46Snapback", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "ImageStitch", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "Krea2EfficientEdit", "Ideogram46Snapback", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked", "PreviewImage"]); // PreviewImage: avatarFiles() saves the picture itself
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked", "Krea2AnyPaintPrepare", "Krea2AnyPaintEncode", "Krea2AnyPaintModelPatch", "GrowMask", "ImageScale"]);
 // Krea2EfficientEdit samples by itself, with fields of the same names
@@ -9049,6 +9063,7 @@ const GOALS = [
   [t("Zwei Figuren in einem Bild"), "Formular", t("puppen bühne anordnung paar"), "pairFold"],
   [t("Größer machen"), "Tools", t("upscale hochskalieren vergrößern schärfen unscharf"), "big"],
   [t("Gesicht verschönern"), "Tools", t("selfie haut falten alter lächeln zähne bart brille haare"), "face"],
+  [t("Profilbild aus Selfie"), "Tools", t("avatar comic cartoon figur rund whatsapp"), "avatar"],
   [t("Zuschneiden, verkleinern"), "Tools", t("ausschnitt"), "crop"],
   [t("Bild anpassen"), "Tools", t("helligkeit kontrast sättigung farbe wärme schärfen glätten rauschen filmkorn vignette filter"), "tune"],
   [t("Umwandeln"), "Tools", t("dateiformat jpg webp png"), "convert"],
@@ -10529,6 +10544,7 @@ const KEPT = t("Das Ergebnis liegt danach in „Meine Bilder“."), DOWNLOADED =
 const TOOLS = {
   big: { go: t("Größer machen"), kept: true, long: true, work: enlargeFiles },
   face: { go: t("Verschönern"), kept: true, note: t("Für eigene Fotos und Fotos von Erwachsenen, die einverstanden sind. "), long: true, work: faceFiles },
+  avatar: { go: t("Profilbild erstellen"), kept: true, note: t("Für eigene Fotos und Fotos von Erwachsenen, die einverstanden sind. "), long: true, work: avatarFiles },
   crop: { go: t("Speichern"), work: cropFiles },
   tune: { go: t("Speichern"), note: t("Die Vorschau zeigt das erste Bild, die Regler gelten für alle. "), work: tuneFiles },
   convert: { go: t("Umwandeln"), work: convertFiles },
@@ -10740,7 +10756,7 @@ const SKIN_LORA = /flux3.*facial.skin.texture/i;
 const wantsSkin = () => $("faceSwitches").children[1].ariaPressed === "true";
 let canFindFace = true, hasGeneralEdit = true, skinLora = "", faceArea = "face"; // faceArea: the user's own choice, as light and background need the whole photo
 $("faceArea").onchange = () => { faceArea = $("faceArea").value; };
-$("faceModel").onchange = () => { localStorage.faceModel = $("faceModel").value; showFace(); };
+for (const id of ["faceModel", "avatarModel"]) $(id).onchange = () => { localStorage[id] = $(id).value; showFace(); };
 const faceChanges = () => [...[...$("faceSwitches").children].filter(x => x.ariaPressed === "true").map(x => FACE_SWITCHES[x.textContent]), ...faceFields.map(x => x.value).filter(Boolean)];
 const faceField = label => faceFields[Object.keys(FACE_FIELDS).indexOf(label)].value;
 function showFace() {
@@ -10759,9 +10775,11 @@ installed("LoraLoaderModelOnly", "lora_name").then(names => { hasGeneralEdit = n
 async function showFaceModels() {
   const files = chosen(), real = !(await Promise.all(files.map(x => madeFromText(x)))).every(Boolean);
   if (files.length !== chosen().length || files.some((x, i) => x !== chosen()[i])) return; // others were chosen meanwhile
-  const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
-  fillList($("faceModel"), options);
-  $("faceModel").value = (able.find(o => o.value === localStorage.faceModel) ?? able.find(o => MODELS[o.value] === "krea2") ?? able[0])?.value ?? "";
+  for (const id of ["faceModel", "avatarModel"]) {
+    const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(fileOption(o.value, true, o.text), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
+    fillList($(id), options);
+    $(id).value = (able.find(o => o.value === localStorage[id]) ?? able.find(o => MODELS[o.value] === "krea2") ?? able[0])?.value ?? "";
+  }
   showFace();
 }
 function faceText() {
@@ -10793,6 +10811,21 @@ function faceGraph(text, photo, model, place, skin) {
   }
   return g;
 }
+// Several pictures from one file, each with a start value of its own. "keep" gets the address of each and returns its name
+async function variantsOf(file, part, photo, count, say, job, makeGraph, keep) {
+  const names = [];
+  for (let i = 1; i <= count; i++) {
+    say(count > 1 ? t`Variante ${i} von ${count} …` : t("Wird bearbeitet …"));
+    const g = makeGraph();
+    if (photo.invented) for (const x of Object.values(g)) if (x.class_type === "LoadImage") x._meta = { ...checkedSource(part), source: file.name };
+    try { names.push(await keep(await run(g, job))); } catch (err) {
+      if (!job.cancelled || !names.length) throw err;
+      break; // those already made stay
+    }
+    if (i < count) job.times.push(Date.now()); // each() adds the last one
+  }
+  return names;
+}
 async function faceFiles(files, info, job) {
   if (!faceChanges().length) throw new Error(t("Wähle zuerst aus, was sich ändern soll."));
   // Read once, as the fields can be changed while it runs
@@ -10801,7 +10834,7 @@ async function faceFiles(files, info, job) {
   job.each = count;
   job.count *= count;
   await keepEach(files, info, job, async file => {
-    const say = words => info((files.length > 1 ? t`Bild ${files.indexOf(file) + 1} von ${files.length}: ` : "") + words), part = file.slice(0, file.size, file.type), names = [];
+    const say = words => info((files.length > 1 ? t`Bild ${files.indexOf(file) + 1} von ${files.length}: ` : "") + words), part = file.slice(0, file.size, file.type);
     const size = await pictureSize(file);
     if (size.width * size.height > 26e6) throw new Error(t`Das Bild ist mit ${size.width} × ${size.height} zu groß. Verkleinere es vorher mit „Zuschneiden, verkleinern“.`);
     let place = null;
@@ -10814,18 +10847,46 @@ async function faceFiles(files, info, job) {
       if (Math.max(head.width, head.height) <= around.width * .8) crops.set(part, place = { ...around, base });
     }
     const { width, height } = place ?? size, photo = await upload(part, Math.min(2, Math.max(1, width * height / 2 ** 20)), "werkzeug2.png");
-    for (let i = 1; i <= count; i++) {
-      say(count > 1 ? t`Variante ${i} von ${count} …` : t("Wird bearbeitet …"));
-      const g = faceGraph(text, photo, model, place, skin);
-      if (photo.invented) for (const x of Object.values(g)) if (x.class_type === "LoadImage") x._meta = { ...checkedSource(part), source: file.name };
-      try { names.push(madeName(await run(g, job))); } catch (err) {
-        if (!job.cancelled || !names.length) throw err;
-        break; // those already made stay
-      }
-      if (i < count) job.times.push(Date.now()); // each() adds the last one
-    }
-    return names;
+    return variantsOf(file, part, photo, count, say, job, () => faceGraph(text, photo, model, place, skin), madeName);
   }, { compare: true });
+}
+// The styles of the form that do not look like a photo
+$("avatarStyle").append(...[...$("style").options].filter(o => o.value && !/photo|film still/.test(o.value)).map(o => Object.assign(new Option(o.text, o.value), { defaultSelected: o.value.startsWith("3D") })));
+// A square picture as a circle, outside of it transparent
+async function roundOff(blob, ring) {
+  const picture = await createImageBitmap(blob), size = picture.width, c = Object.assign(document.createElement("canvas"), { width: size, height: size }), pen = c.getContext("2d");
+  pen.arc(size / 2, size / 2, size / 2, 0, 7);
+  pen.clip();
+  pen.drawImage(picture, 0, 0);
+  picture.close();
+  if (ring) Object.assign(pen, { strokeStyle: "#141b26", lineWidth: size * .05 }).stroke(); // the clip leaves the inner half
+  return withTexts(await new Promise(r => c.toBlob(r, "image/png")), blob);
+}
+async function avatarFiles(files, info, job) {
+  const style = $("avatarStyle").value, ground = $("avatarGround").value, shape = $("avatarShape").value, model = $("avatarModel").value, count = Number($("avatarCount").value);
+  if (!model) throw new Error(t("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX."));
+  const text = `Turn this photo into a profile picture of the same person. ${ground} Change the style of the whole picture to: ${style}. The person stays clearly recognizable: keep the face shape, hairstyle, hair color, eye color, skin tone, facial hair, glasses, age, expression and clothes. Only this one person, head and shoulders, no text, no frame.`;
+  job.each = count;
+  job.count *= count;
+  await keepEach(files, info, job, async file => {
+    const say = words => info((files.length > 1 ? t`Bild ${files.indexOf(file) + 1} von ${files.length}: ` : "") + words), part = file.slice(0, file.size, file.type), size = await pictureSize(file);
+    if (size.width * size.height > 26e6) throw new Error(t`Das Bild ist mit ${size.width} × ${size.height} zu groß. Verkleinere es vorher mit „Zuschneiden, verkleinern“.`);
+    const shown = { naturalWidth: size.width, naturalHeight: size.height };
+    let head = { x: 0, y: 0, ...size }; // without the search the largest square at the top
+    if (canFindFace) {
+      say(t("Gesicht wird gesucht …"));
+      head = await findHead((await uploadTool(file)).name, shown, job, "");
+      if (!head) throw new Error(t("Auf dem Bild wurde kein Gesicht gefunden."));
+    }
+    crops.set(part, aroundHead(head, shown));
+    const photo = await upload(part, 1, "werkzeug2.png");
+    return variantsOf(file, part, photo, count, say, job, () => ({ ...faceGraph(text, photo, model), save: n("PreviewImage", { images: ["decode", 0] }) }), async url => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(t("Das fertige Bild konnte nicht gelesen werden."));
+      const blob = await r.blob();
+      return intoGallery(shape ? await roundOff(blob, shape === "ring") : blob, `profilbild_${timestamp()}.png`);
+    });
+  });
 }
 // From -1 to 1, or from 0
 const tuneSliders = [...document.querySelectorAll("[data-tune]")], tuneValues = () => Object.fromEntries(tuneSliders.map(x => [x.dataset.tune, x.valueAsNumber / 100]));

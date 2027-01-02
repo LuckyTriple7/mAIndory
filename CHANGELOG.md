@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.122.0.0] - 2027-01-02
+### Tools
+- Neu: **Profilbild aus Selfie** macht aus einem Foto ein gezeichnetes Profilbild, zum Beispiel als 3D-Figur, Comic oder Anime. Hintergrund und Form stehen zur Wahl, auch rund mit Ring.
+
 ## [0.121.0.0] - 2027-01-02
 ### Auslastung und Speicher
 - Neu: **RAM automatisch freimachen** verschiebt unter Windows große Programme wie Browser in die Auslagerungsdatei, wenn der RAM beim Erstellen zu mehr als 90 % voll ist. Ist anfangs aus.
