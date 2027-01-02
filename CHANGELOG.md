@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.120.1.0] - 2027-01-02
+### Helfer
+- Geändert: **Textfenster anzeigen** heißt jetzt **Protokoll anzeigen**.
+
 ## [0.120.0.0] - 2027-01-02
 ### Aktualisieren
 - Neu: Beim Öffnen sucht mAIndory nach einer neuen Version. Gibt es eine, steht oben **Neue Version**.

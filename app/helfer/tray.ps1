@@ -35,7 +35,7 @@ $menu = New-Object Windows.Forms.ContextMenuStrip
 $open = $menu.Items.Add('mAIndory öffnen'); $open.add_Click($openPage)
 $open.Font = New-Object Drawing.Font $open.Font, ([Drawing.FontStyle]::Bold) # what a double click does
 $start = $menu.Items.Add('Ohne Fenster starten'); $start.add_Click({ Send-Action 'start' })
-$text = $menu.Items.Add('Textfenster anzeigen')
+$text = $menu.Items.Add('Protokoll anzeigen')
 $text.add_Click({
   $window = Get-TextWindow
   if ([KI.Win]::IsWindowVisible($window)) { [void][KI.Win]::ShowWindow($window, 0) }

@@ -558,7 +558,7 @@ async def post_update(request):
         await asyncio.to_thread(update, f"https://github.com/LuckyTriple7/mAIndory/archive/refs/heads/{BRANCH}.zip", HOME)
     except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as err:
         print("Update:", err)
-        return web.json_response({"error": "Das Update hat nicht geklappt. Der Grund steht im Textfenster: Rechtsklick auf das Symbol neben der Uhr, „Textfenster anzeigen“."}, status=500)
+        return web.json_response({"error": "Das Update hat nicht geklappt. Der Grund steht im Protokoll: Rechtsklick auf das Symbol neben der Uhr, „Protokoll anzeigen“."}, status=500)
     schutz.updated = True
     return web.json_response({})
 

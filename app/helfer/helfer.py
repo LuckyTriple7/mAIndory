@@ -23,7 +23,7 @@ WEB = "ComfyUI/custom_nodes/mAIndory/web"  # the icons of mAIndory, also there w
 FILES = {"": ("helfer/index.html", "text/html"), "manifest.json": ("helfer/manifest.json", "application/manifest+json"), **{x: (f"{WEB}/{x}", "image/png") for x in ("icon-192.png", "icon-512.png")}}
 POWERSHELL = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
 TEXTS = {"off": "mAIndory ist aus.", "starting": "mAIndory startet ...", "running": "mAIndory läuft.", "locked": "mAIndory läuft und wartet auf das Passwort.",
-         "hanging": "mAIndory antwortet nicht.", "failed": "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Textfenster auf dem Rechner."}
+         "hanging": "mAIndory antwortet nicht.", "failed": "Der Start ist fehlgeschlagen oder mAIndory ist abgestürzt. Der Grund steht im Protokoll auf dem Rechner."}
 
 
 def same(path, other):
