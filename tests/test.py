@@ -3065,6 +3065,42 @@ def test_auslastung():
         assert k.page.is_visible("#free"), "stays as it was left"
 
 
+def test_boost():
+    """Large programs are moved out while a picture is made, only with the tick, which is kept."""
+    with maindory() as k:
+        page, asked = k.page, lambda: [x[0] for x in k.posts].count("boost")
+        page.click("#machine summary")
+        page.wait_for_selector("#load:not([hidden])")
+        assert page.is_hidden("#boostBox"), "not on Debian"
+        k.load["boost"] = True
+        page.wait_for_selector("#boost")
+        k.create("Ein Baum")
+        assert asked() == 0 and not page.is_checked("#boost")
+        page.check("#boost")
+        page.wait_for_function("pageSettings.all.boost")
+        assert k.stored["/userdata/page-settings.json"] == {"boost": True}
+        k.open()
+        page.wait_for_selector("#boost")
+        assert page.is_checked("#boost")
+        k.boosts = [3 * 2**30]
+        k.create("Ein Baum")
+        k.wait_text("#boostInfo", "3,0 GB aus dem RAM")
+        assert asked()
+        k.create("Ein Haus")
+        assert "3,0 GB" in k.text("#boostInfo"), "not needed: the last one stays"
+    sys.path.insert(0, str(APP))
+    import prozesse
+    big, own = 150 * 2**20, prozesse.os.getpid()
+    found = [(1, "chrome.exe", big, 0), (2, "chrome.exe", big, 0), (3, "klein.exe", big, 0), (4, "Code.exe", 3 * big, 0), (5, "Code.exe", 1, 0), (own, "python.exe", 9 * big, 0), (6, "python.exe", 1, 0)]
+    assert prozesse.large(found, 5) == {1, 2, 6} and prozesse.large(found, 0) == {1, 2, 4, 5, 6}
+    assert prozesse.boost(high=100) is None and prozesse.front() >= 0
+    empty, prozesse.empty, prozesse.boosted = prozesse.empty, len, float("-inf")  # never the real programs of this PC
+    try:
+        assert prozesse.boost(high=0) is not None and prozesse.boost(high=0) is None, "not twice in a row"
+    finally:
+        prozesse.empty = empty
+
+
 def test_speicher_vor_auftrag():
     """Emptied once before a new order if wanted, but not between its pictures nor for one made again."""
     with maindory() as k:

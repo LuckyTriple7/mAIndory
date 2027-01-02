@@ -69,6 +69,7 @@ class Maindory:
         self.archive = None  # name: file, as soon as there is an archive
         self.archive_error = ""
         self.restart, self.choose, self.chosen = False, True, ""  # chosen: the folder someone picks in the window of Windows
+        self.boosts = []
         self.load = {"cpu": 5, "cpu_temp": 40, "ram": [1, 2]}
         self.programs = {"used": 10 * 2**30, "total": 20 * 2**30, "programs": [["mAIndory", 1, 2**31, 1.5, False], ["browser.exe", 12, 5 * 2**30, 0.25, True], ["Zip.exe", 1, 2**20, 30, False]], "others": {"graphics": 2**30, "rest": 2**31}}
         self.shut = False  # asks for the password first, as after a start
@@ -117,6 +118,9 @@ class Maindory:
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}, **self.storage})
         if path == "/mAIndory/load":
             return reply(self.load)
+        if path == "/mAIndory/boost":
+            self.posts.append(("boost", None))
+            return reply({"freed": self.boosts.pop(0) if self.boosts else None})
         if path == "/mAIndory/programs":
             if request.method == "POST":
                 self.posts.append(("programs", request.post_data_json))

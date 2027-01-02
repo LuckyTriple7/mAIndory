@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.121.0.0] - 2027-01-02
+### Auslastung und Speicher
+- Neu: **RAM automatisch freimachen** verschiebt unter Windows große Programme wie Browser in die Auslagerungsdatei, wenn der RAM beim Erstellen zu mehr als 90 % voll ist. Ist anfangs aus.
+
 ## [0.120.2.0] - 2027-01-02
 ### Stabilität
 - Behoben: Stürzte Windows kurz nach dem Speichern ab, konnte eine Liste wie der Papierkorb unlesbar werden. Jetzt steht sie sofort sicher auf dem Laufwerk.

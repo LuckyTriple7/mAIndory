@@ -54,7 +54,7 @@ input, textarea, select { width: 100%; min-height: 40px; font: inherit; color: i
 textarea { display: block; min-height: 128px; resize: vertical; }
 #scenes, #random { min-height: 88px; }
 #refining, #listing, #wilding, #freeing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo { margin: 0; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #boostInfo { margin: 0; }
 #freeing { margin-top: 16px; }
 #loraOther summary { margin-top: 8px; font-weight: inherit; }
 #loraOther ul { margin: 8px 0 0; padding-left: 20px; }
@@ -179,7 +179,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #setupEditInfo, #groupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #filmInfo, #scenesInfo, #randomInfo, #poseInfo, #likeInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #seriesWayInfo, #bodyPickInfo, #waistInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #localInfo, #widenInfo, #listInfo, #wildInfo, #freeInfo, #boostInfo, #setupInfo, #setupEditInfo, #groupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #filmInfo, #scenesInfo, #randomInfo, #poseInfo, #likeInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #seriesWayInfo, #bodyPickInfo, #waistInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -1165,6 +1165,7 @@ document.getElementById("splash").focus();
 <summary>Auslastung und Speicher<span id="machineWarn"></span></summary>
 <div id="load" hidden></div>
 <div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
+<div id="boostBox" hidden><label class="check" title="Ist der RAM beim Erstellen zu mehr als 90 % voll, kommen große Programme wie Browser in die Auslagerungsdatei, höchstens alle 5 Minuten. Sie laufen weiter, können danach aber kurz haken. Das Programm, in dem du gerade arbeitest, bleibt."><input type="checkbox" id="boost" autocomplete="off"> RAM automatisch freimachen</label><p id="boostInfo" role="status"></p></div>
 </details>
 </section>
 </div>
@@ -1858,7 +1859,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.120.2.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.121.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3042,6 +3043,7 @@ async function run(prompt, job = {}) {
   if (!job.step) job.report?.(prompt_id); // not for the single pictures of two figures
   if (job.cancelled) await cancel(job); // clicked while the job was being sent
   for (let missing = false;;) {
+    boost();
     await sleep(1500);
     const result = (await api("/api/history/" + prompt_id).catch(err => {
       if (err.offline && !err.shut) err.message = t("Das Programm läuft nicht mehr. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich nichts, nimm das Desktop-Symbol. ") + TOO_BIG;
@@ -3159,6 +3161,7 @@ async function listLoras() {
     await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load(), modelMarks.load(), loraMarks.load(), loraAbouts.load(), modelAbouts.load()]); // the editor reports it, the LoRAs work without tags
     markStart();
     $("freeFirst").checked = !!pageSettings.all.freeFirst;
+    $("boost").checked = !!pageSettings.all.boost;
     // Also after a reload: the browser does not reliably bring back what was chosen
     const start = begun ? null : [...$("model").options].find(o => o.value === pageSettings.all.startModel);
     if (start && !start.disabled && !start.selected) {
@@ -6553,6 +6556,7 @@ async function showLoad() {
       }));
       if (focused) $("load").querySelector(`[data-by=${focused}]`)?.focus({ preventScroll: true });
       $("load").hidden = false;
+      $("boostBox").hidden = !x.boost;
       // What is wrong is also seen while the rest is folded
       $("machineWarn").replaceChildren(...[...$("load").querySelectorAll(".high")].map(x => Object.assign(document.createElement("span"), { className: x.className, title: x.title || x.parentElement.title, textContent: (x.matches("span span") ? "GPU" : "") + x.textContent })));
     } catch { $("load").hidden = true; $("machineWarn").replaceChildren(); } // missing until the program has been restarted after this update
@@ -6586,6 +6590,19 @@ $("free").onclick = async () => {
     $("freeInfo").textContent = await freeMemory() ? t("VRAM und RAM werden geleert. Das nächste Bild braucht länger, weil das Modell neu geladen wird.") : t("Gerade läuft noch ein Auftrag. Versuche es danach noch einmal.");
   } catch { $("freeInfo").textContent = t("Das hat nicht geklappt. Läuft das Programm noch?"); }
 };
+$("boost").onchange = async () => {
+  try {
+    await pageSettings.save("boost", $("boost").checked);
+    $("boostInfo").textContent = "";
+  } catch { $("boostInfo").textContent = t("Das konnte nicht gespeichert werden. Läuft das Programm noch?"); }
+  $("boost").checked = !!pageSettings.all.boost;
+};
+// The program decides whether it is needed. Nothing waits for it, and a failure must not stop a picture
+async function boost() {
+  if (!pageSettings.all.boost) return;
+  const { freed } = await api("/api/mAIndory/boost", { method: "POST" }).catch(() => ({}));
+  if (freed != null) $("boostInfo").textContent = t`${new Date().toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })} Uhr: ${inSize(freed)} aus dem RAM verschoben.`;
+}
 $("freeFirst").onchange = async () => {
   try {
     await pageSettings.save("freeFirst", $("freeFirst").checked);
@@ -9043,6 +9060,7 @@ const GOALS = [
   [t("Geänderte Stellen zeigen"), "Tools", t("heatmap karte retusche manipuliert fake"), "changed"],
   [t("Bilder hinzufügen"), "Meine Bilder", t("importieren"), "importGo"],
   [t("Speicher freigeben"), "Unter dem Bild", t("grafikkarte vram voll langsam"), "free"],
+  [t("RAM automatisch freimachen"), "Unter dem Bild", t("grafikkarte vram voll langsam"), "boost"],
   [t("Einstellungen"), "Einstellungen", t("zahnrad optionen"), "settingsTitle"],
   [t("Ordner für fertige Bilder"), "Einstellungen", t("speicherort"), "iniBilder"],
   [t("Zweiter Ordner für Modelle und LoRAs"), "Einstellungen", t("auslagern festplatte laufwerk"), "iniModelle"],

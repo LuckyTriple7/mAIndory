@@ -109,6 +109,34 @@ def empty_program(name):
     return empty({x[0] for x in processes() if x[1] == name and x[0] != os.getpid()})
 
 
+def front():
+    """Number of the process whose window someone is working in, 0 without one."""
+    pid, user = wintypes.DWORD(), ctypes.WinDLL("user32")
+    user.GetForegroundWindow.restype = wintypes.HWND
+    user.GetWindowThreadProcessId(wintypes.HWND(user.GetForegroundWindow()), ctypes.byref(pid))
+    return pid.value
+
+
+def large(found, front, least=200 * 2**20):
+    """The processes of all programs from this size on, without mAIndory and the program in front."""
+    sizes, kept = collections.Counter(), {name for pid, name, *_ in found if pid == front}
+    for _, name, memory, _ in found:
+        sizes[name] += memory
+    return {pid for pid, name, *_ in found if sizes[name] >= least and name not in kept and pid != os.getpid()}
+
+
+boosted = float("-inf")
+
+
+def boost(high=90, pause=300):
+    """Moves the large programs out if the RAM is almost full. Returns the bytes, None if it was not needed or has just been done: they fetch back what they use."""
+    global boosted
+    if os.name != "nt" or psutil.virtual_memory().percent <= high or time.monotonic() - boosted < pause:
+        return None
+    boosted = time.monotonic()
+    return empty(large(processes(), front()))
+
+
 def usage(wait=1):
     """The programs as name, number of processes, bytes, percent of the whole processor, measured over a moment, and whether their memory can be moved out."""
     before, start = {x[0]: x[3] for x in processes()}, time.perf_counter()

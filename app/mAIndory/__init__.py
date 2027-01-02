@@ -668,12 +668,18 @@ psutil.cpu_percent()  # the first call only starts the measurement
 @PromptServer.instance.routes.get("/mAIndory/load")
 async def get_load(request):
     # psutil measures per thread since that thread's last call, so not in the changing worker threads
-    return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
+    return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), "boost": os.name == "nt", **await asyncio.to_thread(load)})
 
 
 @PromptServer.instance.routes.get("/mAIndory/programs")
 async def get_programs(request):
     return web.json_response(await asyncio.to_thread(prozesse.usage))
+
+
+@PromptServer.instance.routes.post("/mAIndory/boost")
+async def post_boost(request):
+    """The page asks while a picture is made, if its tick is set."""
+    return web.json_response({"freed": await asyncio.to_thread(prozesse.boost)})
 
 
 @PromptServer.instance.routes.post("/mAIndory/programs")
