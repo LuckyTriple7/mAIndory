@@ -84,6 +84,18 @@ Gespart werden rund 2 Sekunden pro Bild, etwa 9 %. Die Bilder sind auf beide Art
 - [ ] Nicht gemessen ist das Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit. Bisher läuft es dort wie vorher.
 - [ ] Wechsel zwischen zwei großen Modellen (zum Beispiel Krea 2 und FLUX) mit `--cache-ram 3 6` auf der Grafikkarte prüfen: Reichen die 32 GB Arbeitsspeicher weiter?
 
+## Chat hilft beim Finden von Funktionen
+
+**Stand 02.01.2027:** Idee, noch nichts gebaut oder getestet. Gemma weiß im Chat absichtlich nichts über mAIndory, weil es sonst andere Themen ablehnte (Kommentar bei `CHAT_RULES` in `index.html`). Deshalb ein eigener Hilfe-Modus, der normale Chat bleibt unverändert.
+
+**Zuerst:** Mit Gemma 4 E4B rund 20 typische Fragen prüfen, zum Beispiel „Mein Foto ist unscharf, was kann ich tun?“. Nennt es zuverlässig die richtigen Einträge der Liste?
+
+**Zu tun, wenn die Treffer stimmen:**
+- [ ] `/hilfe` im Chat, nach dem Muster von `/prompt`. Nur dann bekommt Gemma die Liste der Schnellsuche (`GOALS`) mit.
+- [ ] Antwort in ein bis zwei Sätzen, darunter Knöpfe zum Hinspringen. Knöpfe nur für Einträge, die es in der Liste gibt.
+- [ ] **Gemma fragen** in der Schnellsuche, vor allem wenn sie nichts findet. Nur mit vorhandenem Gemma 4.
+- [ ] Später, falls die Antworten zu knapp sind: passende Abschnitte der README mitgeben. Der Teil „Benutzen“ ist mit rund 47.000 Zeichen zu lang, um ihn jedes Mal ganz mitzugeben.
+
 ## Linux
 
 **Stand 28.12.2026:** Testfassung für Debian 12 und 13 (`install.py`, `app/start.py`). Geprüft unter Debian 13 ohne Grafikkarte: Installation, Start, Neustart, Einstellungen, Passwort, Papierkorb, Beenden.
