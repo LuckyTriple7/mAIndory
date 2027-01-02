@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.122.1.0] - 2027-01-02
+### Tools
+- Geändert: Die Werkzeuge stehen jetzt in drei Gruppen: **Mit KI ändern**, **Ohne KI** und **Bild prüfen**.
+
 ## [0.122.0.0] - 2027-01-02
 ### Tools
 - Neu: **Profilbild aus Selfie** macht aus einem Foto ein gezeichnetes Profilbild, zum Beispiel als 3D-Figur, Comic oder Anime. Hintergrund und Form stehen zur Wahl, auch rund mit Ring.

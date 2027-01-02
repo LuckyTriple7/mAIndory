@@ -1418,6 +1418,8 @@ const EN = {
   "Bilder auswählen (auch mehrere)": "Choose pictures (several at once, too)",
   "Von der Festplatte auswählen oder hierher ziehen": "Choose from the disk or drag here",
   "Werkzeug": "Tool",
+  "Ohne KI": "Without AI",
+  "Bild prüfen": "Check picture",
   "Gleich groß, nur schärfer": "Same size, only sharper",
   "Doppelt (2×)": "Double (2×)",
   "Vierfach (4×)": "Fourfold (4×)",

@@ -284,6 +284,9 @@ summary .explain { margin: -4px 0 -4px 4px; }
 #toolSource, .source { display: flex; flex-wrap: wrap; gap: 8px; }
 .source input { flex: 1 1 200px; width: auto; min-width: 0; }
 #toolFiles { flex: 0 1 480px; min-width: 0; }
+#toolChoice { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 16px 0; }
+#toolChoice h3 { margin: 0; line-height: 32px; font-size: 13px; }
+#toolChoice .choices { margin: 0; }
 .tool { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .tool > div { flex: 0 1 280px; }
 .tool label { margin: 8px 0; }
@@ -821,6 +824,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #view { position: static; height: 80vh; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
+  #toolChoice { grid-template-columns: 1fr; gap: 0; }
+  #toolChoice .choices { margin-bottom: 8px; }
   .tool[data-tool=face] > div:not(.wide) { flex-basis: 150px; }
   /* Stays in view while a slider is moved */
   .tool > :is(#tuneBox, #mixBox) { position: sticky; top: var(--head); z-index: 1; flex-basis: 100%; max-width: none; padding: 8px 0; background: var(--page); box-shadow: 8px 0 var(--page), -8px 0 var(--page); }
@@ -1177,19 +1182,28 @@ document.getElementById("splash").focus();
   <label for="toolFiles">Bilder auswählen (auch mehrere)</label>
   <div id="toolSource"><button type="button" id="toolPick" title="Oder Bilder unten aus „Meine Bilder“ mit der Maus hierher ziehen">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
   <div id="toolShown"></div>
-  <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
-    <button type="button" data-tool="big" title="Vergrößert Bilder bis zum Vierfachen oder macht sie nur schärfer">Größer machen</button>
-    <button type="button" data-tool="face" title="Glättet Haut, mildert Falten und ändert zum Beispiel Haare, Bart oder Brille">Gesicht verschönern</button>
-    <button type="button" data-tool="avatar" title="Macht aus einem Selfie ein gezeichnetes Profilbild, auf Wunsch rund">Profilbild aus Selfie</button>
-    <button type="button" data-tool="crop" title="Schneidet einen Ausschnitt heraus oder macht das Bild kleiner, zum Beispiel für E-Mails">Zuschneiden, verkleinern</button>
-    <button type="button" data-tool="tune" title="Regler für Helligkeit, Kontrast, Farbe, Schärfe und Filmkorn, ohne KI">Bild anpassen</button>
-    <button type="button" data-tool="convert" title="Macht aus Bildern JPG, WebP oder PNG">Umwandeln</button>
-    <button type="button" data-tool="clear" title="Stellt die Person oder den Gegenstand frei, der Rest wird durchsichtig">Hintergrund entfernen</button>
-    <button type="button" data-tool="mix" title="Setzt eine Person vor ein anderes Foto, zum Beispiel dein Selfie vor einen Wald">Hintergrund einsetzen</button>
-    <button type="button" data-tool="collage" title="Setzt mehrere Bilder nebeneinander in ein einziges, auf Wunsch mit Beschriftung">Collage</button>
-    <button type="button" data-tool="read" title="Zeigt, mit welchem Prompt und welchen Werten ein Bild entstanden ist">Prompt auslesen</button>
-    <button type="button" data-tool="detect" title="Schätzt, ob ein Bild mit KI erzeugt wurde" hidden>KI-Bild erkennen</button>
-    <button type="button" data-tool="changed" title="Färbt rot, wo ein Foto vermutlich nachträglich geändert wurde" hidden>Geänderte Stellen zeigen</button>
+  <div id="toolChoice" role="group" aria-label="Werkzeug">
+    <h3 id="toolsAi">Mit KI ändern</h3>
+    <div class="choices" role="group" aria-labelledby="toolsAi">
+      <button type="button" data-tool="big" title="Vergrößert Bilder bis zum Vierfachen oder macht sie nur schärfer">Größer machen</button>
+      <button type="button" data-tool="face" title="Glättet Haut, mildert Falten und ändert zum Beispiel Haare, Bart oder Brille">Gesicht verschönern</button>
+      <button type="button" data-tool="avatar" title="Macht aus einem Selfie ein gezeichnetes Profilbild, auf Wunsch rund">Profilbild aus Selfie</button>
+      <button type="button" data-tool="clear" title="Stellt die Person oder den Gegenstand frei, der Rest wird durchsichtig">Hintergrund entfernen</button>
+      <button type="button" data-tool="mix" title="Setzt eine Person vor ein anderes Foto, zum Beispiel dein Selfie vor einen Wald">Hintergrund einsetzen</button>
+    </div>
+    <h3 id="toolsPlain">Ohne KI</h3>
+    <div class="choices" role="group" aria-labelledby="toolsPlain">
+      <button type="button" data-tool="crop" title="Schneidet einen Ausschnitt heraus oder macht das Bild kleiner, zum Beispiel für E-Mails">Zuschneiden, verkleinern</button>
+      <button type="button" data-tool="tune" title="Regler für Helligkeit, Kontrast, Farbe, Schärfe und Filmkorn, ohne KI">Bild anpassen</button>
+      <button type="button" data-tool="convert" title="Macht aus Bildern JPG, WebP oder PNG">Umwandeln</button>
+      <button type="button" data-tool="collage" title="Setzt mehrere Bilder nebeneinander in ein einziges, auf Wunsch mit Beschriftung">Collage</button>
+    </div>
+    <h3 id="toolsCheck">Bild prüfen</h3>
+    <div class="choices" role="group" aria-labelledby="toolsCheck">
+      <button type="button" data-tool="read" title="Zeigt, mit welchem Prompt und welchen Werten ein Bild entstanden ist">Prompt auslesen</button>
+      <button type="button" data-tool="detect" title="Schätzt, ob ein Bild mit KI erzeugt wurde" hidden>KI-Bild erkennen</button>
+      <button type="button" data-tool="changed" title="Färbt rot, wo ein Foto vermutlich nachträglich geändert wurde" hidden>Geänderte Stellen zeigen</button>
+    </div>
   </div>
   <div class="tool" data-tool="big">
     <div><label for="factor">Größe</label>
@@ -1872,7 +1886,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.122.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.122.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10557,7 +10571,7 @@ const TOOLS = {
 };
 function showTool(name) {
   tool = localStorage.tool = name;
-  for (const button of $("toolChoice").children) button.ariaPressed = String(button.dataset.tool === name);
+  for (const button of $("toolChoice").querySelectorAll("button")) button.ariaPressed = String(button.dataset.tool === name);
   for (const box of $("toolForm").querySelectorAll(".tool")) box.hidden = box.dataset.tool !== name;
   $("toolGo").textContent = TOOLS[name].go;
   $("toolKeep").hidden = name !== "tune" || fromGallery; // from there everything goes back there anyway
@@ -10570,7 +10584,7 @@ function showTool(name) {
   $("bigLink").hidden = $("toolFound").hidden = true;
   clearFound();
 }
-for (const button of $("toolChoice").children) button.onclick = () => showTool(button.dataset.tool);
+for (const button of $("toolChoice").querySelectorAll("button")) button.onclick = () => showTool(button.dataset.tool);
 
 function showToolFiles() {
   const files = chosen(), options = [...$("convertTo").options];
