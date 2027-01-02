@@ -100,7 +100,7 @@ Without questions, for example on drive D and with all models:
 ### AMD graphics cards (test version)
 
 > [!NOTE]
-> This has not been checked with a real AMD card yet. Feedback is welcome.
+> On an AMD card with 24 GB the installation and mAIndory worked. But a picture took about four times as long as on an NVIDIA RTX 5070 Laptop. Feedback is welcome.
 
 You need **Windows 11**, the latest AMD driver and ideally a Radeon from the RX 7000 series on with 16 GB of memory or more. Older cards are very slow or fail.
 

@@ -35,7 +35,7 @@ Alles läuft lokal und bleibt trotzdem einfach: kein Konto, keine Cloud, ein Ins
 - Die Seite ist eine einzige HTML-Datei ohne Framework und ohne Bauschritt, dazu eine Sprachdatei und ein Python-Teil für ComfyUI.
 - Der eigene Code steht unter MIT, die Modelle haben eigene Lizenzen, manche nur für private Nutzung.
 - Feste Wörter: Prompt, Modell, LoRA, Szene, Preset, Meine Bilder, Tools, Bereich ändern, Bild erweitern.
-- Offen: AMD-Grafikkarten und das Erstellen von Bildern unter Debian sind noch nicht mit einer echten Karte geprüft.
+- Offen: AMD-Grafikkarten laufen, sind im ersten Test aber etwa viermal so langsam wie NVIDIA. Das Erstellen von Bildern unter Debian ist noch nicht mit einer echten Karte geprüft.
 
 ## Brand Commitments
 

@@ -39,7 +39,7 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 ### AMD-Grafikkarten (Testfassung)
 
 > [!NOTE]
-> Mit einer echten AMD-Karte ist das noch nicht geprüft. Rückmeldungen sind willkommen.
+> Auf einer AMD-Karte mit 24 GB liefen Installation und mAIndory. Ein Bild dauerte aber etwa viermal so lange wie auf einer NVIDIA RTX 5070 Laptop. Rückmeldungen sind willkommen.
 
 Nötig sind **Windows 11**, der neueste AMD-Treiber und am besten eine Radeon ab der Reihe RX 7000 mit 16 GB Speicher oder mehr. Ältere Karten sind sehr langsam oder brechen ab.
 
