@@ -51,7 +51,7 @@ def ask():
     """The state, "" without an answer, and how many pictures are being made or wait. Not the page itself: asking for it keeps mAIndory from ending after the last window."""
     connection = http.client.HTTPConnection("127.0.0.1", PAGE, timeout=3)
     try:
-        connection.request("GET", "/queue")
+        connection.request("GET", "/api/queue")
         answer = connection.getresponse()
         if answer.status == 423:
             return "locked", None

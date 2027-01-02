@@ -26,7 +26,7 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(.1)
         self.send_response(423 if os.path.exists("gesperrt") and "index" not in self.path else 200)
         self.end_headers()
-        if self.path == "/queue":  # two pages, one of them with another job on the side, and one program that says nothing
+        if self.path == "/api/queue":  # two pages, one of them with another job on the side, and one program that says nothing
             self.wfile.write(b'{"queue_running": [[1, "a", {}, {"client_id": "x", "mAIndory_left": 12}, []]], "queue_pending": [[2, "b", {}, {"client_id": "x", "mAIndory_left": 12}, []], [3, "c", {}, {"client_id": "y", "mAIndory_left": 2}, []], [4, "d", {}, {}, []]]}')
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
 '''

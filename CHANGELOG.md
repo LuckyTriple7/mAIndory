@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.118.0.1] - 2027-01-02
+### Helfer
+- Behoben: Im Textfenster erscheint nicht mehr die Warnung, dass `/queue` ohne `/api` aufgerufen wird.
+
 ## [0.118.0.0] - 2027-01-01
 ### Bild erstellen
 - Neu: Unter jedem fertigen Bild und Video steht, wie lange es gedauert hat, zum Beispiel „in 45 s erstellt“.
