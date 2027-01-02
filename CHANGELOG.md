@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.123.0.3] - 2027-01-02
+### Modelle und LoRAs
+- Geändert: Beim Bearbeiten einer LoRA steckt die Erklärung zum **Rufnamen** jetzt auch im „i“.
+
 ## [0.123.0.2] - 2027-01-02
 ### Modelle und LoRAs
 - Behoben: **Trigger Words** stehen beim Bearbeiten einer LoRA wieder über ihrem Feld, der Knopf daneben. Die Erklärung steckt jetzt im „i“.

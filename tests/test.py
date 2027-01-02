@@ -280,8 +280,9 @@ def test_eigene_trigger():
             page.wait_for_selector("#tagEditor", state="hidden")
         edit("zweite.safetensors")
         assert "In der Datei steht schon" in k.text("#triggerHelp") and k.value("#triggerNew") == ""
-        label, field, button = (page.locator(x).bounding_box() for x in ("label[for=triggerNew]", "#triggerNew", "#triggerForm button.primary"))
-        assert label["y"] + label["height"] <= field["y"] and field["x"] < button["x"] and field["width"] > button["width"], "name above, button beside the field"
+        for name in ("word", "trigger"):
+            label, field, button = (page.locator(x).bounding_box() for x in (f"label[for={name}New]", f"#{name}New", f"#{name}Form button.primary"))
+            assert label["y"] + label["height"] <= field["y"] and field["x"] < button["x"] and field["width"] > button["width"], "name above, button beside the field"
         close()
         assert kept() == {}, "nothing typed: Civitai can still be asked"
         edit("stil.safetensors")
