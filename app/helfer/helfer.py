@@ -102,8 +102,16 @@ def look():
         started = None
 
 
+def files():
+    return [(HERE / x).stat().st_mtime for x in ("helfer.py", "tray.ps1")]
+
+
 def keep_looking():
+    mine = files()
     while True:
+        if files() != mine:
+            note("Ein Update hat den Helfer ersetzt.")
+            os._exit(1)  # guard() starts the new one
         with one_at_a_time:
             look()
         time.sleep(3)

@@ -94,8 +94,11 @@ ARCHIVE, STARTED = archive_folder(), lasting()  # the archive changes at once wi
 REFUSED = bool(entry("Archiv")) and not ARCHIVE  # written by hand, another start would not help
 
 
+updated = False  # a newer version lies there, but this one still runs
+
+
 def needs_restart():
-    return lasting() != STARTED or bool(entry("Archiv")) and not ARCHIVE and not REFUSED
+    return updated or lasting() != STARTED or bool(entry("Archiv")) and not ARCHIVE and not REFUSED
 
 
 def wrong(values):

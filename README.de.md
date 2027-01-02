@@ -4,7 +4,7 @@
 
 <img src="app/mAIndory/web/logo.webp" alt="Logo von mAIndory" width="420">
 
-Aktuelle Version: **0.119.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.120.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für Windows, als Testfassung auch für [Debian](#debian-testfassung). mAIndory ist eine einfache Oberfläche auf Deutsch und Englisch für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -19,7 +19,7 @@ Bilder mit KI auf dem eigenen Rechner erstellen, ohne Konto und ohne Cloud. Für
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer. AMD als [Testfassung](#amd-grafikkarten-testfassung) |
 | Arbeitsspeicher | 32 GB empfohlen |
 | Freier Platz | etwa 26 GB, mit allen Modellen etwa 65 GB |
-| Internet | nur für die Installation (etwa 16 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und **Nach neuer Version suchen** |
+| Internet | nur für die Installation (etwa 16 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und die Suche nach einer neuen Version beim Öffnen der Seite |
 
 ## Installation
 
@@ -392,8 +392,8 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 
 ## Aktualisieren und entfernen
 
-- **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von mAIndory und ComfyUI. Von allein sucht mAIndory nicht, und installiert wird dabei nichts.
-- **Aktualisieren:** Neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Läuft der Helfer, ihn danach beenden und neu starten. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
+- **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von mAIndory und ComfyUI. Beim Öffnen der Seite geschieht das auch von selbst. Übertragen wird dabei nichts über dich oder deine Bilder. Gibt es ein neues mAIndory, steht oben **Neue Version**.
+- **Aktualisieren:** Unter Windows auf **Neue Version** klicken, dann auf **Jetzt installieren**. mAIndory lädt die neue Version, installiert sie und startet neu. ComfyUI und die Modelle bleiben dabei, wie sie sind. Von Hand geht es auch: neue Version herunterladen, mAIndory schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `mAIndory.ini`, der Schlüssel und eigene Listen bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.50.0.
 - **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Den Haken bei **Helfer mit Windows starten** wegnehmen und den Helfer beenden, falls du ihn benutzt. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 

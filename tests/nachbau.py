@@ -60,6 +60,7 @@ class Maindory:
         self.file_status = 200  # answer when a model or LoRA is deleted
         self.gpus, self.space_status = [["Testkarte", "8151", "621.47"]], 200
         self.spoken = ""  # what the language model says
+        self.version = {}  # what GitHub knows, and whether a click installs it
         self.failure = None  # what the next job reports instead of a picture
         self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "Archiv": "", "SkySend": "", "Branch": "", "Turbo": "", "GemmaTurbo": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
@@ -136,10 +137,10 @@ class Maindory:
             names = ("loras", "models", "encoders", "others", "training", "pictures", "uploads", "program")
             return reply({"groups": {x: [2**29 * i, i] for i, x in enumerate(names)}, "drives": [{"name": "D:\\", "free": 2**30, "total": 2**31}]}, self.space_status)
         if path == "/mAIndory/version":
-            return reply({"comfy": "0.50.0", "branch": "dev"})
+            return reply({"comfy": "0.50.0", "branch": "dev", **self.version})
         if path == "/mAIndory/share":
             return reply({"server": ""})
-        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/reveal", "/mAIndory/folder"):
+        if path in ("/mAIndory/settings", "/mAIndory/vault", "/mAIndory/password", "/mAIndory/restart", "/mAIndory/update", "/mAIndory/reveal", "/mAIndory/folder"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/mAIndory/key":
             return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
@@ -274,6 +275,10 @@ class Maindory:
             if self.running:
                 return reply({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, 409)
             self.restart = False
+        elif what == "update":
+            if self.failure:
+                return reply({"error": self.failure}, 500)
+            self.restart = True
         elif what == "password":
             if data["old"] != self.password:
                 return reply({"error": "Das bisherige Passwort stimmt nicht."}, 400)

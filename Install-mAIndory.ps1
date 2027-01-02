@@ -25,14 +25,17 @@
   Also installs Wan 2.2 5B for short videos from pictures or text (18.1 GB).
 .PARAMETER Yes
   Asks no questions.
+.PARAMETER Update
+  Only replaces mAIndory itself and asks nothing. The page uses it.
 .PARAMETER NoShortcut
   Creates no desktop icon.
 #>
 [CmdletBinding()]
-param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$NoShortcut)
+param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$Update, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.119.0.0'
+$version = '0.120.0.0'
+if ($Update) { $Yes = $true }
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -143,6 +146,7 @@ function Install-mAIndory {
   if ($Target -match 'OneDrive|Nextcloud|Dropbox') { throw 'Please do not use a cloud folder, otherwise the large models are uploaded.' }
   $hasComfy = (Test-Path -LiteralPath "$Target\ComfyUI\main.py") -and (Test-Path -LiteralPath "$Target\python_embeded\python.exe")
   if (-not $hasComfy -and (Test-Path -LiteralPath "$Target\ComfyUI")) { throw "$Target already contains a folder `"ComfyUI`", but no complete portable installation. Please use another folder." }
+  if ($Update -and -not $hasComfy) { throw "There is no mAIndory in $Target to update." }
   # Unpacking replaces folders, so only an empty folder or the own interrupted attempt is allowed
   $inside = if (Test-Path -LiteralPath $Target) { @((Get-ChildItem -LiteralPath $Target -Force).Name) } else { @() }
   if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt', 'mAIndory.ini' })) { throw "The folder $Target is not empty. Please use a new or empty folder." }
@@ -192,6 +196,7 @@ function Install-mAIndory {
   $sets = @('Krea') + @(if ($KreaInt8) { 'KreaInt8' }) + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' }) + @(if ($Chat) { 'Chat' }) + @(if ($Video) { 'Video' })
   $root = $chosen.Modelle.TrimEnd('\')
   $todo = @($models | Where-Object { (@($_.Set) -match "^($($sets -join '|'))$") -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
+  if ($Update) { $todo = @() } # a model may have been deleted on purpose
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum
   # What each drive needs; the models may lie on another one
   $programDrive = $Target.Substring(0, 2); $modelDrive = Split-Path $root -Qualifier -ErrorAction SilentlyContinue
@@ -279,13 +284,15 @@ function Install-mAIndory {
   [void](New-Item -ItemType Directory -Force "$Target\helfer")
   Copy-Item "$PSScriptRoot\app\helfer\*.*" "$Target\helfer" -Force
   New-Link "$Target\mAIndory Helfer.lnk" "$Target\python_embeded\pythonw.exe" "-I `"$Target\helfer\helfer.py`"" # opens no text window
-  if (-not $NoShortcut) {
-    New-Link (Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk') "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`"" 7 # minimized, as it goes on in a hidden window
+  $desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk'
+  # An update only renews its own icon: it may have been deleted, or belong to another folder
+  if (-not $NoShortcut -and (-not $Update -or (New-Object -ComObject WScript.Shell).CreateShortcut($desktop).Arguments.Contains("`"$Target\start.ps1`""))) {
+    New-Link $desktop "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`"" 7 # minimized, as it goes on in a hidden window
   }
   Write-Host "`nDone." -ForegroundColor Green
   Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start it with the icon "mAIndory" on the desktop.' }) The first picture takes longer because the models are loaded."
   Write-Host "The folders for pictures and models are in $ini and can be changed there."
-  if ($hasComfy) { Write-Host 'If mAIndory was running, close it and start it again. Also end the helper in the menu of its icon next to the clock, it starts again together with mAIndory.' }
+  if ($hasComfy) { Write-Host 'If mAIndory was running, close it and start it again.' }
 }
 
 try { Install-mAIndory } catch { Write-Host "`nError: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }

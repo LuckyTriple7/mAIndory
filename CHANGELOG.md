@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.120.0.0] - 2027-01-02
+### Aktualisieren
+- Neu: Beim Öffnen sucht mAIndory nach einer neuen Version. Gibt es eine, steht oben **Neue Version**.
+- Neu: **Jetzt installieren** lädt und installiert sie unter Windows mit einem Klick, danach startet mAIndory neu. Modelle und ComfyUI bleiben, wie sie sind.
+- Neu: Der Helfer startet nach einem Update von selbst neu.
+
 ## [0.119.0.0] - 2027-01-02
 ### Start
 - Neu: Das dunkle Textfenster bleibt unsichtbar. Beim Start erscheint stattdessen kurz ein kleines Fenster „mAIndory is starting“. Scheitert der Start, kommt das Textfenster von selbst.

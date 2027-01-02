@@ -6606,6 +6606,67 @@ def test_aufteilung():
             assert fits() and page.is_visible("#divider") == (width > 1000), width
 
 
+def test_update():
+    """The hint for a new version, and the real installer with -Update in a folder that only looks like an installation."""
+    with maindory() as k:
+        page = k.page
+        page.wait_for_timeout(500)
+        assert page.is_hidden("#updateHint"), "nothing known: no hint"
+        k.version = {"update": True, "newest": {"mAIndory": "999.1.0.0", "comfy": "0.50.0"}}
+        page.reload()
+        k.wait_text("#updateHint", "Neue Version 999.1.0.0")
+        k.failure = "Das ging schief."
+        page.click("#updateHint")
+        page.click("#update")
+        k.wait_text("#updateSaid", "Das ging schief")
+        k.failure, k.running = None, True
+        page.click("#update")
+        page.wait_for_selector("#restartAsk[open]")
+        k.wait_text("#restartInfo", "Es läuft noch ein Auftrag")
+        assert page.is_hidden("#updateAsk") and page.is_hidden("#updateHint") and page.is_visible("#restartHint")
+        k.running, k.version = False, {}
+        with page.expect_navigation():
+            page.click("#restart")
+        k.ready()
+        assert page.is_hidden("#updateHint") and [x for x, _ in k.posts if x in ("update", "restart")] == ["update", "update", "restart", "restart"], k.posts
+        # Debian: only the link
+        k.version = {"update": False, "newest": {"mAIndory": "999.1.0.0", "comfy": "0.50.0"}}
+        page.reload()
+        k.wait_text("#updateHint", "Neue Version")
+        page.click("#updateHint")
+        k.wait_text("#updateInfo", "Herunterladen")
+
+    sys.path.insert(0, str(APP))
+    from erneuern import load
+    icon = "(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'mAIndory.lnk')).Arguments"
+    desktop = lambda: subprocess.run(["powershell", "-NoProfile", "-Command", icon], capture_output=True, check=True).stdout
+    with tempfile.TemporaryDirectory(prefix="mAIndory alt ") as folder:
+        home, before = Path(folder).resolve() / "Mein mAIndory", desktop()
+        with zipfile.ZipFile(Path(folder, "neu.zip"), "w") as z:
+            z.writestr("mAIndory-dev/", "")
+            for path in [ROOT / "Install-mAIndory.ps1", *(ROOT / "app").rglob("*")]:
+                if path.is_file() and "__pycache__" not in path.parts:
+                    z.write(path, "mAIndory-dev/" + path.relative_to(ROOT).as_posix())
+        for name in ("ComfyUI/main.py", "python_embeded/python.exe", "python_embeded/Lib/site-packages/torch/version.py", "ComfyUI/models/vae_approx/lighttaew2_1.safetensors", "start.ps1",
+                     *(f"ComfyUI/custom_nodes/{x}/alt" for x in re.findall(r"@{ Folder = '([^']+)'", (ROOT / "Install-mAIndory.ps1").read_text(encoding="utf-8-sig")))):
+            (home / name).parent.mkdir(parents=True, exist_ok=True)
+            (home / name).write_text("hip: str = '7.2'")
+        (home / "mAIndory.ini").write_text("Bilder=D:\\Größe\nBranch=main\n", encoding="utf-8-sig")
+        load(Path(folder, "neu.zip").as_uri(), str(home))
+        for made, source in [("start.ps1", "start.ps1"), ("helfer/helfer.py", "helfer/helfer.py"), ("ComfyUI/custom_nodes/mAIndory/web/index.html", "mAIndory/web/index.html"), ("ComfyUI/custom_nodes/mAIndory/erneuern.py", "mAIndory/erneuern.py")]:
+            assert (home / made).read_bytes() == (ROOT / "app" / source).read_bytes(), made
+        ini = (home / "mAIndory.ini").read_text(encoding="utf-8-sig")
+        assert "Bilder=D:\\Größe" in ini and "Branch=main" in ini and (home / "ComfyUI/main.py").read_text().startswith("hip"), ini
+        assert not list((home / "ComfyUI/models").rglob("krea2*")) and desktop() == before, "no download, and the icon of another folder stays"
+        (home / "python_embeded/python.exe").unlink()
+        try:
+            load(Path(folder, "neu.zip").as_uri(), str(home))
+        except OSError as err:
+            assert "Error:" in str(err), err
+        else:
+            assert False, "a failed update must be told"
+
+
 def test_zahnrad():
     with maindory() as k:
         page = k.page

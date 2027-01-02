@@ -24,6 +24,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         while os.path.exists("haengt"):
             time.sleep(.1)
+        if os.path.exists("neustart"):
+            os.remove("neustart")
+            os._exit(76)
         self.send_response(423 if os.path.exists("gesperrt") and "index" not in self.path else 200)
         self.end_headers()
         if self.path == "/api/queue":  # two pages, one of them with another job on the side, and one program that says nothing
@@ -137,6 +140,15 @@ def check():
             helfer.run = real
         programs, windows = helfer.find()
         assert len(programs) == len(windows) == 1 and not shown(windows[0]), "it runs hidden"
+        # The restart button: another program and another start.ps1, hidden again
+        (folder / "neustart").touch()
+        end = time.monotonic() + 30
+        while (folder / "neustart").exists() or helfer.find()[0] in ([], programs) or len(helfer.find()[1]) != 1:
+            helfer.ask()
+            assert time.monotonic() < end, helfer.find()
+            time.sleep(.3)
+        programs, windows = helfer.find()
+        assert not shown(windows[0])
         (folder / "gesperrt").touch()
         until("locked")
         (folder / "haengt").touch()

@@ -1,7 +1,8 @@
 # Opens the simple image page; starts ComfyUI first if it is not running. ASCII only (PowerShell 5.1).
 param([switch]$NoPage, [switch]$Hidden) # NoPage: the helper starts it without a window of the page
 # The text window frightens people, and closing it ends mAIndory. So it goes on in a hidden one, which the helper can show; conhost, as Windows Terminal cannot be hidden
-if (-not $Hidden) { Start-Process conhost.exe -WindowStyle Hidden -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Hidden$(if ($NoPage) { ' -NoPage' })"; exit }
+function Start-Hidden([bool]$quiet) { Start-Process conhost.exe -WindowStyle Hidden -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Hidden$(if ($quiet) { ' -NoPage' })" }
+if (-not $Hidden) { Start-Hidden $NoPage; exit }
 $Host.UI.RawUI.WindowTitle = 'mAIndory program (keep open)'
 $url = 'http://127.0.0.1:8188/extensions/mAIndory/index.html'
 # the version suffix avoids a stale cached page
@@ -106,7 +107,7 @@ while ($true) {
   Write-Host 'Ready.' -ForegroundColor Green
   if (-not $opened) { Open-Page; $splash.Close(); $opened = $true }
   $p.WaitForExit()
-  if ($p.ExitCode -eq 76) { Write-Host 'mAIndory is restarting ...'; continue } # the restart button of the page
+  if ($p.ExitCode -eq 76) { Start-Hidden $true; exit } # the restart button of the page; anew, as an update may have replaced this file
   # 75 comes from mAIndory/__init__.py; the page is still open and works again after the restart
   if ($p.ExitCode -ne 75) { break }
   Write-Host 'mAIndory has crashed, mostly because the memory of the graphics card was not enough. It is restarting now ...' -ForegroundColor Yellow
