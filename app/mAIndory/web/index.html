@@ -1889,7 +1889,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.123.0.0</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.123.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -10888,8 +10888,8 @@ async function roundOff(blob, ring) {
 async function avatarFiles(files, info, job) {
   const style = $("avatarStyle").value, ground = $("avatarGround").value, shape = $("avatarShape").value, model = $("avatarModel").value, count = Number($("avatarCount").value), like = $("avatarLike").valueAsNumber;
   if (!model) throw new Error(t("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX."));
-  // Short like the examples of the author of the edit LoRA: with a long list of what to keep it stayed a photo
-  const text = `Turn this into ${style}, keeping the person recognizable, with the same glasses if there are any. ${ground}`;
+  // Short like the examples of the author of the edit LoRA: with a long list of what to keep it stayed a photo, and naming glasses put some on people without any
+  const text = `Turn this into ${style}, keeping the person recognizable. ${ground}`;
   job.each = count;
   job.count *= count;
   await keepEach(files, info, job, async file => {

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.123.0.1] - 2027-01-02
+### Tools
+- Behoben: **Profilbild aus Selfie** malte auch Leuten ohne Brille eine Brille.
+
 ## [0.123.0.0] - 2027-01-02
 ### Tools
 - Neu: **Ähnlichkeit** in **Profilbild aus Selfie** (Krea 2): links kommt der Stil stärker durch, rechts bleibt das Bild näher am Foto.

@@ -4500,7 +4500,7 @@ def test_profilbild():
         search, g, other = go()
         text = g["prompt"]["inputs"]["prompt"]
         assert search["photo"]["inputs"]["image"] == "werkzeug.png" and g["photo"]["inputs"]["image"] == "werkzeug2.png"
-        assert text.startswith("Turn this into a 3D animated movie character") and "plain white" in text and "realistic" not in text, text
+        assert text.startswith("Turn this into a 3D animated movie character") and "plain white" in text and "realistic" not in text and "glasses" not in text, text
         assert g["lora"]["inputs"]["lora_name"] == "krea2_general_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 1 and g["prompt"]["inputs"]["grounding_px"] == 512
         assert g["latent"]["inputs"]["width"] == g["latent"]["inputs"]["height"] == 1024 and g["sample"]["inputs"]["seed"] != other["sample"]["inputs"]["seed"]
         assert page.is_visible("#toolPicks") and page.is_hidden("#toolBefore") and all(x.startswith("profilbild_") for x in k.pictures)
