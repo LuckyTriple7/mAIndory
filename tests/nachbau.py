@@ -177,8 +177,12 @@ class Maindory:
         if path == "/mAIndory/closed":
             return reply({})
         if path == "/mAIndory/import":
-            self.pictures[query["name"]] = request.post_data_buffer
-            return reply({"name": query["name"]})
+            name, number = query["name"], 1
+            while name in self.pictures:  # never over another one, as in schutz.py
+                number += 1
+                name = f" ({number}).".join(query["name"].rsplit(".", 1))
+            self.pictures[name] = request.post_data_buffer
+            return reply({"name": name})
         if path == "/mAIndory/comment":
             sent = request.post_data_json
             self.posts.append(("comment", sent))
