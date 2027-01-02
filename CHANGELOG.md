@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.123.0.4] - 2027-01-02
+### Chat
+- Behoben: Bittet man Gemma im Chat auf Deutsch um einen Prompt, kommt er jetzt auf Englisch.
+
 ## [0.123.0.3] - 2027-01-02
 ### Modelle und LoRAs
 - Geändert: Beim Bearbeiten einer LoRA steckt die Erklärung zum **Rufnamen** jetzt auch im „i“.

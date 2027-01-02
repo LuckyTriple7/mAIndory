@@ -34,7 +34,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$KreaInt8, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Chat, [switch]$Video, [switch]$Yes, [switch]$Update, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.123.0.3'
+$version = '0.123.0.4'
 if ($Update) { $Yes = $true }
 . "$PSScriptRoot\app\einstellungen.ps1"
 

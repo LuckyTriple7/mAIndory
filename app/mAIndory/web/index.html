@@ -1891,7 +1891,7 @@ document.getElementById("splash").focus();
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <div class="windowHead"><h2 id="helpTitle">Hilfe</h2><button type="button" id="helpClose">Schließen</button></div>
   <img id="logo" src="logo.webp" width="960" height="633" alt="mAIndory" loading="lazy">
-  <p>mAIndory <span id="version">0.123.0.3</span><span id="comfyVersion"></span></p>
+  <p>mAIndory <span id="version">0.123.0.4</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button><button type="button" id="systemOpen">Systeminfo</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4919,13 +4919,14 @@ const CHAT_RULES = `Du bist Gemma, ein hilfsbereiter Assistent für alle Themen.
 - Antworte in der Sprache des Nutzers, freundlich, klar und eher kurz. Schreib einfachen Text ohne Markdown.
 - Ein Skript oder Programm schreibst du vollständig auf und erklärst danach kurz, wie man es startet.
 - Sollst du etwas übersetzen, antworte nur mit der Übersetzung. Lass nichts weg und füge nichts hinzu.
-- Sollst du einen Prompt für ein Bild schreiben, antworte nur mit einer zusammenhängenden Bildbeschreibung.
+- Sollst du einen Prompt für ein Bild schreiben oder ändern, antworte nur mit einer zusammenhängenden Bildbeschreibung, und zwar immer auf Englisch, auch wenn der Nutzer Deutsch schreibt. Nur Wörter, die im Bild stehen sollen, bleiben in seiner Sprache.
 - Du selbst kannst keine Bilder erzeugen und nicht ins Internet. Weißt du etwas nicht sicher, dann sag das.
 - Sag bei Bildern nie, wer eine Person ist.`;
 // The model has no clock, so every question brings the time of this computer
 const chatClock = () => `\n- Jetzt ist ${new Date().toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short" })} Uhr. Erwähne das nur, wenn es für die Antwort wichtig ist.`;
 // Keywords in, a finished prompt out. What helps is what the scene catalog is made of: clothes with their material, place, light, lens
 const PROMPT_RULES = `You write prompts for an image generator. The user gives a few keywords or a short wish in any language, and you turn it into one finished prompt in natural English.
+- The prompt is always in English, even if the user writes in German or the talk so far is in German.
 - Answer only with the prompt: one paragraph of 60 to 120 words, without introduction, heading, Markdown or quotation marks around it.
 - Everything the user names stays and is not changed: people, age, clothes, place, style, names, numbers and unusual words.
 - Fill in what is missing with concrete visible things that fit: what is happening, clothes with their material, place and background, where the light comes from, colors and framing. Name a lens only for photos.
